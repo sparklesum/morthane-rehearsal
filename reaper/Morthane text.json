@@ -1,0 +1,499 @@
+{
+ "_read_me": "Lyrics, cue words, notes and song info for the Morthane apps. REAPER has the timing; this file has the words. Edit it here, or in the Morthane app on a computer with Google Drive.",
+ "songs": {
+  "My Disability": {
+   "parts": {
+    "VERSE 1": {
+     "lyrics": [
+      "When I was a child",
+      "somekind Of what",
+      "But my parents didn't know what they would do with me",
+      "It´s so unfair",
+      "And it´s still so hard to live with this"
+     ]
+    },
+    "CHORUS 1": {
+     "lyrics": [
+      "You don´t know how it feels",
+      "To live with my disability",
+      "you have to accept me",
+      "for who I am",
+      "(Whooaaah)",
+      "you have to accept me",
+      "For what I stand",
+      "(Whooaaah",
+      "You don´t know how it feels",
+      "To live with my disability"
+     ]
+    },
+    "VERSE 2": {
+     "lyrics": [
+      "Why am I born this way?",
+      "It´s fucking hard!",
+      "always me who had to adjust",
+      "But for what?",
+      "Scream"
+     ]
+    },
+    "CHORUS 2": {
+     "lyrics": [
+      "You don´t know how it feels",
+      "To live with my disability",
+      "you have to accept me",
+      "for who I am",
+      "(Whooaaah)",
+      "you have to accept me",
+      "For what I stand",
+      "(Whooaaah",
+      "You don´t know how it feels",
+      "To live with my disability"
+     ]
+    },
+    "BREAKDOWN": {
+     "lyrics": [
+      "This is what i am this how i am",
+      "I can't chances myself !"
+     ]
+    },
+    "CHORUS 3": {
+     "lyrics": [
+      "You don´t know how it feels",
+      "To live with my disability",
+      "you have to accept me",
+      "for who I am",
+      "(Whooaaah)",
+      "you have to accept me",
+      "For what I stand",
+      "(Whooaaah",
+      "You don´t know how it feels",
+      "To live with my disability"
+     ]
+    }
+   }
+  },
+  "My Demon": {
+   "parts": {
+    "VERSE 1": {
+     "lyrics": [
+      "I feel it in my bones",
+      "There is a fucking nightmare",
+      "That unfolds in my dreams",
+      "I feel it coming out"
+     ]
+    },
+    "CHORUS 1": {
+     "lyrics": [
+      "WAKE ME UP",
+      "Before it’s too late",
+      "Before it wails my name",
+      "MY DEMON"
+     ]
+    },
+    "VERSE 2": {
+     "lyrics": [
+      "I can't running away",
+      "I HEAR IT AND I FEEL IT",
+      "IT'S GETTING fucking CLOSER"
+     ]
+    },
+    "CHORUS 2": {
+     "lyrics": [
+      "WAKE ME UP",
+      "Before it’s too late",
+      "Before it wails my name",
+      "MY DEMON"
+     ]
+    },
+    "BRIDGE": {
+     "lyrics": [
+      "GET OUT OF MY HEAD!",
+      "GET OUT OF MY HEAD!",
+      "You don’t own me",
+      "ANYMORE!",
+      "BLEGH!"
+     ]
+    },
+    "CHORUS 3": {
+     "lyrics": [
+      "WAKE ME UP",
+      "Before it’s too late",
+      "Before it wails my name",
+      "MY DEMON"
+     ]
+    }
+   }
+  },
+  "Fake World": {
+   "parts": {
+    "VERSE 1": {
+     "lyrics": [
+      "Nothing you swear about me is true Stop with these lies you fucking cunt! We all make mistakes! So many mistakes, just like you",
+      "You, you, you Just like you, you Motherfucking mistake Miss stake! Just like fuck you"
+     ]
+    },
+    "CHORUS 1": {
+     "lyrics": [
+      "It's better you don't know Cos' it's all a show What the liars say about me",
+      "(Fake World)",
+      "It is a gunshow This whole fake world Cos' the real ones stay with me",
+      "<SCREAM> FAKE WORLD!"
+     ]
+    },
+    "VERSE 2": {
+     "lyrics": [
+      "All you did was pushing me around You started this, you fucking prick! So-called friends until the end?! So many fake, just like you",
+      "You, you, you! Just like you, you, you Motherfucking fake! Fake, fake Fake like you FUCK YOU!!!"
+     ]
+    },
+    "CHORUS 2": {
+     "lyrics": [
+      "It's better you don't know Cos' it's all a show What the liars say about me",
+      "(Fake World)",
+      "It's a gunshow This whole fake world Cos' the real ones stay with me",
+      "<SCREAM> FAKE WORLD!"
+     ]
+    },
+    "BRIDGE": {
+     "lyrics": [
+      "So you don't like me? You think bad about me? You talk shit about me?",
+      "Well, I say:",
+      "Shut up! Shove it up! Motherfucker Shut up! Shove it up, bitch Shut up! Shove it up! Motherfucker"
+     ]
+    },
+    "CHORUS 3": {
+     "lyrics": [
+      "It's better you don't know Cos' it's all a show What the liars say about me",
+      "(Fake World)",
+      "It's a gunshow This whole fake world Cos' the real ones stay with me",
+      "<SCREAM> FAKE WORLD!"
+     ]
+    }
+   }
+  },
+  "War Inside Me": {
+   "parts": {
+    "INTRO": {
+     "lyrics": [
+      "What the fuck is going on with me?",
+      "A war inside of me"
+     ]
+    },
+    "VERSE 1": {
+     "lyrics": [
+      "Peace, I don't feel like this",
+      "I can´t do It on my own",
+      "Feelings, are in a bad place",
+      "I´m going through my lowest point"
+     ]
+    },
+    "CHORUS 1": {
+     "lyrics": [
+      "Just Help me",
+      "Save me",
+      "For what I have to do",
+      "For what I have to say",
+      "I said help me",
+      "Save me",
+      "This war inside ME",
+      "this  war  inside  ME!"
+     ]
+    },
+    "VERSE 2": {
+     "lyrics": [
+      "Living free, it´s not meant for me",
+      "I can´t face It on my own",
+      "The shield  it goes so deep",
+      "I can´t stand myself anymore"
+     ]
+    },
+    "CHORUS 2": {
+     "lyrics": [
+      "Just Help me",
+      "Save me",
+      "For what I have to do",
+      "For what I have to say",
+      "I said help me",
+      "Save me",
+      "This war inside ME",
+      "this  war  inside  ME!"
+     ]
+    },
+    "CHORUS 3": {
+     "lyrics": [
+      "Just Help me",
+      "Save me",
+      "For what I have to do",
+      "For what I have to say",
+      "I said help me",
+      "Save me",
+      "This war inside ME",
+      "this  war  inside  ME!"
+     ]
+    }
+   }
+  },
+  "Lame Excuses": {
+   "parts": {
+    "VERSE 1": {
+     "lyrics": [
+      "When I saw you for the first time",
+      "It was also kind of app",
+      "I followed you you followed me back",
+      "But did you ever care about me"
+     ]
+    },
+    "CHORUS 1": {
+     "lyrics": [
+      "If you like me so much",
+      "And If you miss me just come to me",
+      "(Just come to me, Just come to me)",
+      "(Just come to me, Just come to me)",
+      "If you like me so much",
+      "You would have show you are into me",
+      "(Not into me,  not into me)",
+      "I have no more need of your lame excuses",
+      "And i don't wanna hear of your mental abuses DON'T YOU COME TO ME!"
+     ]
+    },
+    "VERSE 2": {
+     "lyrics": [
+      "we started talking about everything",
+      "I thought we were a match made in heaven",
+      "I only wish we cut of real life",
+      "[Goh Seriously?!]"
+     ]
+    },
+    "CHORUS 2": {
+     "lyrics": [
+      "If you like me so much",
+      "And If you miss me just come to me",
+      "(Just come to me, Just come to me)",
+      "If you like me so much",
+      "You would have show you are into me",
+      "(Not into me,  not into me)",
+      "I have no more need of your lame excuses",
+      "And i don't wanna hear of your mental abuses DON'T YOU COME TO ME!",
+      "BRIGE",
+      "I was not your toy-boy",
+      "but you did it make it easy on me",
+      "I AM NOT A STALKER",
+      "Cause you play with my feelings",
+      "I WAS CAPTIVATED",
+      "But you don't know what love or friendship is",
+      "I AM NOT A STALKER",
+      "Cause you play with my feelings",
+      "I WAS CAPTIVATED",
+      "But you don't know what love or friendship is"
+     ]
+    },
+    "CHORUS 3": {
+     "lyrics": [
+      "If you like me so much",
+      "And If you miss me just come to me",
+      "(Just come to me Just come to me)",
+      "If you like me so much",
+      "You would have show you are into me",
+      "(Just come to me, Just come to me",
+      "I have no more need of your lame excuses",
+      "And i don't wanna hear of your mental abuses DON'T YOU COME TO ME!"
+     ]
+    }
+   }
+  },
+  "Our Veins": {
+   "parts": {
+    "VERSE 1": {
+     "lyrics": [
+      "We wake up chasing different skies…",
+      "But inside we’re screaming the same cries.",
+      "Different faces, same disguise,",
+      "Bleeding from the shadows of our lives.",
+      "We fall… we break… we fight…It’s …"
+     ]
+    },
+    "CHORUS 1": {
+     "lyrics": [
+      "all the same!",
+      "Think about what tomorrow brings!",
+      ".We’re all the same!",
+      "Reaching out for simple things!",
+      "To be seen… to be known…",
+      "just not to feel alone!",
+      "Yes… it’s all the same…",
+      "All the same inside our veins!"
+     ]
+    },
+    "VERSE 2": {
+     "lyrics": [
+      "We build our walls… to hide the fear that grows",
+      "Mask the pain like it’s never here.",
+      "Every shadow… every fight…",
+      "It’s just the echo of our light.",
+      "Tell us what we are meant to be…",
+      "But the chains don’t fit anyone",
+      "Colors fade… the  truth is"
+     ]
+    },
+    "CHORUS 2": {
+     "lyrics": [
+      "all the same!",
+      "Think about what tomorrow brings!",
+      "We’re all the same!",
+      "Reaching out for simple things!",
+      "To be seen… to be known…",
+      "just not to feel alone!",
+      "Yes… it’s all the same…",
+      "All the same inside our veins!"
+     ]
+    },
+    "CHORUS 3": {
+     "lyrics": [
+      "it’s all the same!",
+      "Think about what tomorrow brings!",
+      "We’re all the same!",
+      "Reaching out for simple things!",
+      "To be seen… to be known…",
+      "just not to feel alone!",
+      "Yes… it’s all the same…",
+      "All the same inside our veins!"
+     ]
+    }
+   }
+  },
+  "Awareness": {
+   "parts": {
+    "VERSE 1": {
+     "lyrics": [
+      "time is every second and time is everyday",
+      "if we don't start the counting, then soon it´ll be the end",
+      "It´s too late!",
+      "So very late !",
+      "when we are born in this age",
+      "We need to start it  now",
+      "After years and years of waiting",
+      "We´ll be too old to care",
+      "It´s too late!",
+      "So very late !"
+     ]
+    },
+    "CHORUS 1": {
+     "lyrics": [
+      "We (we)",
+      "we want to change that time",
+      "but how ? (How?)",
+      "learning from our mistakes",
+      "We, (we) want To change that Time",
+      "But how? (How?)",
+      "raising our awareness",
+      "Awereness",
+      "Awareness"
+     ]
+    },
+    "VERSE 2": {
+     "lyrics": [
+      "no matter what you say now",
+      "no matter what you´ve done",
+      "If you only haven't done this",
+      "It never would have happened",
+      "It's too late !",
+      "So Very late !",
+      "but we´re waiting for the answer",
+      "and hope you tell the truth",
+      "If you start with all these lies",
+      "There´s no way back from here",
+      "It's too late!",
+      "So very late!"
+     ]
+    },
+    "CHORUS 2": {
+     "lyrics": [
+      "We (we)",
+      "we want to change that time",
+      "but how ? (How?)",
+      "learning from our mistakes",
+      "We, (we) we want To change that Time",
+      "But how? (How?)",
+      "raising our awareness",
+      "Awareness",
+      "Awareness"
+     ]
+    },
+    "BREAKDOWN": {
+     "lyrics": [
+      "What are we waiting for ?",
+      "about this fucking time!",
+      "What are you waiting for ?",
+      "about this fucking time   X2",
+      "Now !"
+     ]
+    },
+    "CHORUS 3": {
+     "lyrics": [
+      "We (we)",
+      "we want to change that time",
+      "but how ? (How?)",
+      "learning from our mistakes",
+      "We, (we) we want To change that Time",
+      "But how? (How?)",
+      "raising our awareness",
+      "We, we want To change that Time",
+      "But how?",
+      "raising our awareness"
+     ]
+    }
+   }
+  },
+  "Control": {
+   "parts": {
+    "VERSE 1": {
+     "lyrics": [
+      "Everything that I am  thinking now,",
+      "It dances like shadows in the light,",
+      "symphony of chaos or a lullaby,",
+      "It could be a storm or a gentle sigh.",
+      "Is it my madness or my clarity?",
+      "I´m just searching for a little sanity [scream]"
+     ]
+    },
+    "CHORUS 1": {
+     "lyrics": [
+      "All this control is in my mind now,",
+      "It’s all in the head what will I find?  2X"
+     ]
+    },
+    "VERSE 2": {
+     "lyrics": [
+      "Every mind has a different world",
+      "It´s only how you realize",
+      "There´s nothing wrong about that fact",
+      "It has always been that way",
+      "For what is it all for ?",
+      "for what we say and what we do"
+     ]
+    },
+    "CHORUS 2": {
+     "lyrics": [
+      "All this control is in my mind now,",
+      "It’s all in the head  what will I find?  2X",
+      "OOOHOOOOH",
+      "Is this for real, why can’t I see 2X"
+     ]
+    },
+    "BRIDGE": {
+     "lyrics": [
+      "All this control is in my mind now,",
+      "All this control is in my mind now,"
+     ]
+    },
+    "CHORUS 3": {
+     "lyrics": [
+      "All this control is in my mind now,",
+      "It’s all in the head what will I find?",
+      "OOOHOOOOH",
+      "Is this for real, why can’t I see 2X"
+     ]
+    }
+   }
+  }
+ }
+}

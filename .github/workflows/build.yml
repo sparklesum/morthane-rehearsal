@@ -1,0 +1,119 @@
+# Builds the Morthane Rehearsal apps and publishes them as the newest release.
+# Fixed download names (always the newest):
+#   https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-Rehearsal-Mac.dmg
+#   https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-Rehearsal-Windows.exe
+#   https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-Rehearsal-Linux.AppImage
+#   https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-Rehearsal-Android.apk
+#   https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-StreamDeck-Plugin.zip
+# The Android app is signed with the band key when the secret MORTHANE_KEYSTORE_B64 is set;
+# otherwise the APK from the previous release is carried over.
+name: build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            flag: --mac
+            out: Morthane-Rehearsal-Mac.dmg
+          - os: windows-latest
+            flag: --win
+            out: Morthane-Rehearsal-Windows.exe
+          - os: ubuntu-latest
+            flag: --linux
+            out: Morthane-Rehearsal-Linux.AppImage
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Install
+        working-directory: desktop
+        run: npm ci
+      - name: Build
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node ../tools/desktop-plugin.js
+          npx electron-builder ${{ matrix.flag }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.out }}
+          path: desktop/dist/${{ matrix.out }}
+          if-no-files-found: error
+
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stream Deck plugin
+        run: node tools/plugin-package.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Morthane-StreamDeck-Plugin.zip
+          path: dist/Morthane-StreamDeck-Plugin.zip
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build APK
+        env:
+          MORTHANE_KEYSTORE_B64: ${{ secrets.MORTHANE_KEYSTORE_B64 }}
+          MORTHANE_KEYSTORE_PASS: ${{ secrets.MORTHANE_KEYSTORE_PASS }}
+        run: |
+          if [ -z "$MORTHANE_KEYSTORE_B64" ]; then echo "No band key set: the APK of the last release is kept."; exit 0; fi
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;35.0.0" > /dev/null
+          bash android/build.sh
+          mkdir -p out && cp android/Morthane-Rehearsal.apk out/Morthane-Rehearsal-Android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Morthane-Rehearsal-Android.apk
+          path: out/Morthane-Rehearsal-Android.apk
+          if-no-files-found: ignore
+
+  release:
+    needs: [desktop, plugin, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Keep the APK of the last release when this build made none
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ ! -f files/Morthane-Rehearsal-Android.apk ]; then
+            gh release download --repo "$GITHUB_REPOSITORY" --pattern Morthane-Rehearsal-Android.apk --dir files || echo "no earlier APK"
+          fi
+          ls -la files
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER="v2.0.${{ github.run_number }}"
+          gh release create "$VER" files/* --repo "$GITHUB_REPOSITORY" --latest \
+            --title "Morthane Rehearsal $VER" \
+            --notes "Download for your computer or phone: Mac (.dmg), Windows (.exe), Linux (.AppImage), Android (.apk). Stream Deck: Morthane-StreamDeck-Plugin.zip. The songs come from the band's Google Drive by themselves."

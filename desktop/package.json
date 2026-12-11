@@ -1,0 +1,94 @@
+{
+  "name": "morthane-rehearsal",
+  "productName": "Morthane Rehearsal",
+  "version": "2.0.0",
+  "description": "Morthane rehearsal player \u2013 songs from REAPER via Google Drive",
+  "author": "Morthane",
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "scripts": {
+    "prepare-plugin": "node ../tools/desktop-plugin.js",
+    "start": "node ../tools/desktop-plugin.js && electron .",
+    "dist": "node ../tools/desktop-plugin.js && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.morthane.rehearsal",
+    "productName": "Morthane Rehearsal",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/plugin",
+        "to": "plugin"
+      }
+    ],
+    "afterPack": "./adhoc-sign.js",
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.music",
+      "icon": "icon.png",
+      "identity": null,
+      "artifactName": "Morthane-Rehearsal-Mac.${ext}"
+    },
+    "dmg": {
+      "title": "Morthane Rehearsal"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.png",
+      "artifactName": "Morthane-Rehearsal-Windows.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Morthane Rehearsal",
+      "createDesktopShortcut": true
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.png",
+      "category": "Audio",
+      "artifactName": "Morthane-Rehearsal-Linux.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "sparklesum",
+        "repo": "morthane-rehearsal"
+      }
+    ]
+  },
+  "repository": "github:sparklesum/morthane-rehearsal"
+}

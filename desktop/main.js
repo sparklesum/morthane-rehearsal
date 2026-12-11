@@ -1,0 +1,76 @@
+'use strict';
+/* =====================================================================
+   MORTHANE REHEARSAL – DESKTOP APP (Mac, Windows, Linux)
+   The same Morthane screen as everywhere. Behind it runs the same small server as the
+   Stream Deck plugin (songs from Google Drive, REAPER, voice, soundboard).
+   If the Stream Deck plugin already runs that server on this computer, the app just uses it.
+   ===================================================================== */
+const { app, BrowserWindow, shell, Menu, dialog } = require('electron');
+const path = require('path');
+const http = require('http');
+const fs = require('fs');
+
+const PORT = 7780, URL_APP = 'http://127.0.0.1:' + PORT + '/';
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');   // sound without a first click
+app.commandLine.appendSwitch('disable-background-timer-throttling');            // the click keeps time when the window is behind others
+app.setName('Morthane Rehearsal');
+
+if (!app.requestSingleInstanceLock()) { app.quit(); }
+
+// the plugin folder: inside the app (packaged) or next to it (running from the source)
+function pluginDir() {
+  const cands = [path.join(process.resourcesPath || '', 'plugin'), path.join(__dirname, 'build', 'plugin')];
+  return cands.find(p => fs.existsSync(path.join(p, 'bin', 'plugin.js')));
+}
+
+// is a Morthane server already there (the Stream Deck plugin)?
+function serverUp() {
+  return new Promise(res => {
+    const req = http.get({ host: '127.0.0.1', port: PORT, path: '/sync/status', timeout: 800 }, r => { r.resume(); res(r.statusCode === 200); });
+    req.on('error', () => res(false)); req.on('timeout', () => { req.destroy(); res(false); });
+  });
+}
+
+async function startServer() {
+  if (await serverUp()) return 'plugin';
+  const dir = pluginDir();
+  if (!dir) throw new Error('The Morthane files are missing from the app.');
+  process.env.MORTHANE_APP_DIR = dir;
+  require(path.join(dir, 'bin', 'plugin.js'));          // the same server the Stream Deck uses
+  for (let i = 0; i < 40; i++) { if (await serverUp()) return 'own'; await new Promise(r => setTimeout(r, 150)); }
+  throw new Error('The Morthane server did not start (is port 7780 used by something else?).');
+}
+
+let win = null;
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1440, height: 900, minWidth: 900, minHeight: 600,
+    backgroundColor: '#050805', title: 'Morthane Rehearsal', show: false, autoHideMenuBar: true,
+    icon: path.join(__dirname, 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: false, nodeIntegration: false, backgroundThrottling: false },
+  });
+  win.once('ready-to-show', () => win.show());
+  win.webContents.setWindowOpenHandler(({ url }) => { if (!url.startsWith(URL_APP)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(URL_APP)) { e.preventDefault(); shell.openExternal(url); } });
+  win.loadURL(URL_APP);
+  if (process.env.MORTHANE_SHOT) setTimeout(async () => {                       // test hook: a picture of the window, then quit
+    const img = await win.webContents.capturePage(); fs.writeFileSync(process.env.MORTHANE_SHOT, img.toPNG()); app.quit();
+  }, +(process.env.MORTHANE_SHOT_AFTER || 9000));
+  win.on('closed', () => { win = null; });
+}
+
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.whenReady().then(async () => {
+  if (process.platform === 'darwin') {
+    Menu.setApplicationMenu(Menu.buildFromTemplate([
+      { role: 'appMenu' }, { role: 'editMenu' },
+      { label: 'View', submenu: [{ role: 'reload' }, { role: 'togglefullscreen' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }] },
+      { role: 'windowMenu' },
+    ]));
+  } else Menu.setApplicationMenu(null);
+  try { await startServer(); }
+  catch (e) { dialog.showErrorBox('Morthane Rehearsal', String(e.message || e)); app.quit(); return; }
+  createWindow();
+});
+app.on('activate', () => { if (!win && app.isReady()) createWindow(); });
+app.on('window-all-closed', () => { app.quit(); });

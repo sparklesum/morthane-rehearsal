@@ -1,0 +1,11 @@
+node_modules/
+desktop/dist/
+desktop/build/
+dist/
+android/build/
+android/assets/
+android/*.apk
+android/*.idsig
+android/*.keystore
+*.keystore
+.DS_Store

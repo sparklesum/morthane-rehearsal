@@ -1,0 +1,26 @@
+{
+ "_read_me": "Morthane Rehearsal settings. Restart the Stream Deck app after changing this file.",
+ "port": 7780,
+ "songsDir": "~/Music/Morthane Rehearsal/Songs",
+ "voiceDir": "~/Music/Morthane Rehearsal/Voice",
+ "voices": [
+  "Fred",
+  "Ralph",
+  "Zarvox",
+  "Albert"
+ ],
+ "_voices": "The robot voice: the first of these your Mac has is used.",
+ "dials": {
+  "songTicks": 3,
+  "partTicks": 2,
+  "layerTicks": 1,
+  "levelStepDb": 2
+ },
+ "_dials": "How many dial clicks move one song / part / layer, and how many dB one click of LEVEL changes.",
+ "keepMacAwake": true,
+ "drive": {
+  "folderId": "1mGwzVkEPeJpaL7-H_nZWjj6j796tNbrl",
+  "latestId": "1HCbetxxdqvyU3vvNe4P3YUvqWhpgpbWR"
+ },
+ "_drive": "The shared Google Drive folder the songs come from (For the apps (latest songs)), and its latest.json."
+}

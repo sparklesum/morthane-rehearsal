@@ -1,0 +1,54 @@
+/* Morthane Rehearsal on a phone, upright: the song big on top, the big buttons always at the bottom. */
+html, body { overflow: auto !important; height: auto !important; }
+body.android .app { height: auto; min-height: 100vh; padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+body.android header { padding: 8px 12px; gap: 6px 10px; flex-wrap: wrap; }
+body.android .hsay, body.android #b-clock { display: none !important; }
+body.android .brand { font-size: 13px; letter-spacing: .12em; gap: 8px; }
+body.android .brand img { width: 26px; height: 26px; }
+body.android .badges { margin-left: 0; width: 100%; gap: 6px; flex-wrap: wrap; }
+body.android .badge { font-size: 10px; padding: 3px 8px; }
+body.android main { display: block; }
+body.android .stage { display: grid; grid-template-rows: none; gap: 10px; padding: 10px 12px; overflow: visible; }
+body.android .kicker { font-size: 11px; line-height: 1.6; }
+body.android .title { font-size: clamp(28px, 10vw, 46px); white-space: normal; line-height: 1; }
+body.android .big { grid-template-columns: 1fr 1fr; gap: 8px; }
+body.android .big .box:nth-child(3) { grid-column: 1 / -1; }
+body.android .box { padding: 8px 12px; }
+body.android .num { font-size: clamp(30px, 10vw, 44px); }
+body.android .partname { font-size: clamp(28px, 9vw, 40px); }
+body.android .wavehead span:first-child { font-size: 10px; }
+body.android .side { display: grid; border-left: 0; border-top: 1px solid var(--line); padding: 12px; overflow: visible; gap: 16px; }
+body.android .side > div:first-child > h2:first-child { display: none; }
+/* the big four, always on screen */
+body.android .transport { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; grid-template-columns: 1fr 1.25fr 1fr 1fr; gap: 8px;
+  padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); background: #050805; border-top: 1px solid var(--limeDim); box-shadow: 0 -10px 30px #000c; }
+body.android .transport .tbtn { min-height: 76px; font-size: 13px; letter-spacing: .06em; border-radius: 16px; }
+body.android .transport .tbtn svg { width: 30px; height: 30px; }
+body.android .transport #t-play { background: var(--lime); color: #071000; border-color: var(--lime); }
+body.android .transport #t-play svg { stroke: #071000; fill: #071000; }
+body.android .transport .tbtn:active { transform: scale(.96); }
+body.android .board { padding: 8px; place-items: start center; }
+body.android .board .in { padding: 14px; border-radius: 14px; }
+body.android .engage h1 { font-size: 40px; }
+body.android .engage img { width: 110px; height: 110px; }
+body.android .toast { bottom: calc(110px + env(safe-area-inset-bottom)) !important; }
+body.android #wave { height: 110px !important; }
+body.android .box.bible { min-height: 0; height: auto; }
+/* song picker right above the big buttons */
+body.android .songnav { position: fixed; left: 0; right: 0; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 50; margin: 0; padding: 8px 10px 0;
+  background: #050805; display: grid; grid-template-columns: 74px 1fr 74px; gap: 8px; align-items: center; }
+body.android .songnav .tbtn { min-height: 44px; }
+body.android .songnav #next-name { text-align: center; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.android .app { padding-bottom: calc(170px + env(safe-area-inset-bottom)); }
+
+/* songs from REAPER */
+body.android .songsrc { display: grid; gap: 8px; }
+body.android .songsrc h2 { margin: 0; }
+body.android .songsrc .srcnow { font-size: 12px; color: var(--dim, #8aa07a); }
+body.android .songsrc .srcnow b { color: var(--lime); font-weight: 600; }
+body.android .songsrc .tbtn { min-height: 48px; }
+body.android .songsrc .srchelp { font-size: 11px; line-height: 1.5; color: #7f9670; }
+.impstatus { position: fixed; left: 12px; right: 12px; top: 12px; z-index: 200; padding: 14px 16px; border-radius: 12px; background: #0b0d0a; border: 1px solid var(--lime, #a6e22e);
+  color: #d8eec0; font: 600 14px/1.4 'JetBrains Mono', monospace; box-shadow: 0 10px 30px #000c; transform: translateY(-140%); transition: transform .25s; }
+.impstatus.on { transform: none; }
+.impstatus.done { background: #a6e22e; color: #071000; }

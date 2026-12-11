@@ -1,0 +1,73 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "com.morthane.rehearsal",
+  "Name": "Morthane Rehearsal",
+  "Version": "1.0.0.0",
+  "Author": "Morthane",
+  "Description": "Morthane rehearsal player: plays the songs with click and spoken cues through the Morthane app, synced with the Stream Deck +. Mac and Windows.",
+  "Icon": "imgs/plugin",
+  "Category": "Morthane Rehearsal",
+  "CategoryIcon": "imgs/category",
+  "CodePath": "bin/plugin.js",
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "6.4"
+  },
+  "OS": [
+    {
+      "Platform": "mac",
+      "MinimumVersion": "12"
+    },
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Nodejs": {
+    "Version": "20"
+  },
+  "Actions": [
+    {
+      "UUID": "com.morthane.rehearsal.key",
+      "Name": "Rehearsal Key",
+      "Icon": "imgs/action",
+      "Tooltip": "Put this on all 8 keys.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "UserTitleEnabled": false,
+      "States": [
+        {
+          "Image": "imgs/key",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "com.morthane.rehearsal.dial",
+      "Name": "Rehearsal Dial",
+      "Icon": "imgs/action",
+      "Tooltip": "Put this on all 4 dials. Left to right: SONG, PART, LAYER, LEVEL.",
+      "Controllers": [
+        "Encoder"
+      ],
+      "SupportedInMultiActions": false,
+      "UserTitleEnabled": false,
+      "Encoder": {
+        "layout": "layouts/strip.json",
+        "TriggerDescription": {
+          "Rotate": "Song / part / layer / level",
+          "Push": "Load / play from / on-off / reset",
+          "Touch": "Same as push"
+        }
+      },
+      "States": [
+        {
+          "Image": "imgs/key",
+          "ShowTitle": false
+        }
+      ]
+    }
+  ]
+}
