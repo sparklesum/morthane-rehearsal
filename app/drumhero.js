@@ -202,8 +202,8 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
   <h2>WARM-UPS</h2><div class="dh-list" id="dh-warm"></div>
   <h2>MORTHANE</h2><div class="dh-list" id="dh-mor"></div>
   <h2>OTHER SONGS (CLONE HERO)</h2><div class="dh-list" id="dh-ch"></div>
-  <div class="row"><button id="dh-zip">+ ADD A SONG (ZIP)</button><button id="dh-dir">+ ADD A SONG FOLDER</button>
-    <span class="dh-note">or drop a song zip or folder on this window. Zips you download to Downloads are added by themselves.</span></div>
+  <div class="row"><button id="dh-zip">+ ADD A SONG (ZIP)</button><button id="dh-dir">+ ADD A SONG FOLDER</button><button id="dh-folder">OPEN THE SONGS FOLDER</button>
+    <span class="dh-note">or drop a song zip or folder on this window, or put zips in the songs folder (added when Drum Hero opens)</span></div>
   <h2>SETTINGS</h2>
   <div class="dh-set">
     <span>Speed</span><input type="range" id="dh-speed" min="0.5" max="1" step="0.05"><span id="dh-speed-v"></span>
@@ -304,6 +304,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     toast('Added: ' + dir); loadLists();
   }
   Q('dh-zip').addEventListener('click', () => Q('dh-zipin').click());
+  Q('dh-folder').addEventListener('click', async () => { await fetch('/charts/folder', { method: 'POST' }); toast('Put song zips in this folder, then reopen Drum Hero'); });
   Q('dh-dir').addEventListener('click', () => Q('dh-dirin').click());
   Q('dh-zipin').addEventListener('change', e => { if (e.target.files[0]) addZip(e.target.files[0]); e.target.value = ''; });
   Q('dh-dirin').addEventListener('change', e => { if (e.target.files.length) addFiles(e.target.files); e.target.value = ''; });
@@ -543,12 +544,12 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
 
   /* ---------- open / close, keys ---------- */
   const told = () => { try { if (typeof post === 'function') post(true); } catch (e) {} };   // the Stream Deck key lights up / goes dark
-  function open() { root.hidden = false; document.body.classList.add('dh-open'); size(); startMidi(); drawSettings(); drawPads(); toMenu(); told(); fromDownloads(); }
-  // new Clone Hero zips in Downloads are added by themselves
-  async function fromDownloads() {
+  function open() { root.hidden = false; document.body.classList.add('dh-open'); size(); startMidi(); drawSettings(); drawPads(); toMenu(); told(); fromFolder(); }
+  // zips in Drum Hero's own "Add songs here" folder are added (only that folder is looked at)
+  async function fromFolder() {
     try { const r = await (await fetch('/charts/scan', { method: 'POST' })).json();
-      if (r.added && r.added.length) { toast('Added from Downloads: ' + r.added.join(', ')); loadLists(); }
-      if (r.failed && r.failed.length) alert('Could not add from Downloads:\n' + r.failed.join('\n')); } catch (e) {}
+      if (r.added && r.added.length) { toast('Added: ' + r.added.join(', ')); loadLists(); }
+      if (r.failed && r.failed.length) alert('Could not add:\n' + r.failed.join('\n')); } catch (e) {}
   }
   function close() { stopAudio(); G = null; cancelAnimationFrame(raf); root.hidden = true; document.body.classList.remove('dh-open'); told(); }
   Q('dh-close').addEventListener('click', close);

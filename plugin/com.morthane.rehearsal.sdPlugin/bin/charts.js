@@ -95,24 +95,24 @@ module.exports = function createCharts(BASE) {
 
   function remove(id) { const dir = path.join(DIR, safe(id)); if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true }); }
 
-  // New Clone Hero zips in the Downloads folder: add them by themselves (each zip once; it stays in Downloads)
-  function scanDownloads() {
-    const dl = path.join(require('os').homedir(), 'Downloads'), seenFile = path.join(DIR, '.from-downloads.json');
-    let seen = {}; try { seen = JSON.parse(fs.readFileSync(seenFile, 'utf8')); } catch (e) {}
+  // Drum Hero's own folder: zips (or song folders) you put there are added when Drum Hero opens.
+  // Only this folder is looked at, nothing else on the computer.
+  const DROP = path.join(DIR, 'Add songs here');
+  function scanDrop() {
+    fs.mkdirSync(DROP, { recursive: true });
     const added = [], failed = [];
-    let files = []; try { files = fs.readdirSync(dl).filter(f => /\.zip$/i.test(f)); } catch (e) { return { added, failed }; }
-    for (const f of files) {
-      const full = path.join(dl, f); let st; try { st = fs.statSync(full); } catch (e) { continue; }
-      const key = f + ':' + st.size; if (seen[key] || st.size > 1.5e9) continue;
-      seen[key] = Date.now();
+    for (const e of fs.readdirSync(DROP, { withFileTypes: true })) {
+      const full = path.join(DROP, e.name);
       try {
-        const buf = fs.readFileSync(full);
-        // only zips that hold a drum chart (other zips in Downloads are left alone)
-        const names = unzipNames(buf); if (!names.some(n => /(^|\/)(notes\.(mid|chart)|[^/]+\.chart)$/i.test(n))) continue;
-        added.push(...importZip(buf, f.replace(/\.zip$/i, '')));
-      } catch (e) { failed.push(f + ': ' + (e.message || e)); }
+        if (e.isFile() && /\.zip$/i.test(e.name)) { added.push(...importZip(fs.readFileSync(full), e.name.replace(/\.zip$/i, ''))); fs.rmSync(full); }
+        else if (e.isDirectory()) {                       // an unpacked song folder: move it in as it is
+          const files = fs.readdirSync(full);
+          if (!files.some(f => /\.(chart|mid)$/i.test(f))) { failed.push(e.name + ': no drum chart (notes.chart or notes.mid) in this folder'); continue; }
+          const id = safe(e.name), dest = path.join(DIR, id);
+          fs.rmSync(dest, { recursive: true, force: true }); fs.renameSync(full, dest); added.push(id);
+        }
+      } catch (err) { failed.push(e.name + ': ' + (err.message || err)); }
     }
-    try { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(seenFile, JSON.stringify(seen)); } catch (e) {}
     return { added, failed };
   }
   // just the file names in a zip (cheap: no unpacking)
@@ -125,5 +125,5 @@ module.exports = function createCharts(BASE) {
     return out;
   }
 
-  return { DIR, list, describe, importZip, saveFile, remove, unzip, scanDownloads };
+  return { DIR, list, describe, importZip, saveFile, remove, unzip, scanDrop, DROP };
 };

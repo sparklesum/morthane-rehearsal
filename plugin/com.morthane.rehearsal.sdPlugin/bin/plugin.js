@@ -403,7 +403,12 @@ const SERVER = http.createServer((req, res) => {
     const q = new URL(req.url, 'http://x').searchParams;
     try { CHARTS.saveFile(q.get('dir'), q.get('name'), buf); res.writeHead(204); } catch (e) { res.writeHead(500); }
     res.end(); });
-  if (url === '/charts/scan' && req.method === 'POST') { let r; try { r = CHARTS.scanDownloads(); } catch (e) { r = { added: [], failed: [String(e.message || e)] }; } res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(r)); }
+  if (url === '/charts/folder' && req.method === 'POST') {          // open Drum Hero's "Add songs here" folder
+    fs.mkdirSync(CHARTS.DROP, { recursive: true });
+    const { execFile } = require('child_process');
+    if (process.platform === 'darwin') execFile('open', [CHARTS.DROP], () => {}); else if (process.platform === 'win32') execFile('explorer', [CHARTS.DROP], () => {}); else execFile('xdg-open', [CHARTS.DROP], () => {});
+    res.writeHead(204); return res.end(); }
+  if (url === '/charts/scan' && req.method === 'POST') { let r; try { r = CHARTS.scanDrop(); } catch (e) { r = { added: [], failed: [String(e.message || e)] }; } res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(r)); }
   if (url === '/charts/delete' && req.method === 'POST') return body(req, b => { if (b && b.id) CHARTS.remove(b.id); res.writeHead(204); res.end(); });
   if (url === '/favicon.ico') { res.writeHead(204); return res.end(); }
   if (url === '/' || url === '/index.html') return sendFile(res, path.join(ROOT, 'app'), 'index.html');
