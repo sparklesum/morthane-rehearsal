@@ -8,7 +8,7 @@
    The deck
      KEYS, top row:     PLAY/PAUSE · RESTART (from the top, count-in) · STOP · NEXT PART
      KEYS, bottom row:  TIME · AGAIN (this part again) · APP (open / is it on) · MORE
-     MORE (bottom row): FUN (the fun page, see fun.js) · MAC (battery/cpu) · FULL (the whole song, on/off) · BACK
+     MORE (bottom row): FUN (the fun page, see fun.js) · MAC (battery/cpu) · LISTEN (the whole song without click and cues, on/off) · BACK
      DIALS, left to right (tapping the strip above a dial = pushing it):
        1 SONG   turn = pick a song        push = load it         (while playing: seconds + waveform)
        2 PART   turn = pick a part        push = play from that part (with the count-in clicks)
@@ -73,7 +73,7 @@ function createCore(CFG, R, deps) {
     if (id === 'restart') cmd({ cmd: 'restart' });
     if (id === 'stop') cmd({ cmd: 'stop' });
     if (id === 'nextpart') { const j = (a.part === undefined || a.part === null ? -1 : a.part) + 1; if (!a.ready || !a.parts[j]) return notAllowed(ctx); cmd({ cmd: 'part', i: j }); }
-    if (id === 'full') { const f = a.layers.find(x => x.name === 'FULL'); if (!f) return notAllowed(ctx); cmd({ cmd: 'layer', name: 'FULL', on: !f.on }); }
+    if (id === 'full') { if (!a.layers.length) return notAllowed(ctx); cmd({ cmd: 'listen', on: !a.listen }); }
     if (id === 'again') { if (k.pedal) cmd({ cmd: 'again' }); else S.againDown = { ctx, at: now() }; }   // decided on release: tap = again, hold = loop
   }
   function keyUp(ctx) {
@@ -165,9 +165,7 @@ function createCore(CFG, R, deps) {
     switch (id) {
       case 'play':    return R.playKey({ ...base, playing: a.playing, waiting: a.waiting, t });
       case 'full': {
-        const f = a.layers.find(x => x.name === 'FULL');
-        if (!f) return R.button({ ...base, icon: 'layers', label: 'FULL', sub: 'no full song', tone: 'grey' });
-        return R.button({ ...base, icon: 'layers', label: 'FULL', sub: f.on ? 'on · tap: off' : f.alone ? 'only alone' : 'whole song', tone: 'amber', lit: f.on });
+        return R.button({ ...base, icon: 'layers', label: 'LISTEN', sub: a.listen ? 'on · tap: off' : 'whole song', tone: 'amber', lit: !!a.listen });
       }
       case 'restart': return R.restartKey(base);
       case 'stop':    return R.stopKey({ ...base, sub: 'to the top' });
@@ -222,10 +220,10 @@ function createCore(CFG, R, deps) {
     }
     const l = a.layers[S.layer];
     if (id === 'layer') {
-      const isFull = l && l.name === 'FULL';                  // FULL: its own colour (amber), not the green/red of the other layers
+      const isFull = false;
       return R.strip({ ...base, tone: isFull ? 'amber' : 'cyan', icon: 'layers', label: 'LAYER', corner: l ? (l.on ? '● ON' : '○ OFF') : '', cornerTone: l ? (isFull ? 'amber' : l.on ? 'lime' : 'red') : null,
         value: l ? (l.label || l.name) : '—', dim: l && !l.on,
-        dots: a.layers.map((x, n) => ({ letter: x.name === 'CUES' ? 'Q' : x.name === 'INSTRUMENTAL' ? 'B' : x.name[0], muted: !x.on, tone: x.name === 'FULL' ? 'amber' : null, here: n === S.layer })),
+        dots: a.layers.map((x, n) => ({ letter: x.name === 'CUES' ? 'Q' : x.name[0], muted: !x.on, tone: null, here: n === S.layer })),
         turn: 'pick', push: l && l.on ? 'off' : 'on' });
     }
     if (id === 'level') {

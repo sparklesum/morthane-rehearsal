@@ -10,7 +10,7 @@ const path = require('path');
 const http = require('http');
 const fs = require('fs');
 
-const PORT = 7780, URL_APP = 'http://127.0.0.1:' + PORT + '/';
+let PORT = 7780, URL_APP = 'http://127.0.0.1:7780/';
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');   // sound without a first click
 app.commandLine.appendSwitch('disable-background-timer-throttling');            // the click keeps time when the window is behind others
 app.setName('Morthane Rehearsal');
@@ -23,19 +23,27 @@ function pluginDir() {
   return cands.find(p => fs.existsSync(path.join(p, 'bin', 'plugin.js')));
 }
 
-// is a Morthane server already there (the Stream Deck plugin)?
-function serverUp() {
+// what answers on a port: 'new' (a current Morthane server, e.g. the Stream Deck plugin), 'old' (something else,
+// e.g. an old plugin that isn't updated yet) or 'none'
+function probe(port) {
   return new Promise(res => {
-    const req = http.get({ host: '127.0.0.1', port: PORT, path: '/sync/status', timeout: 800 }, r => { r.resume(); res(r.statusCode === 200); });
-    req.on('error', () => res(false)); req.on('timeout', () => { req.destroy(); res(false); });
+    const req = http.get({ host: '127.0.0.1', port, path: '/sync/status', timeout: 800 }, r => {
+      let b = ''; r.on('data', d => { b += d; }); r.on('end', () => { try { res(r.statusCode === 200 && JSON.parse(b).server >= 2 ? 'new' : 'old'); } catch (e) { res('old'); } });
+    });
+    req.on('error', () => res('none')); req.on('timeout', () => { req.destroy(); res('old'); });
   });
 }
+const serverUp = async () => (await probe(PORT)) === 'new';
 
 async function startServer() {
-  if (await serverUp()) return 'plugin';
+  const there = await probe(7780);
+  if (there === 'new') return 'plugin';                   // the (updated) Stream Deck plugin already serves everything
+  if (there === 'old') PORT = 7790;                        // an old plugin holds 7780: run our own next to it
+  URL_APP = 'http://127.0.0.1:' + PORT + '/';
   const dir = pluginDir();
   if (!dir) throw new Error('The Morthane files are missing from the app.');
   process.env.MORTHANE_APP_DIR = dir;
+  process.env.MORTHANE_PORT = String(PORT);
   require(path.join(dir, 'bin', 'plugin.js'));          // the same server the Stream Deck uses
   for (let i = 0; i < 40; i++) { if (await serverUp()) return 'own'; await new Promise(r => setTimeout(r, 150)); }
   throw new Error('The Morthane server did not start (is port 7780 used by something else?).');

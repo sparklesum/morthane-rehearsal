@@ -282,7 +282,7 @@ http.createServer((req, res) => {
     return HOST.openReaper({ hidden: false, scripts: REAPER_SCRIPTS }, (err, proj) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: !err, error: err, project: proj })); });
   if (url === '/reaper/info') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ ...HOST.info(), up: rpUp() })); }
   // songs from Google Drive: status, UPDATE now, load the backup
-  if (url === '/sync/status') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ ...DRIVE.status(), canShare: !!HOST.findDriveFolder() })); }
+  if (url === '/sync/status') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ ...DRIVE.status(), canShare: !!HOST.findDriveFolder(), server: 2 })); }
   // the setlist order from the SONGS panel: shared through Google Drive (Morthane text.json), REAPER's next save takes it
   if (url === '/setlist/order' && req.method === 'POST') return body(req, b => {
     const out = r => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(r)); };

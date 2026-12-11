@@ -64,7 +64,7 @@ button.badge{background:none;cursor:pointer;font:inherit;font-size:12px} button.
 .badge i{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
 
 main{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
-.stage{padding:18px 26px 20px;display:grid;grid-template-rows:auto auto auto minmax(0,1fr);gap:16px;min-height:0;overflow:hidden}
+.stage{padding:18px 26px 20px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:16px;min-height:0;overflow:hidden}
 .side{border-left:1px solid var(--line);padding:16px 18px;overflow:auto;display:grid;align-content:start;gap:18px}
 
 /* Song title */
@@ -92,10 +92,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
 .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--lime);width:0}
 
 /* Waveform */
-.wavebox{padding:10px 12px 8px}
+.wavebox{padding:10px 12px 8px;display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
 .wavehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .wavehead span{font-size:12px;color:var(--sub)}
-canvas#wave{width:100%;height:clamp(120px,20vh,210px);display:block;cursor:crosshair;touch-action:none}
+canvas#wave{width:100%;height:100%;min-height:120px;display:block;cursor:crosshair;touch-action:none}
 
 /* Lyrics */
 .bible{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
@@ -189,6 +189,12 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
 .board[hidden]{display:none}
 /* SONGS panel */
 #songspop .in{width:min(760px,100%);gap:16px}
+.badge.big-b{border-color:var(--limeDim);color:var(--lime);font-weight:700;padding:6px 14px;letter-spacing:.14em;background:#0d1409}
+.badge.big-b:hover{background:var(--lime);color:#071000}
+.setbox .set{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+.setbox h3{display:flex;justify-content:space-between;align-items:center}
+.setbox h3 button{background:none;border:1px solid var(--line);border-radius:7px;color:var(--sub);font:700 11px var(--mono);letter-spacing:.12em;padding:3px 10px}
+.setbox h3 button:hover{color:var(--lime);border-color:var(--limeDim)}
 #songspop section{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
 #songspop .stat{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 #songspop .stat b{font:700 15px var(--head);letter-spacing:.06em} #songspop .stat small{display:block;color:var(--sub);font:12px var(--mono);margin-top:3px}
@@ -288,7 +294,8 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
     <div class="hsay"><span>ROBOT&gt;</span><input type="text" id="q-say" maxlength="140" placeholder="type something, enter = the computer says it" aria-label="Text for the robot voice"><button id="q-say-b">SAY</button></div>
     <div class="badges">
       <span class="badge" id="b-deck"><i></i>STREAM DECK</span>
-      <button class="badge" id="b-sync" title="Songs, sync, REAPER, invite: click"><i></i>SONGS</button>
+      <button class="badge big-b" id="b-sync" title="Songs: version, what's new, setlist order, update, invite"><i></i>SONGS</button>
+      <button class="badge big-b reaper-only" id="b-reaper-h" title="Open the setlist project in REAPER on this computer">REAPER ▸</button>
       <span class="badge bad" id="b-split" hidden title="Click + cues only on the LEFT output, the band on the RIGHT">SPLIT L/R</span>
       <span class="badge" id="b-voice"><i></i>VOICE</span>
       <button class="badge ok" id="b-sound" title="No sound? Click to restart the sound engine"><i></i>SOUND</button>
@@ -312,7 +319,8 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
         <div class="wavehead"><span>WAVEFORM · click to jump · drag a part name to move it (saved straight away)</span><span id="wave-info"></span></div>
         <canvas id="wave" aria-label="Waveform of the song with the song parts"></canvas>
       </div>
-      <div class="box bible"><h3><span id="bib-h">SONG BIBLE</span><button id="bib-open" title="The whole song: structure, notes (J)">OPEN ▸</button></h3><div class="bib" id="bib"></div></div>
+      <div class="box setbox"><h3><span>SETLIST</span><button id="set-edit" title="Change the order, see what's new">ORDER &amp; SONGS ▸</button></h3><div class="set" id="set"></div></div>
+      <div hidden><span id="bib-h"></span><button id="bib-open"></button><div id="bib"></div></div>
     </section>
     <aside class="side">
       <div>
@@ -329,7 +337,7 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
           <span id="next-name">—</span>
           <button class="tbtn" id="t-next" title="Next song (N)"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5l9 7-9 7zM18 5v14"/></svg>NEXT</button>
         </div>
-        <label class="chk" title="When a song ends, the next one loads and starts (3 s break). Picking another song starts it too."><input type="checkbox" id="autoplay"><span></span>AUTOPLAY · the next song starts by itself</label>
+        <label class="chk" title="When a song ends, the next one loads and starts (3 s break). Picking another song starts it too."><input type="checkbox" id="autoplay"><span></span>AUTOPLAY</label>
         <div class="sets">
           <span title="Clicks before the music starts, for every song (C)">COUNT-IN</span>
           <div class="seg" id="ci"><button data-ci="4">4</button><button data-ci="8">8</button><button data-ci="inf" title="Click until you press PLAY again">∞</button><button data-ci="0">OFF</button></div>
@@ -338,9 +346,8 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
         </div>
       </div>
       <div><h2>LAYERS <button class="mini" id="mix-reset" title="This song's mix back to the start">reset mix</button></h2><div class="mixquick"><button id="mix-all" title="Everything on ⇄ everything off except the click (O)">ALL ON</button></div><div class="mix" id="mix"></div></div>
-      <div><h2>SETLIST</h2><div class="set" id="set"></div></div>
       <div class="notes" id="notes"></div>
-      <div class="keys" id="keys-src" hidden><kbd>space</kbd> play/pause · <kbd>R</kbd> restart · <kbd>S</kbd> stop · <kbd>A</kbd> part again<br><kbd>←</kbd><kbd>→</kbd> part · <kbd>↑</kbd><kbd>↓</kbd> or <kbd>P</kbd><kbd>N</kbd> song<br><kbd>O</kbd> all on / off · <kbd>B</kbd> ambient · <kbd>T</kbd> type for the robot · <kbd>?</kbd> this list · <kbd>C</kbd> count-in · <kbd>-</kbd><kbd>+</kbd> tempo · <kbd>0</kbd> real tempo · <kbd>K</kbd> soundboard · <kbd>J</kbd> song bible · <kbd>L</kbd> loop · <kbd>G</kbd> run the set<br>double-click a part name on the waveform: your own cue words</div>
+      <div class="keys" id="keys-src" hidden><kbd>space</kbd> play/pause · <kbd>R</kbd> restart · <kbd>S</kbd> stop · <kbd>A</kbd> part again<br><kbd>←</kbd><kbd>→</kbd> part · <kbd>↑</kbd><kbd>↓</kbd> or <kbd>P</kbd><kbd>N</kbd> song<br><kbd>O</kbd> all on / off · <kbd>B</kbd> ambient · <kbd>T</kbd> type for the robot · <kbd>?</kbd> this list · <kbd>C</kbd> count-in · <kbd>-</kbd><kbd>+</kbd> tempo · <kbd>0</kbd> real tempo · <kbd>K</kbd> soundboard · <kbd>L</kbd> loop · <kbd>G</kbd> run the set<br>double-click a part name on the waveform: your own cue words</div>
     </aside>
   </main>
 </div>
@@ -424,7 +431,6 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
 <div class="menu-pop" id="menu-pop" hidden>
   <b>SONG</b><button data-menu="restart">Restart</button><button data-menu="prev">Previous song</button><button data-menu="next">Next song</button><button data-menu="loop">Loop this part</button><button data-menu="run">Run the set</button><button data-menu="mixreset">Reset this song's mix</button>
   <b>SONGS · BAND</b><button data-menu="songs">Songs, sync &amp; REAPER…</button><button data-menu="check">Check my setup</button><button data-menu="invite">Invite a bandmate (QR)</button>
-  <b>SONG BIBLE</b><button data-menu="bible">Open the song bible</button>
   <b>ROBOT</b><button data-menu="say">Say something</button><button data-menu="board">Soundboard</button>
   <b>VIEW</b><button data-menu="ambient">Ambient background on/off</button><button data-menu="sound">Restart the sound</button>
   <b>MORE</b><button data-menu="settings">Settings…</button><button data-menu="keys">Keyboard shortcuts</button>
@@ -477,8 +483,12 @@ function buildAudio() {
 }
 
 const PRACTICE = ['CLICK', 'CUES', 'SYNTHS'];             // what's on when a song loads
-const ORDER = ['CLICK', 'CUES', 'SYNTHS', 'DRUMS', 'BASS', 'GUITARS', 'PIANO', 'OTHER', 'VOCALS', 'INSTRUMENTAL', 'FULL'];
-const HIDE_IN_APP = ['FULL'];                             // still on the Stream Deck (LAYER dial, LISTEN), not in the app's layer list
+// THE LAYERS, always these and nothing else. Whatever files a song has are merged into them when it loads:
+//   SYNTHS = everything that is backing track (synths, violin, piano, other, a band-without-vocals track)
+//   BASS and GUITARS separate when there are separate files, else one GUITARS & BASS
+//   a full mix is never a layer (it only draws the waveform)
+const ORDER = ['CLICK', 'CUES', 'SYNTHS', 'BASS', 'GUITARS', 'DRUMS', 'VOCALS'];
+const HIDE_IN_APP = [];
 let SET = { order: [], countInBars: 8, partCountInBars: 2 };
 let song = null, songIndex = -1, loading = false;
 let DAW = false, DAWST = null, dawT = 0, dawAt = 0, dawSeen = 0, dawName = 'REAPER';   // REAPER mode: REAPER plays, this screen follows
@@ -558,13 +568,57 @@ function fetchSong(folder) {
         else bufs[name] = await fetchBuf(url(tr.file));
       } catch (e) { console.warn(e); }
     }));
-    return { s, bufs };
+    return normalizeLayers(s, bufs);
   })();
   c.catch(() => songCache.delete(folder));
   songCache.set(folder, c);
   const keep = WHOLESET ? 99 : 3;                          // normally: the previous, this and the next song
   while (songCache.size > keep) songCache.delete(songCache.keys().next().value);
   return c;
+}
+// a song's files -> the fixed layers (see ORDER). Files that land in the same layer are mixed into one,
+// each at its own level and place in time; the full mix is kept only for the waveform.
+function normalizeLayers(s, bufs) {
+  const has = n => bufs[n] && s.tracks[n] && !s.tracks[n].hide;
+  const band = has('DRUMS') || has('GUITARS') || has('BASS');
+  const groupOf = (n, tr) => {
+    if (n === 'FULL') return null;
+    if (n === 'INSTRUMENTAL') return (tr.hide || band) ? null : 'SYNTHS';
+    if (['BASS', 'GUITARS', 'DRUMS', 'VOCALS'].includes(n)) return tr.hide && n !== 'VOCALS' ? null : n;
+    return 'SYNTHS';                                       // SYNTHS, OTHER (violin), PIANO, anything else
+  };
+  const groups = {};
+  for (const [n, tr] of Object.entries(s.tracks)) {
+    if (!bufs[n]) continue;
+    const g = groupOf(n, tr); if (!g) continue;
+    (groups[g] = groups[g] || []).push({ buf: bufs[n], start: +tr.start || 0, gain: dbToGain(+tr.gain_db || 0), hide: !!tr.hide });
+  }
+  if (!Object.keys(groups).length && bufs.FULL) groups.SYNTHS = [{ buf: bufs.FULL, start: +s.tracks.FULL.start || 0, gain: dbToGain(+s.tracks.FULL.gain_db || 0) }];
+  const tracks = {}, out = {};
+  for (const [g, list] of Object.entries(groups)) {
+    if (list.length === 1) {
+      out[g] = list[0].buf; tracks[g] = { start: list[0].start, gain_db: 20 * Math.log10(list[0].gain || 1e-6) };
+      if (list[0].hide) tracks[g].hide = true;
+    } else {
+      // one buffer: the latest start is the common start, so nothing is cut off
+      const sr = list[0].buf.sampleRate, S = Math.max(...list.map(x => x.start));
+      const len = Math.max(...list.map(x => x.buf.length + Math.round((S - x.start) * sr)));
+      const ch = Math.max(...list.map(x => x.buf.numberOfChannels));
+      const mix = ctx.createBuffer(ch, len, sr);
+      for (const x of list) {
+        const off = Math.round((S - x.start) * sr);
+        for (let c = 0; c < ch; c++) {
+          const src = x.buf.getChannelData(Math.min(c, x.buf.numberOfChannels - 1)), dst = mix.getChannelData(c);
+          for (let i = 0; i < src.length; i++) dst[i + off] += src[i] * x.gain;
+        }
+      }
+      out[g] = mix; tracks[g] = { start: S, gain_db: 0 };
+    }
+  }
+  if (tracks.GUITARS) tracks.GUITARS.label = tracks.BASS ? 'GUITARS' : 'GUITARS & BASS';
+  if (bufs.FULL && s.tracks.FULL) s.wave = { buf: bufs.FULL, start: +s.tracks.FULL.start || 0 };
+  s.tracks = tracks;
+  return { s, bufs: out };
 }
 /* WHOLE SET IN MEMORY (settings): every song of the setlist is decoded once, in the background, and stays in
    memory, so every song starts instantly. Songs always play from memory, never from the disk; this only decides
@@ -708,13 +762,17 @@ function drawTempo() {
 
 // Waveform: loudest point per slice, from the full song (or the instrumental)
 function makePeaks() {
-  const src = (song.tracks.FULL && !song.tracks.FULL.alone && buffers.FULL) ? 'FULL' : buffers.INSTRUMENTAL ? 'INSTRUMENTAL' : Object.keys(buffers)[0];
-  const b = buffers[src]; peaks = []; stripPeaks = [];
-  if (!b) return;
-  const d = b.getChannelData(0), sr = b.sampleRate, start = song.tracks[src].start, N = 1600, total = song.length;
+  const srcs = song.wave ? [song.wave] : Object.keys(buffers).map(n => ({ buf: buffers[n], start: song.tracks[n] ? song.tracks[n].start : 0 }));
+  peaks = []; stripPeaks = [];
+  if (!srcs.length) return;
+  const N = 1600, total = song.length;
   for (let i = 0; i < N; i++) {
-    const a = Math.floor((start + total * i / N) * sr), z = Math.floor((start + total * (i + 1) / N) * sr);
-    let m = 0; for (let j = Math.max(0, a); j < Math.min(d.length, z); j += 4) { const v = Math.abs(d[j]); if (v > m) m = v; }
+    let m = 0;
+    for (const w of srcs) {
+      const d = w.buf.getChannelData(0), sr = w.buf.sampleRate;
+      const a = Math.floor((w.start + total * i / N) * sr), z = Math.floor((w.start + total * (i + 1) / N) * sr);
+      for (let j = Math.max(0, a); j < Math.min(d.length, z); j += 4) { const v = Math.abs(d[j]); if (v > m) m = v; }
+    }
     peaks.push(m);
   }
   const top = Math.max(...peaks, 0.001); peaks = peaks.map(v => v / top);
@@ -907,13 +965,10 @@ function curPart(t) {
   return partAt(Math.max(0, t));
 }
 
-// FULL is the whole finished song: switching it on mutes the other music layers (click and cues stay), so nothing
-// plays twice; off again brings your mix back. Switching another music layer on while FULL plays turns FULL off.
 let fullSaved = null;
 const isAlone = n => !!(song && song.tracks[n] && song.tracks[n].alone);
-// Names on screen. GUITARS = guitars and bass (made from the instrumental minus drums and synths); where a song
-// has that track, the instrumental itself is not shown. Without it, the instrumental is the band without vocals.
-const LABELS = { GUITARS: 'GUITARS & BASS', INSTRUMENTAL: 'BAND · NO VOCALS' };
+// Names on screen (GUITARS says GUITARS & BASS when the song has no separate bass)
+const LABELS = { GUITARS: 'GUITARS & BASS' };
 const labelOf = n => (song && song.tracks && song.tracks[n] && song.tracks[n].label) || LABELS[n] || n;   // a song can name its own layer (e.g. OTHER = VIOLIN)
 const isHidden = n => !!(song && song.tracks[n] && song.tracks[n].hide);
 function setLayer(name, on) {
@@ -924,10 +979,6 @@ function setLayer(name, on) {
     drawMix(); return;
   }
   if (!L[name] || !L[name].available) return;
-  if (name === 'FULL' && !isAlone('FULL')) {
-    if (on && !L.FULL.on) { fullSaved = Object.fromEntries(ORDER.map(n => [n, L[n].on])); for (const n of ORDER) if (!['CLICK', 'CUES', 'FULL'].includes(n)) L[n].on = false; }
-    if (!on && L.FULL.on && fullSaved) { for (const n of ORDER) if (n !== 'FULL') L[n].on = fullSaved[n]; fullSaved = null; }
-  } else if (on && !['CLICK', 'CUES', 'FULL'].includes(name) && L.FULL.on) { L.FULL.on = false; fullSaved = null; }
   if (song && song.tracks[name] && song.tracks[name].alone && on) for (const n of ORDER) L[n].on = false;   // a track that only plays on its own
   if (on && song) for (const n of ORDER) if (song.tracks[n] && song.tracks[n].alone && n !== name) L[n].on = false;
   L[name].on = on; applyGains(); drawMix(); post(true); saveMix();
@@ -936,8 +987,7 @@ function setLayer(name, on) {
 let MIXES = {}; try { MIXES = JSON.parse(localStorage.getItem('morthane-mix') || '{}'); } catch (e) {}
 function saveMix() {
   if (!song || loading) return;
-  const src = L.FULL.on && fullSaved ? fullSaved : Object.fromEntries(ORDER.map(n => [n, L[n].on]));
-  const on = {}; for (const n of ORDER) if (n !== 'FULL') on[n] = !!src[n];
+  const on = {}; for (const n of ORDER) on[n] = !!L[n].on;
   MIXES[song.folder] = { on, db: Object.fromEntries(ORDER.map(n => [n, L[n].userDb])) };
   try { localStorage.setItem('morthane-mix', JSON.stringify(MIXES)); } catch (e) {}
 }
@@ -945,7 +995,7 @@ function restoreMix(folder) {
   const m = MIXES[folder];
   for (const n of ORDER) { L[n].on = m && m.on && n in m.on ? m.on[n] : PRACTICE.includes(n); L[n].userDb = m && m.db && m.db[n] !== undefined ? m.db[n] : 0; }
   for (const n of ORDER) if (isHidden(n)) L[n].on = false;
-  L.FULL.on = false; fullSaved = null;
+  fullSaved = null;
 }
 function resetMix() { if (!song) return; delete MIXES[song.folder]; try { localStorage.setItem('morthane-mix', JSON.stringify(MIXES)); } catch (e) {} restoreMix(song.folder); applyGains(); drawMix(); post(true); toast('Mix back to the start: click, cues, synths'); }
 // Volume of a layer. From a slider: only its number changes on screen (redrawing the list would drop the slider you're dragging)
@@ -956,12 +1006,12 @@ function setGain(name, db, fromSlider) {
   else drawMix();
   post(true);
 }
-// LISTEN: the full song on its own, without click and cues. Off again: back to the mix you had.
+// LISTEN: the whole song (every layer), without click and cues. Off again: back to the mix you had.
 function setListen(on, keep) {
-  if (DAW) { setLayer(L.FULL.available ? 'FULL' : 'INSTRUMENTAL', !!on); return; }
+  if (DAW) { for (const n of ORDER) if (L[n].available && n !== 'CLICK' && n !== 'CUES') setLayer(n, !!on); return; }
   if (on && !keep) savedMix = Object.fromEntries(ORDER.map(n => [n, L[n].on]));
   listen = on;
-  if (on) { fullSaved = null; const full = L.FULL.available ? 'FULL' : 'INSTRUMENTAL'; for (const n of ORDER) L[n].on = n === full; }
+  if (on) { fullSaved = null; for (const n of ORDER) L[n].on = L[n].available && n !== 'CLICK' && n !== 'CUES'; }
   else if (savedMix) { for (const n of ORDER) L[n].on = savedMix[n]; savedMix = null; }
   applyGains(); drawMix(); post(true);
 }
@@ -972,19 +1022,19 @@ function songStep(d) {
   const i = songIndex + d; if (i < 0 || i >= SET.order.length) return;
   transport.song(i);
 }
-// ONE button for the whole mix: everything on (click, cues and every instrument track; not FULL) ⇄ everything off but the click
-const musicLayers = () => ORDER.filter(n => L[n].available && !['CLICK', 'CUES', 'FULL'].includes(n) && !isAlone(n) && !isHidden(n));
+// ONE button for the whole mix: everything on (click, cues and every layer) ⇄ everything off but the click
+const musicLayers = () => ORDER.filter(n => L[n].available && !['CLICK', 'CUES'].includes(n) && !isAlone(n) && !isHidden(n));
 const allOn = () => { const m = musicLayers(); return m.length > 0 && m.every(n => L[n].on) && L.CUES.on; };
 function mixAll() {
   const on = !allOn();
   if (listen) { listen = false; savedMix = null; }
   fullSaved = null;
-  for (const n of ORDER) { if (!L[n].available) continue; L[n].on = on ? (n !== 'FULL' && !isAlone(n) && !isHidden(n)) : n === 'CLICK'; }
+  for (const n of ORDER) { if (!L[n].available) continue; L[n].on = on ? (!isAlone(n) && !isHidden(n)) : n === 'CLICK'; }
   applyGains(); drawMix(); post(true); saveMix(); toast(on ? 'Everything on' : 'Everything off, click stays');
 }
 
 /* ---------- 6. AMBIENT BACKGROUND ----------
-   A nuclear blast far away (every 40 s), two mountain ridges, a perspective grid floor, drifting dust, now and then a red/cyan glitch line,
+   When the app starts: a quick atomic blast far away (about 2.5 s). Then the destroyed city, two mountain ridges, a perspective grid floor, drifting dust, now and then a red/cyan glitch line,
    dark edges. While a song plays the grid moves one line per beat and the floor flashes on every beat
    (white on beat 1, amber during the count-in). Stopped: a slow drift. B or the AMBIENT badge: on/off. */
 const AMB = (() => {
@@ -1010,8 +1060,9 @@ const AMB = (() => {
     // sky glow
     const sky = g.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, 'rgba(5,6,5,0)'); sky.addColorStop(1, 'rgba(166,226,46,0.16)');
     g.fillStyle = sky; g.fillRect(0, 0, W, hz);
-    // a nuclear blast far away, behind the mountains: flash, fireball, mushroom cloud, shock ring (every 40 s)
-    blast(now, hz);
+    // the start-up blast (once, quick), far away behind the city
+    if (!introT) introT = now;
+    if (now - introT < INTRO_MS) blast(now, hz); else blastGlow = 0;
     const sx = W * 0.5;
     // the city in front of the blast: dark buildings, lit on the side facing it, a few windows
     const glowNow = blastGlow;
@@ -1034,14 +1085,14 @@ const AMB = (() => {
     let phase;
     if (bt.playing && song) { const b = bt.t / song.beat; phase = b - Math.floor(b);
       const bi = Math.floor(b + 1e-6); if (bi !== lastBeat) { lastBeat = bi; const bpb = song.beatsPerBar || 4; flash = 1; flashCol = bt.counting ? '255,176,46' : ((bi % bpb) + bpb) % bpb === 0 ? '255,255,255' : '166,226,46'; } }
-    else { drift = (drift + dt * 0.25) % 1; phase = drift; lastBeat = null; }
+    else { drift = (drift + dt * 0.6) % 1; phase = drift; lastBeat = null; }
     if (still) phase = 0;
     g.strokeStyle = 'rgba(166,226,46,0.42)'; g.lineWidth = 1.4 * d;
     for (let k = 0; k < 14; k++) { const z = (k + phase) / 14, y = hz + (H - hz) * z * z; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
     for (let k = -14; k <= 14; k++) { g.beginPath(); g.moveTo(sx + k * W * 0.02, hz); g.lineTo(sx + k * W * 0.16, H); g.stroke(); }
     if (flash > 0.01 && !still) { const fl = g.createLinearGradient(0, hz, 0, H); fl.addColorStop(0, 'rgba(' + flashCol + ',0)'); fl.addColorStop(1, 'rgba(' + flashCol + ',' + (0.24 * flash).toFixed(3) + ')'); g.fillStyle = fl; g.fillRect(0, hz, W, H - hz); flash *= 0.8; }
     // dust
-    for (const p of dust) { if (!still) { p.y -= p.v * dt; p.x += Math.sin(now / 3000 + p.r * 7) * 0.0004; if (p.y < 0) { p.y = 1; p.x = Math.random(); } }
+    for (const p of dust) { if (!still) { p.y -= p.v * 2.2 * dt; p.x += Math.sin(now / 3000 + p.r * 7) * 0.0004; if (p.y < 0) { p.y = 1; p.x = Math.random(); } }
       g.fillStyle = 'rgba(166,226,46,' + p.a + ')'; g.fillRect(p.x * W, p.y * H, p.r * d, p.r * d); }
     // a rare glitch line
     if (!still && Math.random() < 0.012) { const y = Math.random() * H, w = W * (0.2 + Math.random() * 0.5), x = Math.random() * (W - w); g.fillStyle = Math.random() < 0.5 ? 'rgba(255,77,61,0.35)' : 'rgba(62,230,230,0.3)'; g.fillRect(x, y, w, 2 * d); }
@@ -1052,7 +1103,8 @@ const AMB = (() => {
   /* The atomic blast, far away behind the city: a big shaded mushroom cloud (layers of puffs, lit from inside),
      a glowing stem with a ring around it, a wall of smoke at its foot and burning trails arcing out. All in the
      greens of the app. Every 40 s: a flash, it grows out of the city, a shock ring, it hangs there, it fades. */
-  let blastGlow = 0;
+  let blastGlow = 0, introT = 0;
+  const INTRO_MS = 2600;
   const ease = x => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
   const PUFFS = (() => { const out = [], R = n => { const x = Math.sin(n * 91.7) * 43758.5; return x - Math.floor(x); };
     // cap: three layers (back = dark, front = light), each a dome of puffs
@@ -1062,7 +1114,7 @@ const AMB = (() => {
     for (let i = 0; i < 18; i++) out.push({ part: 'foot', layer: i % 3, ux: -1.5 + i * 0.176 + R(i * 11) * 0.05, uy: -R(i * 13) * 0.25, s: 0.2 + R(i * 17) * 0.14, ph: i * 2.1 });
     return out; })();
   function blast(now, hz) {
-    const P = 40000, u = still ? 0.5 : (now % P) / P, tsec = now / 1000;
+    const u = still ? 0.5 : Math.min(1, (now - introT) / INTRO_MS), tsec = now / 1000;
     const cx = W * 0.5, S = Math.min(W, H) * 0.15;                    // size of the cap
     const grow = ease((u - 0.01) / 0.25), fade = u < 0.8 ? 1 : Math.max(0, 1 - (u - 0.8) / 0.2);
     blastGlow = u < 0.01 ? 0 : fade * (0.6 + 0.4 * (1 - ease((u - 0.02) / 0.4)));
@@ -1486,7 +1538,6 @@ document.addEventListener('keydown', e => {
   else if (k === ',' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); SETTINGS.show(); }
   else if (k === '-' || k === '_') setTempo(tempo - 0.05); else if (k === '=' || k === '+') setTempo(tempo + 0.05); else if (k === '0') setTempo(1);
   else if (k === 'Escape') { BOARD.close(); SETTINGS.close(); KEYS_POP.close(); BIBLE.close(); PANEL.closeAll(); $('menu-pop').hidden = true; }
-  else if (k === 'j' || k === 'J') { $('biblepop').hidden ? BIBLE.show() : BIBLE.close(); }
   else if (k === '?' || (k === '/' && (e.metaKey || e.ctrlKey))) KEYS_POP.show();
   else if (k === 'ArrowRight' && song) transport.part(Math.min(song.parts.length - 1, curPart(songTime()) + 1));
   else if (k === 'ArrowLeft' && song) transport.part(Math.max(0, curPart(songTime()) - 1));
@@ -1694,6 +1745,8 @@ const PANEL = (() => {
   };
 })();
 $('b-sync').addEventListener('click', () => PANEL.show());
+$('set-edit').addEventListener('click', () => PANEL.show());
+$('b-reaper-h').addEventListener('click', openReaper);
 // after an update: tell once what's new
 setTimeout(async () => {
   const st = await SYNC.status(); const l = (st && st.local) || {};
