@@ -84,7 +84,13 @@ function findProject() {
   }
   try {
     const ini = fs.readFileSync(path.join(resourceDir(), 'reaper.ini'), 'utf8');
-    for (const m of ini.matchAll(/^recent\d+=(.*\.rpp)\s*$/gim)) { const f = m[1].trim(); if (/morthane/i.test(f) && exists(f)) return f; }
+    const recent = [...ini.matchAll(/^recent\d+=(.*\.rpp)\s*$/gim)].map(m => m[1].trim()).filter(f => /morthane/i.test(f) && exists(f));
+    // a copy inside Google Drive wins over old copies elsewhere (Downloads, Desktop…)
+    const inDrive = recent.find(f => /CloudStorage|Google ?Drive|Mijn Drive|My Drive/i.test(f) && /Morthane Rehearsal/i.test(f));
+    if (inDrive) return inDrive;
+    const notDownloads = recent.find(f => !/[\/\\]Downloads[\/\\]/i.test(f));
+    if (notDownloads) return notDownloads;
+    if (recent[0]) return recent[0];
   } catch (e) {}
   const walk = (d, depth) => {
     if (depth < 0) return null;
@@ -92,7 +98,7 @@ function findProject() {
     for (const e of ls(d)) if (e.isDirectory() && !e.name.startsWith('.') && !/\.app$/.test(e.name) && e.name !== 'Library' && e.name !== 'AppData') { const r = walk(path.join(d, e.name), depth - 1); if (r) return r; }
     return null;
   };
-  for (const r of ['Music', 'Documents', 'Desktop', 'Downloads'].map(x => path.join(HOME, x))) { const f = walk(r, 3); if (f) return f; }
+  for (const r of ['Music', 'Documents', 'Desktop'].map(x => path.join(HOME, x))) { const f = walk(r, 3); if (f) return f; }
   return null;
 }
 
