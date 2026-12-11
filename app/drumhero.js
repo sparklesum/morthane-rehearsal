@@ -201,6 +201,10 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
 .dh-set{display:grid;grid-template-columns:160px 1fr auto;gap:10px 14px;align-items:center;font-size:12px}
 .dh-set input[type=range]{width:100%;accent-color:#a6e22e}
 .dh-note{color:#7f9a5a;font-size:11.5px;line-height:1.55}
+.calbig{font:800 90px var(--mono,monospace);color:#a6e22e;text-align:center;text-shadow:0 0 24px #a6e22e88;padding:10px 0}
+.dh-tips{display:grid;gap:4px;font-size:12.5px;white-space:pre-wrap} .dh-tips div{padding:6px 10px;border-left:2px solid #a6e22e;background:rgba(166,226,46,.05)}
+.dh-tips .t{color:#8fae62;font-size:11px}
+#dh-hud .loop{position:absolute;left:50%;top:9%;transform:translateX(-50%);font-size:13px;letter-spacing:.2em;color:#ffd23d;white-space:nowrap;text-shadow:0 0 10px #ffd23d88}
 .dh-pads{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .dh-pads button{display:grid;gap:5px;padding:10px 6px!important;font-size:10px!important}
 .dh-pads button i{display:block;height:5px}
@@ -228,41 +232,53 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
   <div class="dh-box lg"><span class="lbl">COMBAT LOG</span><div id="dh-log"></div></div>
   <div class="dh-box st"><span class="lbl">SECTOR</span><span class="sect dh-glow" id="dh-sect">—</span></div>
   <div class="dh-box cb"><span class="lbl">STREAK</span><span class="mult" id="dh-mult"></span><b id="dh-combo" class="dh-glow">0</b></div>
-  <div class="timing" id="dh-timing"></div>
+  <div class="timing" id="dh-timing"></div><div class="loop" id="dh-loop"></div>
   <div class="count" id="dh-count"></div><div class="armed" id="dh-armed"></div>
   <div class="esc">[ESC] PAUSE</div>
 </div>
 <div class="dh-panel" id="dh-menu">
-  <div class="row" style="justify-content:space-between"><h1>MORTHANE://DRUM_<b>HERO</b><span class="cur"></span></h1><button id="dh-close">[X] CLOSE</button></div>
+  <div class="row" style="justify-content:space-between"><h1>MORTHANE://DRUM_<b>HERO</b><span class="cur"></span></h1>
+    <div class="row"><button id="dh-set-open">SETTINGS</button><button id="dh-close">[X]</button></div></div>
   <div class="boot" id="dh-boot"></div>
   <div class="dh-note" id="dh-midi">Looking for your drum module…</div>
   <h2>WARM-UPS</h2><div class="dh-list" id="dh-warm"></div>
   <h2>MORTHANE</h2><div class="dh-list" id="dh-mor"></div>
-  <h2>OTHER SONGS (CLONE HERO)</h2><div class="dh-list" id="dh-ch"></div>
-  <div class="row"><button id="dh-zip">+ ADD A SONG (ZIP)</button><button id="dh-dir">+ ADD A SONG FOLDER</button><button id="dh-folder">OPEN THE SONGS FOLDER</button></div>
-  <div class="dh-note">Or drop a song zip or folder on this window, or put zips in the songs folder (added when Drum Hero opens).</div>
-  <h2>SETTINGS</h2>
+  <h2>OTHER SONGS</h2><div class="dh-list" id="dh-ch"></div>
+  <div class="row"><button id="dh-zip">+ ADD SONG</button><span class="dh-note">a Clone Hero zip (or drop it on this window)</span></div>
+</div>
+<div class="dh-panel" id="dh-settings" hidden>
+  <div class="row" style="justify-content:space-between"><h1>// SETTINGS<span class="cur"></span></h1><button class="go" id="dh-set-done">DONE</button></div>
   <div class="dh-set">
     <span>Speed</span><input type="range" id="dh-speed" min="0.5" max="1" step="0.05"><span id="dh-speed-v"></span>
     <span>Note speed</span><input type="range" id="dh-look" min="0.6" max="2.5" step="0.1"><span id="dh-look-v"></span>
-    <span>Timing offset</span><input type="range" id="dh-off" min="-200" max="200" step="5"><span id="dh-off-v"></span>
-    <span>Drums in the mix</span><span class="dh-note">Off: you are the drummer. On: play along with the recorded drums.</span><button id="dh-drums"></button>
+    <span>Drums in the mix</span><span class="dh-note">On: play along with the recorded drums.</span><button id="dh-drums"></button>
     <span>Click (Morthane)</span><span class="dh-note">The metronome under the song.</span><button id="dh-click"></button>
+    <span>Timing</span><span class="dh-note" id="dh-off-v"></span><button id="dh-cal-go">CALIBRATE</button>
   </div>
   <h2>PADS</h2>
-  <div class="dh-note">Hit a pad: its lane lights up. A pad in the wrong lane? Click LEARN on the right lane, then hit the pad. Keyboard: SPACE kick · F snare · J yellow · K blue · L green.</div>
+  <div class="dh-note">Hit a pad: its lane lights up. Wrong lane? Click LEARN on the right lane, then hit the pad. Keyboard: SPACE kick · F snare · J yellow · K blue · L green.</div>
   <div class="dh-pads" id="dh-pads"></div>
   <div class="row"><button id="dh-resetmap">RESET PADS</button><span class="dh-note" id="dh-last"></span></div>
+</div>
+<div class="dh-panel" id="dh-cal" hidden>
+  <h1>// CALIBRATION<span class="cur"></span></h1>
+  <div class="dh-note">Hit any pad (or SPACE) exactly on every click. 16 clicks; the app measures the delay of your computer and drum module, so the timing it shows you is right.</div>
+  <div class="calbig" id="dh-cal-n">READY</div>
+  <div class="dh-note" id="dh-cal-r"></div>
+  <div class="row"><button class="go" id="dh-cal-start">START</button><button id="dh-cal-back">BACK</button></div>
 </div>
 <div class="dh-panel" id="dh-pause" hidden>
   <h1>// SYSTEM PAUSED<span class="cur"></span></h1>
   <div class="row"><button class="go" id="dh-resume">RESUME</button><button id="dh-restart">RESTART</button><button id="dh-quit">BACK TO SONGS</button></div>
-  <h2>START FROM A PART</h2><div class="row" id="dh-parts-pick"></div>
+  <h2>PRACTICE A PART</h2>
+  <div class="dh-note">The part loops. It starts slower and speeds up every time you play it clean (90%+); a rough pass slows it down a bit.</div>
+  <div class="row" id="dh-parts-pick"></div>
 </div>
 <div class="dh-panel" id="dh-results" hidden>
   <h1>MISSION REPORT<span class="cur"></span></h1><div class="dh-note" id="dh-r-title"></div>
   <div class="dh-rank"><div class="stamp" id="dh-r-rank">A</div><div class="dh-res" id="dh-r-big"></div></div>
   <h2>PER PART</h2><div class="dh-parts" id="dh-r-parts"></div>
+  <h2>WHAT TO WORK ON</h2><div class="dh-tips" id="dh-r-tips"></div>
   <div class="row"><button class="go" id="dh-again">PLAY AGAIN</button><button id="dh-back">BACK TO SONGS</button></div>
 </div>
 <div id="dh-crt"></div><div id="dh-grain"></div><div id="dh-vig"></div>
@@ -312,11 +328,13 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
       const set = await (await fetch('/songs/setlist.json', { cache: 'no-store' })).json();
       MOR = await Promise.all((set.order || []).map(async f => { try { const s = await (await fetch('/songs/' + encodeURIComponent(f) + '/song.json', { cache: 'no-store' })).json(); return { folder: f, name: s.name || f, notes: (s.drums || []).length, bpm: s.bpm }; } catch (e) { return { folder: f, name: f, notes: 0 }; } }));
     } catch (e) { MOR = []; }
-    Q('dh-mor').innerHTML = MOR.length ? MOR.map((m, i) => '<button class="dh-song' + (m.notes ? '' : ' off') + '" data-mor="' + i + '"' + (m.notes ? '' : ' disabled') + '><b>' + esc(m.name) + '</b><small>' + (m.notes ? m.notes + ' notes · ' + m.bpm + ' BPM' : 'no drum notes yet') + '</small></button>').join('')
-      + (MOR.some(m => m.notes) ? '' : '<span class="dh-note">The drum notes for the Morthane songs come from REAPER, once the producer\'s drum MIDI is in.</span>') : '<span class="dh-note">No Morthane songs on this computer yet.</span>';
+    const ready = MOR.map((m, i) => [m, i]).filter(([m]) => m.notes), waiting = MOR.length - ready.length;
+    Q('dh-mor').innerHTML = ready.map(([m, i]) => '<button class="dh-song" data-mor="' + i + '"><b>' + esc(m.name) + '</b><small>' + m.bpm + ' BPM · ' + m.notes + ' notes</small></button>').join('')
+      + (waiting ? '<span class="dh-note">' + waiting + ' song' + (waiting === 1 ? '' : 's') + ' waiting for drum notes (they come from REAPER once the producer\'s drum MIDI is in).</span>' : '')
+      + (MOR.length ? '' : '<span class="dh-note">No Morthane songs on this computer yet.</span>');
     try { CH = (await (await fetch('/charts/list', { cache: 'no-store' })).json()).songs || []; } catch (e) { CH = []; }
     Q('dh-ch').innerHTML = CH.length ? CH.map((c, i) => '<div class="row" style="gap:6px"><button class="dh-song" style="flex:1" data-ch="' + i + '"><b>' + esc(c.name) + '</b><small>' + esc(c.artist || '') + (c.charter ? ' · chart by ' + esc(c.charter) : '') + '</small></button><button data-del="' + i + '" title="Remove this song">✕</button></div>').join('')
-      : '<span class="dh-note">None yet. Add Clone Hero songs (a zip, or a folder with notes.chart or notes.mid and the audio).</span>';
+      : '<span class="dh-note">None yet.</span>';
   }
   Q('dh-warm').addEventListener('click', e => { const b = e.target.closest('[data-warm]'); if (b) startClone(WARM[+b.dataset.warm], '/app/warmups/'); });
   Q('dh-mor').addEventListener('click', e => { const b = e.target.closest('[data-mor]'); if (b) startMorthane(MOR[+b.dataset.mor]); });
@@ -351,8 +369,6 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     if (added.length) toast('Added: ' + added.join(', ')); if (failed.length) alert('Could not add:\n' + failed.join('\n'));
     loadLists();
   });
-  Q('dh-folder').addEventListener('click', async () => { await fetch('/charts/folder', { method: 'POST' }); toast('Put song zips in this folder, then reopen Drum Hero'); });
-  Q('dh-dir').addEventListener('click', () => Q('dh-dirin').click());
   Q('dh-zipin').addEventListener('change', e => { if (e.target.files[0]) addZip(e.target.files[0]); e.target.value = ''; });
   Q('dh-dirin').addEventListener('change', e => { if (e.target.files.length) addFiles(e.target.files); e.target.value = ''; });
   // drag and drop: a zip, .sng, or a folder (read via webkitGetAsEntry)
@@ -402,16 +418,16 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
   function showLoading(name) { Q('dh-hud').hidden = false; Q('dh-title').textContent = name; Q('dh-sub').textContent = 'Loading…'; Q('dh-count').textContent = ''; }
   function failed(e) { Q('dh-hud').hidden = true; Q('dh-menu').hidden = false; alert('Could not start this song: ' + (e.message || e)); }
 
-  function begin(o, from) {
+  function begin(o, from, loop) {
     try { if (typeof transport !== 'undefined' && playing) transport.stop(); } catch (e) {}
     if (ctx.state !== 'running') ctx.resume();
     const chart = o.chart; chart.notes.sort((a, b) => a.t - b.t);
     const end = Math.max(chart.notes[chart.notes.length - 1].t + 2.5, o.length || 0);
-    G = Object.assign({}, o, { rate: CFG.speed, end, sources: [], notes: chart.notes.map(n => Object.assign({}, n, { st: 0 })), score: 0, combo: 0, maxCombo: 0, hits: 0, great: 0, misses: 0, over: 0,
-      errs: [], bySect: {}, lastJudge: 0, from: from || 0, paused: false, particles: [], lastSect: null });
+    G = Object.assign({}, o, { rate: loop ? loop.rate : CFG.speed, loop: loop || null, end, sources: [], notes: chart.notes.map(n => Object.assign({}, n, { st: 0 })), score: 0, combo: 0, maxCombo: 0, hits: 0, great: 0, misses: 0, over: 0,
+      errs: [], bySect: {}, lastJudge: 0, from: from || 0, paused: false, particles: [], lastSect: null, hitLog: [] });
     logLines = []; Q('dh-log').innerHTML = '';
     // notes before the start point don't count
-    for (const n of G.notes) if (n.t < G.from - 0.05) n.st = 3;
+    for (const n of G.notes) if (n.t < G.from - 0.05 || (loop && n.t >= loop.to - 0.02)) n.st = 3;
     play(G.from);
     Q('dh-hud').hidden = false; Q('dh-title').textContent = o.title; Q('dh-sub').textContent = (o.sub || '') + (CFG.speed < 1 ? ' · ' + Math.round(CFG.speed * 100) + '% SPEED' : '');
     cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
@@ -452,7 +468,8 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
 
   function hit(lane, ago) {
     padFlash[lane] = 1;
-    if (learn == null && !Q('dh-menu').hidden) drawPads();
+    if (learn == null && !Q('dh-settings').hidden) drawPads();
+    if (CAL.on) { CAL.hit(ago || 0); return; }
     if (!G || G.paused || Q('dh-hud').hidden) return;
     const t = heard() - (ago || 0) * G.rate, win = WIN * G.rate;
     let best = null;
@@ -463,7 +480,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo);
     const mult = Math.min(4, 1 + Math.floor(G.combo / 10));
     G.score += (Math.abs(err) <= GREAT ? 60 : 40) * mult;
-    G.errs.push(err); const st = stat(best.t); st.hits++; st.err += err;
+    G.errs.push(err); G.hitLog.push({ lane: best.lane, cym: best.cym, err, t: best.t }); const st = stat(best.t); st.hits++; st.err += err;
     G.lastErr = err; G.lastJudge = performance.now();
     const CH = '#*+/\\%=x';
     G.particles.push({ lane, t: performance.now(), cym: best.cym, chars: Array.from({ length: 6 }, (_, i) => ({ ch: CH[Math.floor(Math.random() * CH.length)], vx: Math.cos(i * 1.05 + Math.random()) * (lane ? 0.7 : 1.6), vy: -0.4 - Math.random() * 0.9 })) });
@@ -606,15 +623,17 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     if (G.flashBad > 0.05) { g.fillStyle = 'rgba(255,77,61,' + (0.1 * G.flashBad) + ')'; g.fillRect(0, 0, W, H); G.flashBad *= 0.85; }
     if (Q('dh-radar').offsetParent) radar(h);
     hud(h);
-    if (!G.paused && h > G.end) finish();
+    if (G.loop) { if (!G.paused && h >= G.loop.to) loopPass(); }
+    else if (!G.paused && h > G.end) finish();
   }
   function hud(h) {
-    const total = G.notes.filter(n => n.st !== 3).length, judged = G.notes.filter(n => n.st === 1 || n.st === 2).length;
+    const total = G.notes.filter(n => n.st !== 3).length, judged = G.notes.filter(n => n.st === 1 || n.st === 2).length, hitNow = G.notes.filter(n => n.st === 1).length;
     Q('dh-score').textContent = String(G.score).padStart(7, '0');
-    const acc = judged ? G.hits / judged : 0, bars = Math.round(acc * 14);
-    Q('dh-acc').textContent = '[' + '█'.repeat(bars) + '░'.repeat(14 - bars) + '] ' + pad2(Math.round(acc * 100), 3) + '%\n' + G.hits + ' / ' + total + ' HITS';
+    const acc = judged ? Math.min(1, hitNow / judged) : 0, bars = Math.max(0, Math.min(14, Math.round(acc * 14)));
+    Q('dh-acc').textContent = '[' + '█'.repeat(bars) + '░'.repeat(14 - bars) + '] ' + pad2(Math.round(acc * 100), 3) + '%\n' + hitNow + ' / ' + total + ' HITS';
     Q('dh-combo').textContent = G.combo; Q('dh-mult').textContent = G.combo >= 10 ? '×' + Math.min(4, 1 + Math.floor(G.combo / 10)) : '';
     Q('dh-sect').textContent = h > 0 ? sectAt(h) : 'STANDBY';
+    Q('dh-loop').textContent = G.loop ? 'LOOP: ' + G.loop.name + '  //  ' + Math.round(G.rate * 100) + '% SPEED  //  PASS ' + G.loop.pass + (G.loop.last != null ? '  //  LAST ' + G.loop.last + '%' : '') : '';
     Q('dh-prog').style.width = Math.max(0, Math.min(100, 100 * h / G.end)) + '%';
     const c = G.count && G.count.find(k => h >= k.t && h < k.t + (G.count[1] ? G.count[1].t - G.count[0].t : 0.5));
     Q('dh-count').textContent = c ? c.n : '';
@@ -637,10 +656,54 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     for (const n of G.notes) { if (n.t >= at - 0.05 && n.st !== 1 && n.st !== 2) n.st = 0; else if (n.t < at - 0.05 && n.st === 0) n.st = 3; }
     G.paused = false; play(at); }
   Q('dh-resume').addEventListener('click', () => resume());
-  Q('dh-restart').addEventListener('click', () => { Q('dh-pause').hidden = true; const o = G; stopAudio(); G = null; o.again(); });
+  Q('dh-restart').addEventListener('click', () => { Q('dh-pause').hidden = true; const o = G; stopAudio(); G = null; o.loop ? begin(o, o.loop.from, Object.assign({}, o.loop, { pass: 1, last: null })) : o.again(); });
   Q('dh-quit').addEventListener('click', () => { Q('dh-pause').hidden = true; toMenu(); });
-  Q('dh-parts-pick').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b) return; const s = G.chart.sections[+b.dataset.sec]; Q('dh-pause').hidden = true; const o = G; stopAudio(); G = null; begin(o, s.t); });
+  Q('dh-parts-pick').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (b) startLoop(+b.dataset.sec); });
+  function startLoop(i) {
+    const secs = G.chart.sections, s0 = secs[i], s1 = secs[i + 1];
+    const loop = { i, from: s0.t, to: s1 ? s1.t : G.end - 2, name: s0.name, pass: 1, rate: Math.min(CFG.speed, 0.7), clean: 0, last: null };
+    Q('dh-pause').hidden = true; const o = G; stopAudio(); G = null; begin(o, loop.from, loop);
+    log('LOOP ' + loop.name + ' @ ' + Math.round(loop.rate * 100) + '% SPEED', 's');
+  }
+  // the end of a pass: faster when it was clean, a bit slower when it was rough, then go again
+  function loopPass() {
+    const L = G.loop, inside = G.notes.filter(n => n.t >= L.from - 0.05 && n.t < L.to - 0.02);
+    const judged = inside.filter(n => n.st === 1 || n.st === 2).length, acc = judged ? inside.filter(n => n.st === 1).length / judged : 0;
+    L.last = Math.round(acc * 100);
+    if (acc >= 0.9) { if (L.rate >= 1) log('PART MASTERED AT FULL SPEED (' + L.last + '%)', 's'); L.rate = Math.min(1, Math.round((L.rate + 0.05) * 100) / 100); L.clean++; log('PASS ' + L.pass + ': ' + L.last + '% CLEAN :: SPEED UP TO ' + Math.round(L.rate * 100) + '%', 's'); }
+    else if (acc < 0.7) { L.rate = Math.max(0.5, Math.round((L.rate - 0.05) * 100) / 100); log('PASS ' + L.pass + ': ' + L.last + '% :: SLOWING TO ' + Math.round(L.rate * 100) + '%', 'm'); }
+    else log('PASS ' + L.pass + ': ' + L.last + '% :: SAME SPEED, AGAIN', 'y');
+    L.pass++;
+    for (const n of inside) { n.st = 0; n.counted = false; n.auto = 0; }
+    G.rate = L.rate; play(L.from);
+  }
 
+  // the analysis: per pad how early/late and how steady, offbeats vs the beat, where the misses are
+  function tips(o) {
+    const out = [], L = o.hitLog, ms = x => Math.round(x * 1000);
+    if (L.length < 12) return [['Play a little longer for an analysis.', '']];
+    const stats = arr => { const m = arr.reduce((a, b) => a + b, 0) / arr.length, sd = Math.sqrt(arr.reduce((a, b) => a + (b - m) * (b - m), 0) / arr.length); return { m, sd, n: arr.length }; };
+    const lanes = [0, 1, 2, 3, 4].map(l => { const e = L.filter(x => x.lane === l).map(x => x.err); const hs = L.filter(x => x.lane === l), cy = hs.filter(x => x.cym === true).length, tm = hs.filter(x => x.cym === false).length;
+      return e.length >= 4 ? Object.assign(stats(e), { l, name: cy || tm ? LNAME(l, cy >= tm) : LANES[l].key }) : null; }).filter(Boolean);
+    const bias = lanes.slice().sort((a, b) => Math.abs(b.m) - Math.abs(a.m))[0];
+    if (bias && Math.abs(bias.m) >= 0.008) out.push([bias.name + (bias.m < 0 ? ' rushes ' : ' drags ') + Math.abs(ms(bias.m)) + ' ms on average.', bias.m < 0 ? 'You play it ahead of the beat: relax into it, let it land a hair later.' : 'You play it behind the beat: anticipate it a little.']);
+    const loose = lanes.slice().sort((a, b) => b.sd - a.sd)[0];
+    if (loose && loose.sd >= 0.015) out.push([loose.name + ' is the least steady: ±' + ms(loose.sd) + ' ms spread.', 'Slow it down (Speed in settings) and aim for every hit landing the same.']);
+    // where in the beat: on the beat, the "and", the e/a
+    const B = o.chart.beats, pos = t => { let lo = 0, hi = B.length - 2; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (B[mid] <= t) lo = mid; else hi = mid - 1; } const len = (B[lo + 1] || B[lo] + 0.5) - B[lo]; return ((t - B[lo]) / len + 1) % 1; };
+    const cls = p => p < 0.12 || p > 0.88 ? 'on' : p > 0.38 && p < 0.62 ? 'and' : 'ea';
+    const by = { on: [], and: [], ea: [] }; for (const x of L) if (B.length > 1) by[cls(pos(x.t))].push(x.err);
+    if (by.on.length >= 6 && by.and.length >= 6) { const d = stats(by.and).m - stats(by.on).m;
+      if (Math.abs(d) >= 0.008) out.push(['Your offbeats ("and") are ' + Math.abs(ms(d)) + ' ms ' + (d > 0 ? 'later' : 'earlier') + ' than your downbeats.', 'Count the "and" out loud while you play; keep the hi-hat even.']); }
+    if (by.ea.length >= 6 && by.on.length >= 6) { const d = stats(by.ea).m - stats(by.on).m;
+      if (Math.abs(d) >= 0.01) out.push(['Your 16ths ("e" and "a") are ' + Math.abs(ms(d)) + ' ms ' + (d > 0 ? 'late' : 'early') + '.', 'Practise the 16th warm-up slowly with the click.']); }
+    // misses per pad
+    const missBy = [0, 1, 2, 3, 4].map(l => ({ l, miss: o.notes.filter(n => n.lane === l && n.st === 2).length, all: o.notes.filter(n => n.lane === l && (n.st === 1 || n.st === 2)).length })).filter(x => x.all >= 5).sort((a, b) => b.miss / b.all - a.miss / a.all)[0];
+    if (missBy && missBy.miss / missBy.all >= 0.15) out.push(['Most misses on ' + LANES[missBy.l].key.replace(' · ', '/') + ': ' + missBy.miss + ' of ' + missBy.all + '.', 'Use PRACTICE A PART (pause menu) on the part where it happens.']);
+    if (!out.length) out.push(['Tight: no clear weak spot.', 'Try it 5% faster, or the next warm-up.']);
+    out.push(['', lanes.map(x => x.name.split(' ')[0] + ' ' + (x.m >= 0 ? '+' : '') + ms(x.m) + 'ms ±' + ms(x.sd)).join('   ·   ')]);
+    return out.slice(0, 5);
+  }
   function finish() {
     stopAudio(); const o = G; G.paused = true; G.pauseAt = G.end;
     const judged = o.notes.filter(n => n.st === 1 || n.st === 2).length, acc = judged ? Math.round(100 * o.hits / judged) : 0;
@@ -654,25 +717,56 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     Q('dh-r-parts').innerHTML = rows.map(s => { const p = Math.round(100 * s.hits / s.notes), e = s.hits ? Math.round(s.err / s.hits * 1000) : 0;
       const cls = p >= 90 ? 'good' : p >= 70 ? 'ok' : 'bad', n = Math.round(p / 5);
       return '<div><b>' + esc(s.name) + '</b><span class="' + cls + '">[' + '█'.repeat(n) + '░'.repeat(20 - n) + ']</span><span class="' + cls + '">' + p + '%</span><span>' + (s.hits ? (Math.abs(e) < 6 ? 'SPOT ON' : (e > 0 ? 'LATE +' : 'EARLY ') + e + 'MS') : '—') + '</span></div>'; }).join('') || '<span class="dh-note">No parts marked in this song.</span>';
+    Q('dh-r-tips').innerHTML = tips(o).map(t => '<div>' + esc(t[0]) + (t[1] ? '<br><span class="t">' + esc(t[1]) + '</span>' : '') + '</div>').join('');
     Q('dh-results').hidden = false; G.done = true;
   }
   Q('dh-again').addEventListener('click', () => { Q('dh-results').hidden = true; const o = G; G = null; o.again(); });
   Q('dh-back').addEventListener('click', () => { Q('dh-results').hidden = true; toMenu(); });
 
-  function toMenu() { boot(); stopAudio(); G = null; Q('dh-hud').hidden = true; Q('dh-menu').hidden = false; Q('dh-pause').hidden = true; Q('dh-results').hidden = true; loadLists(); }
+  function toMenu() { boot(); stopAudio(); G = null; Q('dh-settings').hidden = true; Q('dh-cal').hidden = true; Q('dh-hud').hidden = true; Q('dh-menu').hidden = false; Q('dh-pause').hidden = true; Q('dh-results').hidden = true; loadLists(); }
 
   /* ---------- settings ---------- */
   function drawSettings() {
     Q('dh-speed').value = CFG.speed; Q('dh-speed-v').textContent = Math.round(CFG.speed * 100) + '%';
     Q('dh-look').value = CFG.ns || 1; Q('dh-look-v').textContent = (CFG.ns || 1).toFixed(1) + '×';
-    Q('dh-off').value = CFG.offset; Q('dh-off-v').textContent = (CFG.offset > 0 ? '+' : '') + CFG.offset + ' ms';
+    Q('dh-off-v').textContent = CFG.calibrated ? 'Calibrated: ' + (CFG.offset > 0 ? '+' : '') + CFG.offset + ' ms delay is taken off every hit.' : 'Not calibrated yet: do it once, it takes 20 seconds.';
     Q('dh-drums').textContent = CFG.drumsAudio ? 'ON' : 'OFF'; Q('dh-click').textContent = CFG.click ? 'ON' : 'OFF';
   }
   Q('dh-speed').addEventListener('input', e => { CFG.speed = +e.target.value; saveCfg(); drawSettings(); });
   Q('dh-look').addEventListener('input', e => { CFG.ns = +e.target.value; saveCfg(); drawSettings(); });
-  Q('dh-off').addEventListener('input', e => { CFG.offset = +e.target.value; saveCfg(); drawSettings(); });
+  Q('dh-set-open').addEventListener('click', () => { Q('dh-menu').hidden = true; Q('dh-settings').hidden = false; drawSettings(); drawPads(); });
+  Q('dh-set-done').addEventListener('click', () => { Q('dh-settings').hidden = true; learn = null; Q('dh-menu').hidden = false; });
   Q('dh-drums').addEventListener('click', () => { CFG.drumsAudio = !CFG.drumsAudio; saveCfg(); drawSettings(); });
   Q('dh-click').addEventListener('click', () => { CFG.click = !CFG.click; saveCfg(); drawSettings(); });
+
+  /* ---------- calibration: hit along with 16 clicks, the median delay becomes the timing offset ---------- */
+  const CAL = { on: false };
+  (() => {
+    const N = 16, BEAT = 0.6; let t0 = 0, errs = [], timer = 0;
+    CAL.start = () => {
+      if (ctx.state !== 'running') ctx.resume();
+      errs = []; CAL.on = true; Q('dh-cal-r').textContent = ''; Q('dh-cal-start').disabled = true;
+      const out = ctx.createGain(); out.connect(ctx.destination); t0 = ctx.currentTime + 1.5;
+      for (let k = 0; k < N; k++) { const at = t0 + k * BEAT, o = ctx.createOscillator(), gn = ctx.createGain(); o.frequency.value = k % 4 ? 1100 : 1700;
+        gn.gain.setValueAtTime(0.35, at); gn.gain.exponentialRampToValueAtTime(0.001, at + 0.05); o.connect(gn).connect(out); o.start(at); o.stop(at + 0.06); }
+      clearInterval(timer); timer = setInterval(() => { const k = Math.floor((ctx.currentTime - lat() - t0) / BEAT + 0.001);
+        Q('dh-cal-n').textContent = k < 0 ? 'GET READY' : k < 2 ? 'LISTEN ' + (k + 1) : k < N ? String((k % 4) + 1) : '…';
+        if (ctx.currentTime - t0 > N * BEAT + 0.6) CAL.done(); }, 25);
+    };
+    CAL.hit = ago => { const t = ctx.currentTime - lat() - ago, k = Math.round((t - t0) / BEAT); if (k < 2 || k >= N) return; const e = t - (t0 + k * BEAT); if (Math.abs(e) < 0.25) errs.push(e); };
+    CAL.stop = () => { clearInterval(timer); CAL.on = false; Q('dh-cal-start').disabled = false; };
+    CAL.done = () => {
+      CAL.stop();
+      if (errs.length < 8) { Q('dh-cal-n').textContent = 'AGAIN?'; Q('dh-cal-r').textContent = 'Only ' + errs.length + ' hits came in. Is the drum module connected? Try again.'; return; }
+      const s = errs.slice().sort((a, b) => a - b), med = s[s.length >> 1], spread = s[Math.floor(s.length * 0.8)] - s[Math.floor(s.length * 0.2)];
+      CFG.offset = Math.round(med * 1000); CFG.calibrated = true; saveCfg();
+      Q('dh-cal-n').textContent = (CFG.offset >= 0 ? '+' : '') + CFG.offset + ' MS';
+      Q('dh-cal-r').textContent = 'Saved: your setup has ' + Math.abs(CFG.offset) + ' ms ' + (CFG.offset >= 0 ? 'delay' : 'lead') + ', and every hit is corrected by that from now on.' + (spread > 0.04 ? ' Your hits were quite spread out; run it again calmly if you like.' : '');
+    };
+  })();
+  Q('dh-cal-go').addEventListener('click', () => { Q('dh-settings').hidden = true; Q('dh-cal').hidden = false; Q('dh-cal-n').textContent = 'READY'; Q('dh-cal-r').textContent = ''; });
+  Q('dh-cal-start').addEventListener('click', () => CAL.start());
+  Q('dh-cal-back').addEventListener('click', () => { CAL.stop(); Q('dh-cal').hidden = true; Q('dh-settings').hidden = false; drawSettings(); });
 
   /* ---------- open / close, keys ---------- */
   const told = () => { try { if (typeof post === 'function') post(true); } catch (e) {} };   // the Stream Deck key lights up / goes dark
@@ -690,9 +784,12 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     if (root.hidden) return;
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range') return;
     e.stopPropagation();
-    if (e.code === 'Escape') { e.preventDefault(); if (G && !G.paused) pause(); else if (G && !Q('dh-pause').hidden) resume(); else if (!G) close(); return; }
+    if (e.code === 'Escape') { e.preventDefault();
+      if (!Q('dh-cal').hidden) { CAL.stop(); Q('dh-cal').hidden = true; Q('dh-settings').hidden = false; drawSettings(); }
+      else if (!Q('dh-settings').hidden) { Q('dh-settings').hidden = true; learn = null; Q('dh-menu').hidden = false; }
+      else if (G && !G.paused) pause(); else if (G && !Q('dh-pause').hidden) resume(); else if (!G) close(); return; }
     if (e.repeat) return;
     if (KEYS[e.code] != null) { e.preventDefault(); hit(KEYS[e.code], 0); }
   }, true);
-  window.DRUMHERO = { open, close, isOpen: () => !root.hidden, parseMidi, chartFromMid, chartFromText, chartFromSong, _state: () => G, _heard: () => (G ? heard() : 0), _hit: hit };
+  window.DRUMHERO = { open, close, isOpen: () => !root.hidden, _cal: CAL, _cfg: () => CFG, parseMidi, chartFromMid, chartFromText, chartFromSong, _state: () => G, _heard: () => (G ? heard() : 0), _hit: hit };
 })();

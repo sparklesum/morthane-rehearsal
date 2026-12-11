@@ -66,7 +66,7 @@ button.badge{background:none;cursor:pointer;font:inherit;font-size:12px} button.
 main{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
 /* start-up: the atomic blast plays on its own, then the screen fades in */
 body.intro main,body.intro header{opacity:0;transform:scale(.985)} main,header{transition:opacity 1s ease,transform 1s ease}
-.stage{padding:18px 26px 20px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:16px;min-height:0;overflow:hidden}
+.stage{padding:18px 26px 20px;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:16px;min-height:0;overflow:hidden}
 .side{border-left:1px solid var(--line);padding:16px 18px;overflow:auto;display:grid;align-content:start;gap:18px}
 
 /* Song title */
@@ -348,7 +348,7 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
         <div class="wavehead"><span>WAVEFORM · click to jump · drag a part name to move it (saved straight away)</span><span id="wave-info"></span></div>
         <canvas id="wave" aria-label="Waveform of the song with the song parts"></canvas>
       </div>
-      <div class="box setbox"><h3><span>SETLIST</span><button id="set-edit" title="Change the order, see what's new">ORDER &amp; SONGS ▸</button></h3><div class="set" id="set"></div></div>
+      <div hidden><button id="set-edit"></button><div class="set" id="set"></div></div>
       <div hidden><span id="bib-h"></span><button id="bib-open"></button><div id="bib"></div></div>
     </section>
     <aside class="side">
