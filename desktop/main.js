@@ -72,6 +72,10 @@ function createWindow() {
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.whenReady().then(async () => {
+  // the drum module (TD-02 over USB) for Drum Hero: allow MIDI
+  const { session } = require('electron');
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(true));   // only our own page runs in this window
+  session.defaultSession.setPermissionCheckHandler(() => true);
   if (process.platform === 'darwin') {
     Menu.setApplicationMenu(Menu.buildFromTemplate([
       { role: 'appMenu' }, { role: 'editMenu' },

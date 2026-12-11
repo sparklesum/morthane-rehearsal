@@ -323,6 +323,7 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
     <div class="badges">
       <span class="badge" id="b-deck"><i></i>STREAM DECK</span>
       <button class="badge big-b" id="b-sync" title="Songs: version, what's new, setlist order, update, invite"><i></i>SONGS</button>
+      <button class="badge big-b" id="b-dh" title="Drum Hero: play along on your e-drums, notes come at you, every hit judged">DRUM HERO ▸</button>
       <button class="badge big-b reaper-only" id="b-reaper-h" title="Open the setlist project in REAPER on this computer">REAPER ▸</button>
       <span class="badge bad" id="b-split" hidden title="Click + cues only on the LEFT output, the band on the RIGHT">SPLIT L/R</span>
       <span class="badge" id="b-voice"><i></i>VOICE</span>
@@ -468,6 +469,7 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
 <div class="cue-edit" id="cue-edit" hidden><small id="cue-edit-h">THE ROBOT SAYS</small><div><input id="cue-edit-t" maxlength="40" placeholder="half time"><button id="cue-edit-ok">OK</button></div><small>empty = the part's name · enter = save · esc = cancel</small></div>
 <div class="menu-pop" id="menu-pop" hidden>
   <b>SONG</b><button data-menu="restart">Restart</button><button data-menu="prev">Previous song</button><button data-menu="next">Next song</button><button data-menu="loop">Loop this part</button><button data-menu="run">Run the set</button><button data-menu="mixreset">Reset this song's mix</button>
+  <b>PRACTICE</b><button data-menu="drumhero">Drum Hero…</button>
   <b>SONGS · BAND</b><button data-menu="songs">Songs, sync &amp; REAPER…</button><button data-menu="check">Check my setup</button><button data-menu="invite">Invite a bandmate (QR)</button>
   <b>ROBOT</b><button data-menu="say">Say something</button><button data-menu="board">Soundboard</button>
   <b>VIEW</b><button data-menu="ambient">Ambient background on/off</button><button data-menu="sound">Restart the sound</button>
@@ -1926,6 +1928,7 @@ const PANEL = (() => {
 $('b-sync').addEventListener('click', () => PANEL.show());
 $('set-edit').addEventListener('click', () => PANEL.show());
 $('b-reaper-h').addEventListener('click', openReaper);
+$('b-dh').addEventListener('click', () => window.DRUMHERO && DRUMHERO.open());
 // ONE-CLICK UPDATE (desktop app): a new version on GitHub -> the UPDATE button
 const UPDATE = (() => {
   const U = window.MORTHANE_UPDATER, b = $('b-update');
@@ -2090,6 +2093,7 @@ window.MENU = {
       slower: () => setTempo(tempo - 0.05), faster: () => setTempo(tempo + 0.05), realtempo: () => setTempo(1),
       say: () => window.focusSay(), board: () => BOARD.show(), settings: () => SETTINGS.show(), split: () => setSplit(!SPLIT),
       songs: () => PANEL.show(), check: () => PANEL.check(), invite: () => PANEL.invite(),
+      drumhero: () => window.DRUMHERO && DRUMHERO.open(),
       bible: () => BIBLE.show(), ambient: () => AMB.toggle(), sound: () => recoverAudio('manual'), keys: () => KEYS_POP.show(), 'keys-close': () => KEYS_POP.close(),
     };
     if (A[id]) A[id]();
@@ -2132,5 +2136,6 @@ loadBasics().then(() => { connect(); return loadSong(0); }).catch(async e => {
 });
 requestAnimationFrame(frame);
 </script>
+<script src="/app/drumhero.js"></script>
 </body>
 </html>

@@ -49,6 +49,7 @@ function command(c) {
 
 /* ---------- The fun page (fun.js): sounds, games, robot voice, scores ---------- */
 const BASE = path.dirname(SONGS_DIR);
+const CHARTS = require('./charts')(BASE);              // Drum Hero songs (Clone Hero style folders)
 const FUN_FILE = path.join(BASE, 'fun.json'), OWN_DIR = path.join(BASE, 'Fun Sounds');
 try { fs.mkdirSync(OWN_DIR, { recursive: true }); } catch (e) {}
 let lyricCache = null;
@@ -251,7 +252,7 @@ const FUNX_OWN = () => { try { return fs.readdirSync(OWN_DIR).filter(f => /\.(wa
 sys.makeVoice(voicePhrases(), VOICE_DIR, cueVoices());
 
 /* ---------- The local web server ---------- */
-const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.flac': 'audio/flac', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.png': 'image/png', '.css': 'text/css', '.svg': 'image/svg+xml', '.js': 'text/javascript' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.flac': 'audio/flac', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.png': 'image/png', '.css': 'text/css', '.svg': 'image/svg+xml', '.js': 'text/javascript', '.opus': 'audio/ogg', '.mid': 'audio/midi', '.chart': 'text/plain; charset=utf-8', '.ini': 'text/plain; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' };
 function sendFile(res, base, rel) {
   const file = path.normalize(path.join(base, decodeURIComponent(rel)));
   if (!file.startsWith(path.normalize(base))) { res.writeHead(403); return res.end(); }        // never outside the folder
@@ -261,6 +262,7 @@ function sendFile(res, base, rel) {
     fs.createReadStream(file).pipe(res);
   });
 }
+function rawBody(req, max, done) { const parts = []; let n = 0; req.on('data', d => { n += d.length; if (n > max) { req.destroy(); return; } parts.push(d); }); req.on('end', () => done(Buffer.concat(parts))); }
 function body(req, done) { let b = ''; req.on('data', d => { b += d; if (b.length > 2e6) req.destroy(); }); req.on('end', () => { try { done(JSON.parse(b || '{}')); } catch (e) { done(null); } }); }
 
 const SERVER = http.createServer((req, res) => {
@@ -389,6 +391,18 @@ const SERVER = http.createServer((req, res) => {
   if (url === '/fun/say' && req.method === 'POST') return body(req, b => { if (b && b.text) sys.say(String(b.text).slice(0, 300), FUNX.data().voice); res.writeHead(204); res.end(); });
   if (url === '/fun/line' && req.method === 'POST') return body(req, b => { if (b && b.text) FUNX.addPhrase(b.text); if (b && b.del) FUNX.delPhrase(b.del); draw(); res.writeHead(204); res.end(); });
   if (url === '/fun/stop' && req.method === 'POST') return body(req, () => { sys.stopSounds(); res.writeHead(204); res.end(); });
+  // DRUM HERO: songs to play along with (Clone Hero / Rock Band song folders)
+  if (url === '/charts/list') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ songs: CHARTS.list(), dir: CHARTS.DIR })); }
+  if (url.startsWith('/charts/f/')) return sendFile(res, CHARTS.DIR, url.slice(10));
+  if (url === '/charts/zip' && req.method === 'POST') return rawBody(req, 1.5e9, buf => {
+    const q = new URL(req.url, 'http://x').searchParams;
+    let out; try { out = { ok: true, added: CHARTS.importZip(buf, q.get('name') || 'song') }; } catch (e) { out = { ok: false, error: String(e.message || e) }; }
+    res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(out)); });
+  if (url === '/charts/file' && req.method === 'POST') return rawBody(req, 1.5e9, buf => {
+    const q = new URL(req.url, 'http://x').searchParams;
+    try { CHARTS.saveFile(q.get('dir'), q.get('name'), buf); res.writeHead(204); } catch (e) { res.writeHead(500); }
+    res.end(); });
+  if (url === '/charts/delete' && req.method === 'POST') return body(req, b => { if (b && b.id) CHARTS.remove(b.id); res.writeHead(204); res.end(); });
   if (url === '/favicon.ico') { res.writeHead(204); return res.end(); }
   if (url === '/' || url === '/index.html') return sendFile(res, path.join(ROOT, 'app'), 'index.html');
   if (url.startsWith('/app/')) return sendFile(res, path.join(ROOT, 'app'), url.slice(5));
