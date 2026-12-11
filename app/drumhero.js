@@ -136,51 +136,85 @@
 
   /* ---------- the screen ---------- */
   const css = `
-#dhpop{position:fixed;inset:0;z-index:70;background:rgba(3,4,2,.86);font-family:var(--mono,monospace);color:#e8ede0}
+#dhpop{position:fixed;inset:0;z-index:70;background:radial-gradient(ellipse at 50% 40%,rgba(10,16,6,.78),rgba(2,3,1,.94) 70%);font-family:var(--mono,monospace);color:#cfe8a8;overflow:hidden}
 #dhpop[hidden]{display:none}
 body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:not(.show){visibility:hidden}
 #dh-cv{position:absolute;inset:0;width:100%;height:100%}
-#dh-hud{position:absolute;inset:0;pointer-events:none}
-#dh-hud .tl{position:absolute;left:24px;top:18px;display:grid;gap:2px}
-#dh-hud .tl b{font:800 22px var(--head,inherit);letter-spacing:.04em} #dh-hud .tl small{color:#8a9580;font-size:12px}
-#dh-hud .tr{position:absolute;right:24px;top:18px;text-align:right;display:grid;gap:2px}
-#dh-hud .score{font:800 34px var(--head,inherit);color:#fff} #dh-hud .acc{color:#a6e22e;font-size:13px}
-#dh-hud .combo{position:absolute;right:24px;bottom:120px;text-align:right}
-#dh-hud .combo b{display:block;font:800 42px var(--head,inherit);color:#a6e22e} #dh-hud .combo span{font-size:12px;color:#8a9580;letter-spacing:.2em}
-#dh-hud .mult{font:800 26px var(--head,inherit);color:#ffd23d}
-#dh-hud .sect{position:absolute;left:24px;bottom:120px;font:800 20px var(--head,inherit);letter-spacing:.12em;color:#a6e22e}
-#dh-hud .timing{position:absolute;left:50%;top:22%;transform:translateX(-50%);font:800 22px var(--head,inherit);letter-spacing:.14em;opacity:0;transition:opacity .25s}
+/* the CRT: scanlines, grain, flicker, vignette */
+#dh-crt{position:absolute;inset:0;pointer-events:none;z-index:5;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);mix-blend-mode:multiply;animation:dhflick 6s infinite}
+#dh-grain{position:absolute;inset:-50%;pointer-events:none;z-index:5;opacity:.07;animation:dhgrain .6s steps(4) infinite}
+#dh-vig{position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.7) 100%);box-shadow:inset 0 0 120px rgba(166,226,46,.06)}
+@keyframes dhflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.82}49%{opacity:1}82%{opacity:.93}83%{opacity:1}}
+@keyframes dhgrain{0%{transform:translate(0,0)}25%{transform:translate(-7%,4%)}50%{transform:translate(5%,-6%)}75%{transform:translate(-3%,8%)}100%{transform:translate(0,0)}}
+.dh-glow{text-shadow:0 0 6px rgba(166,226,46,.55),1px 0 0 rgba(255,77,61,.35),-1px 0 0 rgba(62,230,230,.3)}
+/* terminal boxes with bracket corners */
+.dh-box{position:absolute;border:1px solid rgba(166,226,46,.28);background:rgba(4,7,2,.62);padding:10px 12px;font-size:12px;letter-spacing:.06em}
+.dh-box::before,.dh-box::after{content:'';position:absolute;width:10px;height:10px;border:2px solid #a6e22e}
+.dh-box::before{left:-2px;top:-2px;border-right:0;border-bottom:0} .dh-box::after{right:-2px;bottom:-2px;border-left:0;border-top:0}
+.dh-box .lbl{color:#6f8a4a;font-size:10px;letter-spacing:.22em;display:block;margin-bottom:6px}
+#dh-hud{position:absolute;inset:0;pointer-events:none;z-index:4}
+#dh-hud .id{left:22px;top:18px;width:300px}
+#dh-hud .id b{display:block;font-size:17px;color:#e8ffc8;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dh-hud .id small{color:#8fae62}
+#dh-hud .sc{right:22px;top:18px;width:290px;text-align:right}
+#dh-hud .sc .score{display:block;font:800 32px var(--mono,monospace);color:#e8ffc8;letter-spacing:.04em}
+#dh-hud .sc .acc{color:#a6e22e;white-space:pre}
+#dh-hud .rd{left:22px;top:150px;width:250px;padding:10px}
+#dh-radar{width:226px;height:226px;display:block}
+#dh-hud .lg{right:22px;top:150px;width:290px;height:300px;overflow:hidden}
+#dh-log{font-size:11.5px;line-height:1.55;white-space:pre;color:#a6e22e}
+#dh-log .m{color:#ff6a5a} #dh-log .s{color:#e8ffc8} #dh-log .d{color:#5d7640} #dh-log .y{color:#ffd23d}
+#dh-hud .st{left:22px;bottom:22px;width:250px}
+#dh-hud .st .sect{font-size:18px;color:#e8ffc8;letter-spacing:.14em}
+#dh-hud .cb{right:22px;bottom:22px;width:290px;text-align:right}
+#dh-hud .cb b{font:800 40px var(--mono,monospace);color:#a6e22e} #dh-hud .cb .mult{font:800 22px var(--mono,monospace);color:#ffd23d;margin-right:10px}
+#dh-hud .timing{position:absolute;left:50%;top:15%;transform:translateX(-50%);font:800 20px var(--mono,monospace);letter-spacing:.2em;opacity:0;transition:opacity .2s;white-space:nowrap}
 #dh-hud .timing.show{opacity:1}
-#dh-hud .count{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font:800 120px var(--head,inherit);color:#a6e22e;text-shadow:0 0 30px #a6e22e88}
-#dh-hud .prog{position:absolute;left:0;right:0;top:0;height:3px;background:#a6e22e33} #dh-hud .prog i{display:block;height:100%;background:#a6e22e;width:0}
-#dh-hud .esc{position:absolute;left:24px;bottom:18px;color:#6b7563;font-size:11px;letter-spacing:.12em}
-.dh-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(860px,calc(100% - 32px));max-height:calc(100% - 40px);overflow:auto;
-  background:#0b0e08ee;border:1px solid #3d4f1c;border-radius:16px;padding:22px 24px;display:grid;gap:16px;box-shadow:0 30px 80px #000c}
+#dh-hud .count{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);font:800 130px var(--mono,monospace);color:#a6e22e;text-shadow:0 0 30px #a6e22e99,3px 0 #ff4d3d66,-3px 0 #3ee6e666}
+#dh-hud .armed{position:absolute;left:50%;top:50%;transform:translateX(-50%);font-size:13px;letter-spacing:.4em;color:#a6e22e}
+#dh-hud .prog{position:absolute;left:0;right:0;top:0;height:3px;background:rgba(166,226,46,.15)} #dh-hud .prog i{display:block;height:100%;background:#a6e22e;width:0;box-shadow:0 0 10px #a6e22e}
+#dh-hud .esc{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);color:#5d7640;font-size:10px;letter-spacing:.3em}
+#dhpop.shake{animation:dhshake .25s}
+@keyframes dhshake{25%{transform:translate(3px,-2px)}50%{transform:translate(-3px,2px)}75%{transform:translate(2px,1px)}}
+@media (max-width:1100px){#dh-hud .rd,#dh-hud .lg{display:none}}
+/* the menus: a terminal */
+.dh-panel{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);width:min(900px,calc(100% - 32px));max-height:calc(100% - 40px);overflow:auto;
+  background:rgba(4,7,2,.93);border:1px solid rgba(166,226,46,.45);padding:22px 26px;display:grid;gap:14px;box-shadow:0 0 0 1px #000,0 0 40px rgba(166,226,46,.12),0 30px 80px #000c}
+.dh-panel::before,.dh-panel::after{content:'';position:absolute;width:18px;height:18px;border:2px solid #a6e22e}
+.dh-panel::before{left:-2px;top:-2px;border-right:0;border-bottom:0} .dh-panel::after{right:-2px;bottom:-2px;border-left:0;border-top:0}
 .dh-panel[hidden]{display:none}
-.dh-panel h1{margin:0;font:800 30px var(--head,inherit);letter-spacing:.06em} .dh-panel h1 b{color:#a6e22e}
-.dh-panel h2{margin:0;font-size:12px;letter-spacing:.2em;color:#8a9580;font-weight:700}
+.dh-panel h1{margin:0;font:800 24px var(--mono,monospace);letter-spacing:.08em;color:#e8ffc8} .dh-panel h1 b{color:#a6e22e}
+.dh-panel h1 .cur{display:inline-block;width:.6em;height:1em;background:#a6e22e;vertical-align:-2px;margin-left:6px;animation:blink 1s steps(1) infinite}
+.dh-panel .boot{font-size:11px;color:#6f8a4a;line-height:1.6;white-space:pre}
+.dh-panel h2{margin:4px 0 0;font-size:11px;letter-spacing:.3em;color:#8fae62;font-weight:700} .dh-panel h2::before{content:'// '}
 .dh-panel .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.dh-panel button{background:#141a0e;border:1px solid #3d4f1c;color:#e8ede0;border-radius:10px;padding:9px 14px;font:700 12px var(--mono,monospace);letter-spacing:.1em;cursor:pointer}
-.dh-panel button:hover{border-color:#a6e22e;color:#a6e22e} .dh-panel button.go{background:#a6e22e;color:#071000;border-color:#a6e22e}
-.dh-panel button:disabled{opacity:.35;cursor:default}
-.dh-list{display:grid;gap:6px}
-.dh-song{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;text-align:left;padding:10px 14px!important}
-.dh-song b{font-size:14px;letter-spacing:.04em} .dh-song small{color:#8a9580;font-weight:400;letter-spacing:0}
-.dh-song.off{opacity:.45}
-.dh-set{display:grid;grid-template-columns:150px 1fr auto;gap:10px 14px;align-items:center;font-size:13px}
+.dh-panel button{background:transparent;border:1px solid rgba(166,226,46,.4);color:#cfe8a8;padding:8px 14px;font:700 12px var(--mono,monospace);letter-spacing:.12em;cursor:pointer;border-radius:0}
+.dh-panel button:hover{background:#a6e22e;color:#061000;border-color:#a6e22e}
+.dh-panel button.go{background:#a6e22e;color:#061000;border-color:#a6e22e} .dh-panel button.go:hover{background:#e8ffc8}
+.dh-panel button:disabled{opacity:.35;cursor:default} .dh-panel button:disabled:hover{background:transparent;color:#cfe8a8}
+.dh-list{display:grid;gap:2px}
+.dh-song{display:grid!important;grid-template-columns:1fr auto;gap:12px;align-items:center;text-align:left;padding:8px 12px!important;border-color:transparent!important;border-left:2px solid rgba(166,226,46,.25)!important}
+.dh-song b{font-size:13px;letter-spacing:.05em} .dh-song b::before{content:'> ';color:#6f8a4a} .dh-song:hover b::before{color:#061000}
+.dh-song small{color:#8fae62;font-weight:400;letter-spacing:.04em} .dh-song:hover small{color:#061000}
+.dh-song.off{opacity:.4}
+.dh-set{display:grid;grid-template-columns:160px 1fr auto;gap:10px 14px;align-items:center;font-size:12px}
 .dh-set input[type=range]{width:100%;accent-color:#a6e22e}
-.dh-note{color:#8a9580;font-size:12px;line-height:1.5}
+.dh-note{color:#7f9a5a;font-size:11.5px;line-height:1.55}
 .dh-pads{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.dh-pads button{display:grid;gap:4px;padding:10px 6px!important;font-size:10px!important}
-.dh-pads button i{display:block;height:6px;border-radius:3px}
+.dh-pads button{display:grid;gap:5px;padding:10px 6px!important;font-size:10px!important}
+.dh-pads button i{display:block;height:5px}
 .dh-pads button.learn{border-color:#ffd23d!important;color:#ffd23d!important;animation:sbpulse 1s infinite}
-.dh-res{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.dh-res div{background:#141a0e;border:1px solid #2a3518;border-radius:12px;padding:12px;display:grid;gap:4px}
-.dh-res b{font:800 26px var(--head,inherit)} .dh-res small{color:#8a9580;font-size:11px;letter-spacing:.14em}
-.dh-parts{display:grid;gap:4px;font-size:13px}
-.dh-parts div{display:grid;grid-template-columns:1fr 70px 150px;gap:10px;padding:6px 10px;border-radius:8px;background:#10140b}
-.dh-parts .bad{color:#ff8a7d} .dh-parts .ok{color:#ffd23d} .dh-parts .good{color:#a6e22e}
-#dh-drop{position:absolute;inset:0;border:3px dashed #a6e22e;background:#a6e22e14;display:grid;place-items:center;font:800 28px var(--head,inherit);letter-spacing:.1em;color:#a6e22e;pointer-events:none}
+.dh-rank{display:flex;gap:22px;align-items:center}
+.dh-rank .stamp{font:900 96px var(--mono,monospace);line-height:1;color:#a6e22e;border:4px solid #a6e22e;padding:4px 22px;transform:rotate(-6deg);text-shadow:0 0 20px #a6e22e88}
+.dh-rank .stamp.bad{color:#ff6a5a;border-color:#ff6a5a;text-shadow:0 0 20px #ff4d3d88}
+.dh-res{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;flex:1}
+.dh-res div{border:1px solid rgba(166,226,46,.25);padding:10px 12px;display:grid;gap:2px}
+.dh-res b{font:800 22px var(--mono,monospace);color:#e8ffc8} .dh-res small{color:#8fae62;font-size:10px;letter-spacing:.2em}
+.dh-parts{display:grid;gap:3px;font-size:12px;white-space:pre}
+.dh-parts div{display:grid;grid-template-columns:160px 1fr 70px 140px;gap:10px;padding:5px 10px;background:rgba(166,226,46,.04)}
+.dh-parts .bad{color:#ff6a5a} .dh-parts .ok{color:#ffd23d} .dh-parts .good{color:#a6e22e}
+#dh-drop{position:absolute;inset:0;z-index:7;border:3px dashed #a6e22e;background:rgba(166,226,46,.08);display:grid;place-items:center;font:800 26px var(--mono,monospace);letter-spacing:.2em;color:#a6e22e;pointer-events:none}
 #dh-drop[hidden]{display:none}`;
   const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
   const root = document.createElement('div'); root.id = 'dhpop'; root.hidden = true;
@@ -188,22 +222,25 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
 <canvas id="dh-cv"></canvas>
 <div id="dh-hud" hidden>
   <div class="prog"><i id="dh-prog"></i></div>
-  <div class="tl"><b id="dh-title"></b><small id="dh-sub"></small></div>
-  <div class="tr"><span class="score" id="dh-score">0</span><span class="acc" id="dh-acc"></span></div>
-  <div class="sect" id="dh-sect"></div>
-  <div class="combo"><span class="mult" id="dh-mult"></span><b id="dh-combo"></b><span>COMBO</span></div>
+  <div class="dh-box id"><span class="lbl">MORTHANE://DRUM_HERO</span><b id="dh-title" class="dh-glow"></b><small id="dh-sub"></small></div>
+  <div class="dh-box sc"><span class="lbl">SCORE</span><span class="score dh-glow" id="dh-score">0</span><span class="acc" id="dh-acc"></span></div>
+  <div class="dh-box rd"><span class="lbl">PROXIMITY SCAN</span><canvas id="dh-radar" width="452" height="452"></canvas></div>
+  <div class="dh-box lg"><span class="lbl">COMBAT LOG</span><div id="dh-log"></div></div>
+  <div class="dh-box st"><span class="lbl">SECTOR</span><span class="sect dh-glow" id="dh-sect">—</span></div>
+  <div class="dh-box cb"><span class="lbl">STREAK</span><span class="mult" id="dh-mult"></span><b id="dh-combo" class="dh-glow">0</b></div>
   <div class="timing" id="dh-timing"></div>
-  <div class="count" id="dh-count"></div>
-  <div class="esc">ESC: PAUSE</div>
+  <div class="count" id="dh-count"></div><div class="armed" id="dh-armed"></div>
+  <div class="esc">[ESC] PAUSE</div>
 </div>
 <div class="dh-panel" id="dh-menu">
-  <div class="row" style="justify-content:space-between"><h1>DRUM <b>HERO</b></h1><button id="dh-close">✕ CLOSE</button></div>
+  <div class="row" style="justify-content:space-between"><h1>MORTHANE://DRUM_<b>HERO</b><span class="cur"></span></h1><button id="dh-close">[X] CLOSE</button></div>
+  <div class="boot" id="dh-boot"></div>
   <div class="dh-note" id="dh-midi">Looking for your drum module…</div>
   <h2>WARM-UPS</h2><div class="dh-list" id="dh-warm"></div>
   <h2>MORTHANE</h2><div class="dh-list" id="dh-mor"></div>
   <h2>OTHER SONGS (CLONE HERO)</h2><div class="dh-list" id="dh-ch"></div>
-  <div class="row"><button id="dh-zip">+ ADD A SONG (ZIP)</button><button id="dh-dir">+ ADD A SONG FOLDER</button><button id="dh-folder">OPEN THE SONGS FOLDER</button>
-    <span class="dh-note">or drop a song zip or folder on this window, or put zips in the songs folder (added when Drum Hero opens)</span></div>
+  <div class="row"><button id="dh-zip">+ ADD A SONG (ZIP)</button><button id="dh-dir">+ ADD A SONG FOLDER</button><button id="dh-folder">OPEN THE SONGS FOLDER</button></div>
+  <div class="dh-note">Or drop a song zip or folder on this window, or put zips in the songs folder (added when Drum Hero opens).</div>
   <h2>SETTINGS</h2>
   <div class="dh-set">
     <span>Speed</span><input type="range" id="dh-speed" min="0.5" max="1" step="0.05"><span id="dh-speed-v"></span>
@@ -218,17 +255,18 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
   <div class="row"><button id="dh-resetmap">RESET PADS</button><span class="dh-note" id="dh-last"></span></div>
 </div>
 <div class="dh-panel" id="dh-pause" hidden>
-  <h1>PAUSED</h1>
+  <h1>// SYSTEM PAUSED<span class="cur"></span></h1>
   <div class="row"><button class="go" id="dh-resume">RESUME</button><button id="dh-restart">RESTART</button><button id="dh-quit">BACK TO SONGS</button></div>
   <h2>START FROM A PART</h2><div class="row" id="dh-parts-pick"></div>
 </div>
 <div class="dh-panel" id="dh-results" hidden>
-  <h1 id="dh-r-title">RESULTS</h1>
-  <div class="dh-res" id="dh-r-big"></div>
+  <h1>MISSION REPORT<span class="cur"></span></h1><div class="dh-note" id="dh-r-title"></div>
+  <div class="dh-rank"><div class="stamp" id="dh-r-rank">A</div><div class="dh-res" id="dh-r-big"></div></div>
   <h2>PER PART</h2><div class="dh-parts" id="dh-r-parts"></div>
   <div class="row"><button class="go" id="dh-again">PLAY AGAIN</button><button id="dh-back">BACK TO SONGS</button></div>
 </div>
-<div id="dh-drop" hidden>DROP THE SONG HERE</div>
+<div id="dh-crt"></div><div id="dh-grain"></div><div id="dh-vig"></div>
+<div id="dh-drop" hidden>&gt; DROP THE SONG HERE_</div>
 <input type="file" id="dh-zipin" accept=".zip" hidden><input type="file" id="dh-dirin" webkitdirectory hidden>`;
   document.body.appendChild(root);
   const Q = id => document.getElementById(id);
@@ -370,7 +408,8 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     const chart = o.chart; chart.notes.sort((a, b) => a.t - b.t);
     const end = Math.max(chart.notes[chart.notes.length - 1].t + 2.5, o.length || 0);
     G = Object.assign({}, o, { rate: CFG.speed, end, sources: [], notes: chart.notes.map(n => Object.assign({}, n, { st: 0 })), score: 0, combo: 0, maxCombo: 0, hits: 0, great: 0, misses: 0, over: 0,
-      errs: [], bySect: {}, lastJudge: 0, from: from || 0, paused: false, particles: [] });
+      errs: [], bySect: {}, lastJudge: 0, from: from || 0, paused: false, particles: [], lastSect: null });
+    logLines = []; Q('dh-log').innerHTML = '';
     // notes before the start point don't count
     for (const n of G.notes) if (n.t < G.from - 0.05) n.st = 3;
     play(G.from);
@@ -418,7 +457,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     const t = heard() - (ago || 0) * G.rate, win = WIN * G.rate;
     let best = null;
     for (const n of G.notes) { if (n.st || n.lane !== lane) continue; const d = Math.abs(n.t - t); if (d <= win && (!best || d < Math.abs(best.t - t))) best = n; if (n.t > t + win) break; }
-    if (!best) { G.over++; G.flashBad = 1; return; }
+    if (!best) { G.over++; G.flashBad = 1; log('GHOST  ' + LNAME(lane, null) + ' (no note)', 'd'); return; }
     best.st = 1; const err = (t - best.t) / G.rate;       // + = late, in real seconds
     G.hits++; if (Math.abs(err) <= GREAT) G.great++;
     G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo);
@@ -426,84 +465,165 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     G.score += (Math.abs(err) <= GREAT ? 60 : 40) * mult;
     G.errs.push(err); const st = stat(best.t); st.hits++; st.err += err;
     G.lastErr = err; G.lastJudge = performance.now();
-    G.particles.push({ lane, t: performance.now(), cym: best.cym });
+    const CH = '#*+/\\%=x';
+    G.particles.push({ lane, t: performance.now(), cym: best.cym, chars: Array.from({ length: 6 }, (_, i) => ({ ch: CH[Math.floor(Math.random() * CH.length)], vx: Math.cos(i * 1.05 + Math.random()) * (lane ? 0.7 : 1.6), vy: -0.4 - Math.random() * 0.9 })) });
+    const ms = Math.round(err * 1000);
+    log('HIT    ' + LNAME(best.lane, best.cym).padEnd(7) + (ms >= 0 ? '+' : '-') + String(Math.abs(ms)).padStart(3, '0') + 'MS', Math.abs(err) <= GREAT ? '' : 'y');
+    if (G.combo % 25 === 0) { log('STREAK ' + G.combo + ' :: MULTIPLIER x' + Math.min(4, 1 + Math.floor(G.combo / 10)), 's'); root.classList.remove('shake'); void root.offsetWidth; root.classList.add('shake'); }
   }
 
-  /* ---------- drawing ---------- */
+  /* ---------- drawing: a Morthane terminal ---------- */
+  const LNAME = (lane, cym) => lane === 0 ? 'KICK' : lane === 1 ? 'SNARE' : lane === 2 ? (cym === false ? 'TOM 1' : cym ? 'HI-HAT' : 'YELLOW') : lane === 3 ? (cym === false ? 'TOM 2' : cym ? 'RIDE' : 'BLUE') : (cym === false ? 'FLOOR' : cym ? 'CRASH' : 'GREEN');
+  const pad2 = (n, w) => String(n).padStart(w, ' ');
+  const stamp = t => { const s = Math.max(0, t); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + (s % 60).toFixed(2).padStart(5, '0'); };
+  // the combat log on the right
+  let logLines = [];
+  function log(text, cls) {
+    if (!G) return; logLines.push('<span class="' + (cls || '') + '">' + esc('[' + stamp(heard()) + '] ' + text) + '</span>'); if (logLines.length > 17) logLines.shift();
+    Q('dh-log').innerHTML = logLines.join('\n');
+  }
+  // film grain for the CRT (made once)
+  (() => { const n = document.createElement('canvas'); n.width = n.height = 160; const x = n.getContext('2d'), im = x.createImageData(160, 160);
+    for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+    x.putImageData(im, 0, 0); Q('dh-grain').style.backgroundImage = 'url(' + n.toDataURL() + ')'; })();
+  // the menu's boot text
+  function boot() {
+    const lines = ['MORTHANE INDUSTRIES (TM) TERMLINK PROTOCOL', 'EXCLUSION ZONE // DRUM COMBAT SIMULATION v1.0', '> INITIALIZING SENSOR ARRAY ........ OK', '> LOADING RHYTHM DATABASE .......... OK', '> AWAITING OPERATOR INPUT_'];
+    const el = Q('dh-boot'); el.textContent = ''; let i = 0;
+    clearInterval(boot.t); boot.t = setInterval(() => { el.textContent = lines.slice(0, ++i).join('\n'); if (i >= lines.length) clearInterval(boot.t); }, 120);
+  }
+
   function size() { const d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d); }
+  const rad = Q('dh-radar'), rg = rad.getContext('2d');
+  function barLen(h) { const b = G.chart.beats; let i = 0; while (i < b.length - 2 && b[i + 1] <= h) i++; return ((b[i + 1] || b[i] + 0.5) - b[i]) * 4 || 2; }
+  function radar(h) {
+    const R = rad.width / 2, c = R; rg.clearRect(0, 0, rad.width, rad.height);
+    rg.save(); rg.translate(c, c);
+    rg.strokeStyle = 'rgba(166,226,46,.22)'; rg.lineWidth = 2;
+    for (let k = 1; k <= 4; k++) { rg.beginPath(); rg.arc(0, 0, R * 0.95 * k / 4, 0, 6.283); rg.stroke(); }
+    rg.beginPath(); rg.moveTo(-R, 0); rg.lineTo(R, 0); rg.moveTo(0, -R); rg.lineTo(0, R); rg.stroke();
+    for (let a = 0; a < 72; a++) { const an = a / 72 * 6.283, r0 = R * (a % 6 ? 0.92 : 0.88); rg.beginPath(); rg.moveTo(Math.cos(an) * r0, Math.sin(an) * r0); rg.lineTo(Math.cos(an) * R * 0.95, Math.sin(an) * R * 0.95); rg.stroke(); }
+    // the sweep: one turn per bar
+    const bl = barLen(h), ang = ((h / bl) % 1) * 6.283 - 1.571;
+    for (let k = 0; k < 24; k++) { rg.fillStyle = 'rgba(166,226,46,' + (0.16 * (1 - k / 24)) + ')'; rg.beginPath(); rg.moveTo(0, 0); rg.arc(0, 0, R * 0.95, ang - (k + 1) * 0.035, ang - k * 0.035); rg.closePath(); rg.fill(); }
+    rg.strokeStyle = '#a6e22e'; rg.lineWidth = 3; rg.beginPath(); rg.moveTo(0, 0); rg.lineTo(Math.cos(ang) * R * 0.95, Math.sin(ang) * R * 0.95); rg.stroke();
+    // blips: what is coming in the next two bars (closer to the middle = sooner)
+    const span = bl * 2, LA = [1.571, 3.67, 4.19, 5.24, 5.76];
+    for (const n of G.notes) { if (n.st === 1 || n.st === 3) continue; const dt = n.t - h; if (dt < -0.1) continue; if (dt > span) break;
+      const r = R * 0.12 + R * 0.83 * (dt / span), an = LA[n.lane] + ((n.t * 7.3) % 0.5 - 0.25), x = Math.cos(an) * r, y = Math.sin(an) * r;
+      let d = (an - ang) % 6.283; if (d < 0) d += 6.283; const lit = d < 0.6 ? 1 - d / 0.6 : 0;
+      rg.fillStyle = n.st === 2 ? '#ff4d3d' : LANES[n.lane].col; rg.globalAlpha = 0.45 + 0.55 * lit;
+      rg.beginPath(); rg.arc(x, y, (n.lane ? 6 : 8) + lit * 4, 0, 6.283); rg.fill(); }
+    rg.globalAlpha = 1;
+    // the radiation symbol in the middle
+    rg.fillStyle = '#a6e22e'; rg.beginPath(); rg.arc(0, 0, R * 0.035, 0, 6.283); rg.fill();
+    for (let k = 0; k < 3; k++) { const a0 = -1.571 + k * 2.094 - 0.52; rg.beginPath(); rg.arc(0, 0, R * 0.1, a0, a0 + 1.047); rg.arc(0, 0, R * 0.05, a0 + 1.047, a0, true); rg.closePath(); rg.fill(); }
+    rg.restore();
+  }
+
   function frame() {
     raf = requestAnimationFrame(frame);
     for (let i = 0; i < 5; i++) padFlash[i] *= 0.88;
-    const W = cv.width, H = cv.height; g.clearRect(0, 0, W, H);
+    const W = cv.width, H = cv.height, D = W / innerWidth; g.clearRect(0, 0, W, H);
     if (!G) return;
     const h = G.paused ? G.pauseAt : heard(), rate = G.rate;
     // misses and section counts
     if (!G.paused) for (const n of G.notes) {
-      if (n.st === 0 && n.t < h - WIN * rate) { n.st = 2; G.misses++; G.combo = 0; stat(n.t); }
+      if (n.st === 0 && n.t < h - WIN * rate) { n.st = 2; G.misses++; if (G.combo >= 10) log('STREAK LOST (' + G.combo + ')', 'm'); G.combo = 0; stat(n.t); log('MISS   ' + LNAME(n.lane, n.cym), 'm'); }
       if (n.st !== 3 && !n.counted && n.t < h - WIN * rate) { n.counted = true; stat(n.t).notes++; }
       if (n.t > h) break;
     }
+    const sec = h > 0 ? sectAt(h) : ''; if (sec !== G.lastSect) { G.lastSect = sec; if (sec) log('== ENTERING: ' + sec + ' ==', 's'); }
     // highway geometry (perspective)
-    const cx = W / 2, sy = H * 0.84, hy = H * 0.1, K = 3.2, laneW = Math.min(W * 0.11, H * 0.13, 170 * (W / innerWidth));
-    const look = (1.6 / (CFG.ns || 1)) * rate;              // song seconds shown ahead (faster note speed = less)
+    const cx = W / 2, sy = H * 0.84, hy = H * 0.12, K = 3.2, laneW = Math.min(W * 0.1, H * 0.12, 160 * D);
+    const look = (1.6 / (CFG.ns || 1)) * rate;
     const proj = dt => { const z = Math.max(-0.12, dt / look); const dep = 1 + z * K, s = 1 / dep, n = (s - 1 / (1 + K)) / (1 - 1 / (1 + K)); return { y: hy + (sy - hy) * n, s }; };
     const xOf = (lane, s) => cx + (lane - 2.5) * laneW * s;
-    // the road
     const far = proj(look), near = proj(-0.12 * look);
+    // the radiation symbol at the vanishing point, slowly turning
+    g.save(); g.translate(cx, hy - 40 * D); g.rotate(h * 0.15); g.fillStyle = 'rgba(166,226,46,0.07)';
+    const RR = 70 * D; for (let k = 0; k < 3; k++) { const a0 = -1.571 + k * 2.094 - 0.52; g.beginPath(); g.arc(0, 0, RR, a0, a0 + 1.047); g.arc(0, 0, RR * 0.32, a0 + 1.047, a0, true); g.closePath(); g.fill(); }
+    g.beginPath(); g.arc(0, 0, RR * 0.2, 0, 6.283); g.fill(); g.restore();
+    // the road
     g.beginPath(); g.moveTo(xOf(0.5, far.s), far.y); g.lineTo(xOf(4.5, far.s), far.y); g.lineTo(xOf(4.5, near.s), near.y); g.lineTo(xOf(0.5, near.s), near.y); g.closePath();
-    const road = g.createLinearGradient(0, far.y, 0, near.y); road.addColorStop(0, 'rgba(14,18,10,0.2)'); road.addColorStop(1, 'rgba(14,18,10,0.95)'); g.fillStyle = road; g.fill();
+    const road = g.createLinearGradient(0, far.y, 0, near.y); road.addColorStop(0, 'rgba(6,10,3,0.1)'); road.addColorStop(1, 'rgba(6,10,3,0.92)'); g.fillStyle = road; g.fill();
     for (let l = 1; l <= 4; l++) { const fl = padFlash[l]; if (fl > 0.05) { g.beginPath(); g.moveTo(xOf(l - 0.5, far.s), far.y); g.lineTo(xOf(l + 0.5, far.s), far.y); g.lineTo(xOf(l + 0.5, near.s), near.y); g.lineTo(xOf(l - 0.5, near.s), near.y); g.closePath();
-      const lg = g.createLinearGradient(0, far.y, 0, sy); lg.addColorStop(0, 'rgba(0,0,0,0)'); lg.addColorStop(1, LANES[l].col + Math.round(fl * 70).toString(16).padStart(2, '0')); g.fillStyle = lg; g.fill(); } }
-    g.strokeStyle = 'rgba(166,226,46,0.25)'; g.lineWidth = 1.5;
-    for (let l = 0.5; l <= 4.5; l++) { g.beginPath(); g.moveTo(xOf(l, far.s), far.y); g.lineTo(xOf(l, near.s), near.y); g.stroke(); }
-    // beat lines
-    for (const b of G.chart.beats) { const dt = b - h; if (dt < -0.12 * look || dt > look) continue; const p = proj(dt);
-      g.strokeStyle = 'rgba(166,226,46,' + (0.12 + 0.2 * p.s) + ')'; g.lineWidth = 1 + p.s; g.beginPath(); g.moveTo(xOf(0.5, p.s), p.y); g.lineTo(xOf(4.5, p.s), p.y); g.stroke(); }
-    // strike line and pads
-    g.strokeStyle = '#e8ede0'; g.lineWidth = 3; g.beginPath(); g.moveTo(xOf(0.5, 1), sy); g.lineTo(xOf(4.5, 1), sy); g.stroke();
-    if (padFlash[0] > 0.05) { g.fillStyle = 'rgba(255,154,46,' + (0.5 * padFlash[0]) + ')'; g.fillRect(xOf(0.5, 1), sy - 8, laneW * 4, 16); }
-    for (let l = 1; l <= 4; l++) { const x = xOf(l, 1), r = laneW * 0.36;
-      g.lineWidth = 4; g.strokeStyle = LANES[l].col; g.fillStyle = LANES[l].dark; g.beginPath(); g.ellipse(x, sy, r, r * 0.42, 0, 0, 6.283); g.fill(); g.stroke();
-      if (padFlash[l] > 0.05) { g.fillStyle = LANES[l].col + Math.round(padFlash[l] * 200).toString(16).padStart(2, '0'); g.beginPath(); g.ellipse(x, sy, r, r * 0.42, 0, 0, 6.283); g.fill(); } }
-    // gems (far ones first)
+      const lg = g.createLinearGradient(0, far.y, 0, sy); lg.addColorStop(0, 'rgba(0,0,0,0)'); lg.addColorStop(1, LANES[l].col + Math.round(fl * 80).toString(16).padStart(2, '0')); g.fillStyle = lg; g.fill(); } }
+    // lane lines (thin) and the two glowing rails
+    g.strokeStyle = 'rgba(166,226,46,0.16)'; g.lineWidth = 1 * D;
+    for (let l = 1.5; l <= 3.5; l++) { g.beginPath(); g.moveTo(xOf(l, far.s), far.y); g.lineTo(xOf(l, near.s), near.y); g.stroke(); }
+    g.save(); g.shadowColor = '#a6e22e'; g.shadowBlur = 14 * D; g.strokeStyle = 'rgba(166,226,46,0.85)'; g.lineWidth = 2.5 * D;
+    for (const l of [0.5, 4.5]) { g.beginPath(); g.moveTo(xOf(l, far.s), far.y); g.lineTo(xOf(l, near.s), near.y); g.stroke(); }
+    g.restore();
+    // beat lines: dashed, bar lines brighter; little ruler numbers on the left rail
+    g.setLineDash([8 * D, 6 * D]);
+    G.chart.beats.forEach((b, i) => { const dt = b - h; if (dt < -0.12 * look || dt > look) return; const p = proj(dt), bar = i % 4 === 0;
+      g.strokeStyle = 'rgba(166,226,46,' + ((bar ? 0.3 : 0.12) + 0.25 * p.s) + ')'; g.lineWidth = (bar ? 2 : 1) * D * (0.5 + p.s);
+      g.beginPath(); g.moveTo(xOf(0.5, p.s), p.y); g.lineTo(xOf(4.5, p.s), p.y); g.stroke();
+      if (bar && p.s > 0.35) { g.fillStyle = 'rgba(166,226,46,' + (0.5 * p.s) + ')'; g.font = (10 * D * (0.6 + p.s)) + 'px monospace'; g.textAlign = 'right'; g.fillText(String(i / 4 + 1).padStart(3, '0'), xOf(0.5, p.s) - 10 * D, p.y + 4 * D); } });
+    g.setLineDash([]);
+    // the strike line: a laser
+    g.save(); g.shadowColor = '#a6e22e'; g.shadowBlur = 18 * D; g.strokeStyle = '#d9ff9a'; g.lineWidth = 3 * D;
+    g.beginPath(); g.moveTo(xOf(0.5, 1), sy); g.lineTo(xOf(4.5, 1), sy); g.stroke(); g.restore();
+    if (padFlash[0] > 0.05) { g.fillStyle = 'rgba(255,154,46,' + (0.55 * padFlash[0]) + ')'; g.fillRect(xOf(0.5, 1), sy - 9 * D, laneW * 4, 18 * D); }
+    // the pads: crosshair targets (the Morthane logo)
+    for (let l = 1; l <= 4; l++) { const x = xOf(l, 1), r = laneW * 0.34, L = LANES[l], f = padFlash[l];
+      g.save(); g.translate(x, sy); g.scale(1, 0.45);
+      g.fillStyle = L.dark + 'cc'; g.beginPath(); g.arc(0, 0, r, 0, 6.283); g.fill();
+      g.strokeStyle = L.col; g.lineWidth = 3 * D; g.beginPath(); g.arc(0, 0, r, 0, 6.283); g.stroke();
+      g.lineWidth = 1.5 * D; g.beginPath(); g.arc(0, 0, r * 0.55, 0, 6.283); g.stroke();
+      g.beginPath(); for (const [a, b] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { g.moveTo(a * r * 0.75, b * r * 0.75); g.lineTo(a * r * 1.25, b * r * 1.25); } g.stroke();
+      if (f > 0.05) { g.fillStyle = L.col + Math.round(f * 220).toString(16).padStart(2, '0'); g.beginPath(); g.arc(0, 0, r, 0, 6.283); g.fill(); }
+      g.restore();
+      g.fillStyle = 'rgba(207,232,168,0.55)'; g.font = (10 * D) + 'px monospace'; g.textAlign = 'center'; g.fillText(['', 'SNR', 'HH/T1', 'RD/T2', 'CR/FT'][l], x, sy + r * 0.45 + 18 * D); }
+    // gems (far ones first), glowing as they come close
     const vis = [];
     for (const n of G.notes) { if (n.st === 1 || n.st === 3) continue; const dt = n.t - h; if (dt > look) break; if (dt < -0.12 * look) continue; vis.push(n); }
     for (let i = vis.length - 1; i >= 0; i--) {
-      const n = vis[i], p = proj(n.t - h), miss = n.st === 2, a = miss ? 0.35 : 1;
-      g.globalAlpha = a;
+      const n = vis[i], p = proj(n.t - h), miss = n.st === 2;
+      g.save(); g.globalAlpha = miss ? 0.3 : 1;
+      if (p.s > 0.45 && !miss) { g.shadowColor = LANES[n.lane].col; g.shadowBlur = 16 * D * p.s; }
       if (n.lane === 0) { const x0 = xOf(0.6, p.s), x1 = xOf(4.4, p.s), th = Math.max(3, laneW * 0.09 * p.s);
-        g.fillStyle = LANES[0].col; g.fillRect(x0, p.y - th / 2, x1 - x0, th); g.fillStyle = '#fff3'; g.fillRect(x0, p.y - th / 2, x1 - x0, th * 0.35); }
+        g.fillStyle = miss ? '#ff4d3d' : LANES[0].col; g.fillRect(x0, p.y - th / 2, x1 - x0, th); g.shadowBlur = 0; g.fillStyle = '#ffffff55'; g.fillRect(x0, p.y - th / 2, x1 - x0, th * 0.35); }
       else { const x = xOf(n.lane, p.s), w = laneW * 0.7 * p.s, hh = w * 0.38, L = LANES[n.lane];
-        if (n.cym) { g.fillStyle = L.col; g.beginPath(); g.ellipse(x, p.y, w * 0.55, hh * 0.75, 0, 0, 6.283); g.fill(); g.fillStyle = '#ffffffaa'; g.beginPath(); g.ellipse(x, p.y - hh * 0.12, w * 0.18, hh * 0.22, 0, 0, 6.283); g.fill(); }
-        else { const rr = hh * 0.45; g.fillStyle = L.dark; g.strokeStyle = L.col; g.lineWidth = Math.max(2, 4 * p.s);
-          g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, p.y - hh / 2, w, hh, rr) : g.rect(x - w / 2, p.y - hh / 2, w, hh); g.fill(); g.stroke();
-          g.fillStyle = L.col; g.fillRect(x - w * 0.3, p.y - hh * 0.12, w * 0.6, hh * 0.24); }
+        if (n.cym) { g.fillStyle = miss ? '#ff4d3d' : L.col; g.beginPath(); g.ellipse(x, p.y, w * 0.55, hh * 0.75, 0, 0, 6.283); g.fill(); g.shadowBlur = 0;
+          g.strokeStyle = '#00000088'; g.lineWidth = 1.5 * D; g.beginPath(); g.ellipse(x, p.y, w * 0.32, hh * 0.42, 0, 0, 6.283); g.stroke();
+          g.fillStyle = '#ffffffaa'; g.beginPath(); g.ellipse(x, p.y - hh * 0.12, w * 0.12, hh * 0.18, 0, 0, 6.283); g.fill(); }
+        else { g.fillStyle = L.dark; g.strokeStyle = miss ? '#ff4d3d' : L.col; g.lineWidth = Math.max(2, 4 * p.s * D);
+          g.beginPath(); g.moveTo(x - w / 2 + hh * 0.3, p.y - hh / 2); g.lineTo(x + w / 2 - hh * 0.3, p.y - hh / 2); g.lineTo(x + w / 2, p.y); g.lineTo(x + w / 2 - hh * 0.3, p.y + hh / 2); g.lineTo(x - w / 2 + hh * 0.3, p.y + hh / 2); g.lineTo(x - w / 2, p.y); g.closePath(); g.fill(); g.stroke();
+          g.shadowBlur = 0; g.fillStyle = L.col; g.fillRect(x - w * 0.28, p.y - hh * 0.1, w * 0.56, hh * 0.2); }
       }
-      g.globalAlpha = 1;
+      g.restore();
     }
-    // hit sparks
-    const now = performance.now(); G.particles = G.particles.filter(pt => now - pt.t < 350);
-    for (const pt of G.particles) { const k = (now - pt.t) / 350, x = pt.lane ? xOf(pt.lane, 1) : cx, r = laneW * (0.4 + k * 0.8);
-      g.strokeStyle = (LANES[pt.lane].col) + Math.round((1 - k) * 255).toString(16).padStart(2, '0'); g.lineWidth = 4 * (1 - k) + 1;
-      g.beginPath(); g.ellipse(x, sy, pt.lane ? r : laneW * 2.2 * (0.5 + k), (pt.lane ? r : laneW * 0.6) * 0.42, 0, 0, 6.283); g.stroke(); }
-    if (G.flashBad > 0.05) { g.fillStyle = 'rgba(255,77,61,' + (0.12 * G.flashBad) + ')'; g.fillRect(0, 0, W, H); G.flashBad *= 0.85; }
+    // hits: a ring + characters flying off
+    const now = performance.now(); G.particles = G.particles.filter(pt => now - pt.t < 600);
+    g.textAlign = 'center';
+    for (const pt of G.particles) { const k = (now - pt.t) / 600, x = pt.lane ? xOf(pt.lane, 1) : cx, col = LANES[pt.lane].col, al = Math.round((1 - k) * 255).toString(16).padStart(2, '0');
+      if (k < 0.5) { const kk = k * 2, r = laneW * (0.4 + kk * 0.7); g.strokeStyle = col + Math.round((1 - kk) * 255).toString(16).padStart(2, '0'); g.lineWidth = (4 * (1 - kk) + 1) * D;
+        g.beginPath(); g.ellipse(x, sy, pt.lane ? r : laneW * 2.2 * (0.5 + kk), (pt.lane ? r : laneW * 0.6) * 0.42, 0, 0, 6.283); g.stroke(); }
+      g.fillStyle = col + al; g.font = 'bold ' + (14 * D) + 'px monospace';
+      for (const c of pt.chars) g.fillText(c.ch, x + c.vx * k * 120 * D, sy + c.vy * k * 120 * D + k * k * 60 * D); }
+    if (G.flashBad > 0.05) { g.fillStyle = 'rgba(255,77,61,' + (0.1 * G.flashBad) + ')'; g.fillRect(0, 0, W, H); G.flashBad *= 0.85; }
+    if (Q('dh-radar').offsetParent) radar(h);
     hud(h);
     if (!G.paused && h > G.end) finish();
   }
   function hud(h) {
     const total = G.notes.filter(n => n.st !== 3).length, judged = G.notes.filter(n => n.st === 1 || n.st === 2).length;
-    Q('dh-score').textContent = G.score.toLocaleString();
-    Q('dh-acc').textContent = judged ? Math.round(100 * G.hits / judged) + '% · ' + G.hits + '/' + total : total + ' notes';
-    Q('dh-combo').textContent = G.combo || ''; Q('dh-mult').textContent = G.combo >= 10 ? '×' + Math.min(4, 1 + Math.floor(G.combo / 10)) : '';
-    Q('dh-sect').textContent = h > 0 ? sectAt(h) : '';
+    Q('dh-score').textContent = String(G.score).padStart(7, '0');
+    const acc = judged ? G.hits / judged : 0, bars = Math.round(acc * 14);
+    Q('dh-acc').textContent = '[' + '█'.repeat(bars) + '░'.repeat(14 - bars) + '] ' + pad2(Math.round(acc * 100), 3) + '%\n' + G.hits + ' / ' + total + ' HITS';
+    Q('dh-combo').textContent = G.combo; Q('dh-mult').textContent = G.combo >= 10 ? '×' + Math.min(4, 1 + Math.floor(G.combo / 10)) : '';
+    Q('dh-sect').textContent = h > 0 ? sectAt(h) : 'STANDBY';
     Q('dh-prog').style.width = Math.max(0, Math.min(100, 100 * h / G.end)) + '%';
     const c = G.count && G.count.find(k => h >= k.t && h < k.t + (G.count[1] ? G.count[1].t - G.count[0].t : 0.5));
     Q('dh-count').textContent = c ? c.n : '';
+    Q('dh-armed').textContent = c ? 'SYSTEM ARMED' : (h < (G.count && G.count[0] ? G.count[0].t : 0) ? 'STAND BY' : '');
     const tm = Q('dh-timing');
     if (performance.now() - G.lastJudge < 700 && G.lastErr != null) {
       const ms = Math.round(G.lastErr * 1000), great = Math.abs(G.lastErr) <= GREAT;
-      tm.textContent = great ? 'GREAT' + (Math.abs(ms) > 8 ? ' · ' + Math.abs(ms) + ' MS ' + (ms > 0 ? 'LATE' : 'EARLY') : '') : Math.abs(ms) + ' MS ' + (ms > 0 ? 'LATE' : 'EARLY');
-      tm.style.color = great ? '#a6e22e' : ms > 0 ? '#3db8ff' : '#ffd23d'; tm.classList.add('show');
+      tm.textContent = great ? '>> PERFECT <<' + (Math.abs(ms) > 8 ? ' ' + (ms > 0 ? '+' : '') + ms + 'MS' : '') : (ms > 0 ? 'LATE +' : 'EARLY ') + ms + 'MS';
+      tm.style.color = great ? '#a6e22e' : ms > 0 ? '#3db8ff' : '#ffd23d'; tm.style.textShadow = '0 0 12px ' + tm.style.color; tm.classList.add('show');
     } else tm.classList.remove('show');
   }
 
@@ -525,18 +645,21 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     stopAudio(); const o = G; G.paused = true; G.pauseAt = G.end;
     const judged = o.notes.filter(n => n.st === 1 || n.st === 2).length, acc = judged ? Math.round(100 * o.hits / judged) : 0;
     const avg = o.errs.length ? o.errs.reduce((a, b) => a + b, 0) / o.errs.length * 1000 : 0;
-    Q('dh-r-title').textContent = o.title + (o.rate < 1 ? ' · ' + Math.round(o.rate * 100) + '%' : '');
-    Q('dh-r-big').innerHTML = [[acc + '%', 'HIT'], [o.score.toLocaleString(), 'SCORE'], [o.maxCombo, 'BEST COMBO'], [(Math.abs(avg) < 3 ? 'SPOT ON' : Math.round(Math.abs(avg)) + ' ms ' + (avg > 0 ? 'late' : 'early')), 'ON AVERAGE']]
+    Q('dh-r-title').textContent = '> TARGET: ' + o.title.toUpperCase() + (o.rate < 1 ? ' @ ' + Math.round(o.rate * 100) + '% SPEED' : '') + '  // STATUS: ' + (acc >= 70 ? 'ZONE CLEARED' : 'MORE TRAINING REQUIRED');
+    const rank = acc >= 97 ? 'S' : acc >= 90 ? 'A' : acc >= 80 ? 'B' : acc >= 65 ? 'C' : 'D';
+    Q('dh-r-rank').textContent = rank; Q('dh-r-rank').className = 'stamp' + (rank === 'D' ? ' bad' : '');
+    Q('dh-r-big').innerHTML = [[acc + '%', 'HIT RATE'], [String(o.score).padStart(7, '0'), 'SCORE'], [o.maxCombo, 'BEST STREAK'], [(Math.abs(avg) < 3 ? 'SPOT ON' : (avg > 0 ? '+' : '-') + Math.round(Math.abs(avg)) + 'MS ' + (avg > 0 ? 'LATE' : 'EARLY')), 'AVERAGE TIMING']]
       .map(([b, s]) => '<div><b>' + b + '</b><small>' + s + '</small></div>').join('');
     const rows = Object.values(o.bySect).filter(s => s.notes).sort((a, b) => a.t - b.t);
     Q('dh-r-parts').innerHTML = rows.map(s => { const p = Math.round(100 * s.hits / s.notes), e = s.hits ? Math.round(s.err / s.hits * 1000) : 0;
-      return '<div><b>' + esc(s.name) + '</b><span class="' + (p >= 90 ? 'good' : p >= 70 ? 'ok' : 'bad') + '">' + p + '%</span><span>' + (s.hits ? (Math.abs(e) < 6 ? 'spot on' : Math.abs(e) + ' ms ' + (e > 0 ? 'late' : 'early')) : '—') + '</span></div>'; }).join('') || '<span class="dh-note">No parts marked in this song.</span>';
+      const cls = p >= 90 ? 'good' : p >= 70 ? 'ok' : 'bad', n = Math.round(p / 5);
+      return '<div><b>' + esc(s.name) + '</b><span class="' + cls + '">[' + '█'.repeat(n) + '░'.repeat(20 - n) + ']</span><span class="' + cls + '">' + p + '%</span><span>' + (s.hits ? (Math.abs(e) < 6 ? 'SPOT ON' : (e > 0 ? 'LATE +' : 'EARLY ') + e + 'MS') : '—') + '</span></div>'; }).join('') || '<span class="dh-note">No parts marked in this song.</span>';
     Q('dh-results').hidden = false; G.done = true;
   }
   Q('dh-again').addEventListener('click', () => { Q('dh-results').hidden = true; const o = G; G = null; o.again(); });
   Q('dh-back').addEventListener('click', () => { Q('dh-results').hidden = true; toMenu(); });
 
-  function toMenu() { stopAudio(); G = null; Q('dh-hud').hidden = true; Q('dh-menu').hidden = false; Q('dh-pause').hidden = true; Q('dh-results').hidden = true; loadLists(); }
+  function toMenu() { boot(); stopAudio(); G = null; Q('dh-hud').hidden = true; Q('dh-menu').hidden = false; Q('dh-pause').hidden = true; Q('dh-results').hidden = true; loadLists(); }
 
   /* ---------- settings ---------- */
   function drawSettings() {
