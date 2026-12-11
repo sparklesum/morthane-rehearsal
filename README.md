@@ -60,5 +60,5 @@ Control/OSC/web › Add › Web browser interface › port 8080.
 The Drive folder ids are in `plugin/com.morthane.rehearsal.sdPlugin/config.json` (`drive`) and `android/.../DriveSync.java`.
 
 The Android app is signed with the band key. To let GitHub build it too, add two repository secrets:
-`MORTHANE_KEYSTORE_B64` (the keystore, base64) and `MORTHANE_KEYSTORE_PASS`. Without them, each release keeps the APK
-of the release before.
+`MORTHANE_KEYSTORE_B64` (the keystore, base64) and `MORTHANE_KEYSTORE_PASS`. Without them, the signed APK in
+`android/release/` is published (rebuild it with `android/build.sh` and the band key, then commit it).

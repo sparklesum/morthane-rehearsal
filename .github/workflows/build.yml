@@ -5,8 +5,8 @@
 #   https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-Rehearsal-Linux.AppImage
 #   https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-Rehearsal-Android.apk
 #   https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-StreamDeck-Plugin.zip
-# The Android app is signed with the band key when the secret MORTHANE_KEYSTORE_B64 is set;
-# otherwise the APK from the previous release is carried over.
+# The Android app is built and signed here when the secret MORTHANE_KEYSTORE_B64 (the band key) is set;
+# otherwise the signed APK in android/release/ is published.
 name: build
 
 on:
@@ -82,10 +82,14 @@ jobs:
           MORTHANE_KEYSTORE_B64: ${{ secrets.MORTHANE_KEYSTORE_B64 }}
           MORTHANE_KEYSTORE_PASS: ${{ secrets.MORTHANE_KEYSTORE_PASS }}
         run: |
-          if [ -z "$MORTHANE_KEYSTORE_B64" ]; then echo "No band key set: the APK of the last release is kept."; exit 0; fi
+          mkdir -p out
+          if [ -z "$MORTHANE_KEYSTORE_B64" ]; then
+            echo "No band key here: using the signed APK in android/release/."
+            cp android/release/Morthane-Rehearsal-Android.apk out/; exit 0
+          fi
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;35.0.0" > /dev/null
           bash android/build.sh
-          mkdir -p out && cp android/Morthane-Rehearsal.apk out/Morthane-Rehearsal-Android.apk
+          cp android/Morthane-Rehearsal.apk out/Morthane-Rehearsal-Android.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Morthane-Rehearsal-Android.apk
