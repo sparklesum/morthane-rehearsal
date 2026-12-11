@@ -1,0 +1,74 @@
+{
+ "songs": [
+  {
+   "id": "w1-rock",
+   "chart": "notes.chart",
+   "audio": [
+    "song.ogg",
+    "drums.ogg"
+   ],
+   "name": "Warm-up 1 \u00b7 Rock beat",
+   "artist": "90 BPM",
+   "charter": "",
+   "delay": 0,
+   "proDrums": true,
+   "notes": 180
+  },
+  {
+   "id": "w2-hats16",
+   "chart": "notes.chart",
+   "audio": [
+    "song.ogg",
+    "drums.ogg"
+   ],
+   "name": "Warm-up 2 \u00b7 16th hi-hat",
+   "artist": "100 BPM",
+   "charter": "",
+   "delay": 0,
+   "proDrums": true,
+   "notes": 340
+  },
+  {
+   "id": "w3-fills",
+   "chart": "notes.chart",
+   "audio": [
+    "song.ogg",
+    "drums.ogg"
+   ],
+   "name": "Warm-up 3 \u00b7 Fills around the kit",
+   "artist": "95 BPM",
+   "charter": "",
+   "delay": 0,
+   "proDrums": true,
+   "notes": 196
+  },
+  {
+   "id": "w4-double",
+   "chart": "notes.chart",
+   "audio": [
+    "song.ogg",
+    "drums.ogg"
+   ],
+   "name": "Warm-up 4 \u00b7 Double kick",
+   "artist": "110 BPM",
+   "charter": "",
+   "delay": 0,
+   "proDrums": true,
+   "notes": 312
+  },
+  {
+   "id": "w5-numetal",
+   "chart": "notes.chart",
+   "audio": [
+    "song.ogg",
+    "drums.ogg"
+   ],
+   "name": "Warm-up 5 \u00b7 Nu-metal groove",
+   "artist": "100 BPM",
+   "charter": "",
+   "delay": 0,
+   "proDrums": true,
+   "notes": 243
+  }
+ ]
+}

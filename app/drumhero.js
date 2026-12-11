@@ -138,6 +138,7 @@
   const css = `
 #dhpop{position:fixed;inset:0;z-index:70;background:rgba(3,4,2,.86);font-family:var(--mono,monospace);color:#e8ede0}
 #dhpop[hidden]{display:none}
+body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:not(.show){visibility:hidden}
 #dh-cv{position:absolute;inset:0;width:100%;height:100%}
 #dh-hud{position:absolute;inset:0;pointer-events:none}
 #dh-hud .tl{position:absolute;left:24px;top:18px;display:grid;gap:2px}
@@ -198,6 +199,7 @@
 <div class="dh-panel" id="dh-menu">
   <div class="row" style="justify-content:space-between"><h1>DRUM <b>HERO</b></h1><button id="dh-close">✕ CLOSE</button></div>
   <div class="dh-note" id="dh-midi">Looking for your drum module…</div>
+  <h2>WARM-UPS</h2><div class="dh-list" id="dh-warm"></div>
   <h2>MORTHANE</h2><div class="dh-list" id="dh-mor"></div>
   <h2>OTHER SONGS (CLONE HERO)</h2><div class="dh-list" id="dh-ch"></div>
   <div class="row"><button id="dh-zip">+ ADD A SONG (ZIP)</button><button id="dh-dir">+ ADD A SONG FOLDER</button>
@@ -263,8 +265,10 @@
   Q('dh-resetmap').addEventListener('click', () => { CFG.map = {}; saveCfg(); learn = null; drawPads(); toast('Pads back to the standard layout'); });
 
   /* ---------- the song list ---------- */
-  let MOR = [], CH = [];
+  let MOR = [], CH = [], WARM = [];
   async function loadLists() {
+    try { WARM = (await (await fetch('/app/warmups/index.json', { cache: 'no-store' })).json()).songs || []; } catch (e) { WARM = []; }
+    Q('dh-warm').innerHTML = WARM.map((w, i) => '<button class="dh-song" data-warm="' + i + '"><b>' + esc(w.name) + '</b><small>' + esc(w.artist) + ' · ' + w.notes + ' notes</small></button>').join('') || '<span class="dh-note">No warm-ups in this version.</span>';
     Q('dh-mor').innerHTML = '<span class="dh-note">Loading…</span>';
     try {
       const set = await (await fetch('/songs/setlist.json', { cache: 'no-store' })).json();
@@ -276,6 +280,7 @@
     Q('dh-ch').innerHTML = CH.length ? CH.map((c, i) => '<div class="row" style="gap:6px"><button class="dh-song" style="flex:1" data-ch="' + i + '"><b>' + esc(c.name) + '</b><small>' + esc(c.artist || '') + (c.charter ? ' · chart by ' + esc(c.charter) : '') + '</small></button><button data-del="' + i + '" title="Remove this song">✕</button></div>').join('')
       : '<span class="dh-note">None yet. Add Clone Hero songs (a zip, or a folder with notes.chart or notes.mid and the audio).</span>';
   }
+  Q('dh-warm').addEventListener('click', e => { const b = e.target.closest('[data-warm]'); if (b) startClone(WARM[+b.dataset.warm], '/app/warmups/'); });
   Q('dh-mor').addEventListener('click', e => { const b = e.target.closest('[data-mor]'); if (b) startMorthane(MOR[+b.dataset.mor]); });
   Q('dh-ch').addEventListener('click', async e => {
     const d = e.target.closest('[data-del]');
@@ -333,17 +338,17 @@
       begin({ title: s.name, sub: s.bpm + ' BPM · MORTHANE', chart, stems, bpm: s.bpm, bpb: s.beatsPerBar || 4, morthane: true, length: s.length, again: () => startMorthane(m) });
     } catch (e) { failed(e); }
   }
-  async function startClone(c) {
+  async function startClone(c, base) {
     Q('dh-menu').hidden = true; showLoading(c.name);
     try {
-      const url = f => '/charts/f/' + encodeURIComponent(c.id) + '/' + encodeURIComponent(f);
+      const url = f => (base || '/charts/f/') + encodeURIComponent(c.id) + '/' + encodeURIComponent(f);
       const raw = await fetch(url(c.chart));
       const chart = /\.mid$/i.test(c.chart) ? chartFromMid(await raw.arrayBuffer(), c) : chartFromText(await raw.text());
       if (c.delay) { for (const n of chart.notes) n.t += c.delay / 1000; for (const s of chart.sections) s.t += c.delay / 1000; chart.beats = chart.beats.map(b => b + c.delay / 1000); }
       const files = c.audio.filter(f => !/^preview/i.test(f));
       const stems = await Promise.all(files.map(async f => ({ buf: await ctx.decodeAudioData(await (await fetch(url(f))).arrayBuffer()), pos: 0, gain: 1, drums: /^drums/i.test(f) })));
       const noDrumStem = !stems.some(s => s.drums);
-      begin({ title: c.name, sub: (c.artist || '') + (noDrumStem ? ' · the recorded drums are in the song' : ''), chart, stems, again: () => startClone(c) });
+      begin({ title: c.name, sub: (c.artist || '') + (noDrumStem ? ' · the recorded drums are in the song' : ''), chart, stems, again: () => startClone(c, base) });
     } catch (e) { failed(e); }
   }
   function showLoading(name) { Q('dh-hud').hidden = false; Q('dh-title').textContent = name; Q('dh-sub').textContent = 'Loading…'; Q('dh-count').textContent = ''; }
@@ -538,8 +543,8 @@
 
   /* ---------- open / close, keys ---------- */
   const told = () => { try { if (typeof post === 'function') post(true); } catch (e) {} };   // the Stream Deck key lights up / goes dark
-  function open() { root.hidden = false; size(); startMidi(); drawSettings(); drawPads(); toMenu(); told(); }
-  function close() { stopAudio(); G = null; cancelAnimationFrame(raf); root.hidden = true; told(); }
+  function open() { root.hidden = false; document.body.classList.add('dh-open'); size(); startMidi(); drawSettings(); drawPads(); toMenu(); told(); }
+  function close() { stopAudio(); G = null; cancelAnimationFrame(raf); root.hidden = true; document.body.classList.remove('dh-open'); told(); }
   Q('dh-close').addEventListener('click', close);
   addEventListener('resize', () => { if (!root.hidden) size(); });
   addEventListener('keydown', e => {

@@ -415,9 +415,11 @@ const SERVER = http.createServer((req, res) => {
 // process to be the server). Inside the desktop app: just report.
 SERVER.on('error', e => {
   if (e.code !== 'EADDRINUSE' || EMBEDDED) return console.error('server', e.message);
-  const r = http.request({ host: '127.0.0.1', port: PORT, path: '/server/yield', method: 'POST', timeout: 1500 }, x => x.resume());
-  r.on('error', () => {}); r.on('timeout', () => r.destroy()); r.end();
-  setTimeout(() => SERVER.listen(PORT, '127.0.0.1'), 1500);
+  // ask only once per few seconds; try the port again quickly so there is hardly a gap
+  if (Date.now() - (SERVER.askedAt || 0) > 4000) { SERVER.askedAt = Date.now();
+    const r = http.request({ host: '127.0.0.1', port: PORT, path: '/server/yield', method: 'POST', timeout: 1500 }, x => x.resume());
+    r.on('error', () => {}); r.on('timeout', () => r.destroy()); r.end(); }
+  setTimeout(() => SERVER.listen(PORT, '127.0.0.1'), 250);
 });
 SERVER.listen(PORT, '127.0.0.1');
 // the desktop app takes over again when the Stream Deck plugin is gone

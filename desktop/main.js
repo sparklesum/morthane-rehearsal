@@ -104,11 +104,11 @@ app.whenReady().then(async () => {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function switchTo(port) { PORT = port; URL_APP = 'http://127.0.0.1:' + port + '/'; if (win) win.loadURL(URL_APP); }
 process.on('morthane-yield', async () => {
-  own = false;
+  own = false; yieldedAt = Date.now();
   for (let i = 0; i < 20; i++) { if ((await probe(7780)) === 'new') break; await sleep(300); }
   switchTo(7780);
 });
-let following = false;
+let following = false, noneSince = 0, yieldedAt = 0;
 async function followServer() {
   if (following) return; following = true;
   try {
@@ -117,10 +117,13 @@ async function followServer() {
       if (own) { try { await fetch('http://127.0.0.1:' + PORT + '/server/yield', { method: 'POST' }); } catch (e) {} own = false; }
       return switchTo(7780);
     }
-    if (!own && at7780 === 'none') {                        // nobody serves: take over
-      await sleep(1500); if ((await probe(7780)) !== 'none') return;
-      PORT = 7780; await startServer(); switchTo(PORT);
-    }
+    // nobody serves: take over, but only when it stays that way (the plugin restarting or taking over
+    // leaves a gap of a second or two; grabbing it then makes the two fight over the connection)
+    if (!own && at7780 === 'none') {
+      if (!noneSince) noneSince = Date.now();
+      if (Date.now() - noneSince < 12000 || Date.now() - yieldedAt < 30000) return;
+      noneSince = 0; PORT = 7780; await startServer(); switchTo(PORT);
+    } else noneSince = 0;
   } catch (e) {} finally { following = false; }
 }
 // The screen comes from the Stream Deck plugin when it runs. Is the plugin an older release than this app?
