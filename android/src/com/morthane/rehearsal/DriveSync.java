@@ -23,8 +23,8 @@ import java.util.regex.Pattern;
  */
 public class DriveSync {
     // the shared folder "Morthane Rehearsal / For the apps (latest songs)" and its latest.json
-    static final String FOLDER_ID = "1mGwzVkEPeJpaL7-H_nZWjj6j796tNbrl";
-    static final String LATEST_ID = "1HCbetxxdqvyU3vvNe4P3YUvqWhpgpbWR";
+    static final String FOLDER_ID = "1EPZRh9hUOSdgXCxCSbDUmJfNcPmIxTTb";
+    static final String LATEST_ID = "1fPvs_rJYQbta_BkisLz2im3nPQkzc2qo";
     static String DL = "https://drive.usercontent.google.com/download";
     static String LIST = "https://drive.google.com/embeddedfolderview";
 
