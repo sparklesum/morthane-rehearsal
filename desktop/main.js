@@ -35,16 +35,19 @@ function probe(port) {
 }
 const serverUp = async () => (await probe(PORT)) === 'new';
 
+let own = false, loaded = false;                         // own: this app's server is the one running
 async function startServer() {
   const there = await probe(7780);
-  if (there === 'new') return 'plugin';                   // the (updated) Stream Deck plugin already serves everything
+  if (there === 'new') { PORT = 7780; URL_APP = 'http://127.0.0.1:7780/'; own = false; return 'plugin'; }   // the Stream Deck plugin serves everything
   if (there === 'old') PORT = 7790;                        // an old plugin holds 7780: run our own next to it
   URL_APP = 'http://127.0.0.1:' + PORT + '/';
   const dir = pluginDir();
   if (!dir) throw new Error('The Morthane files are missing from the app.');
   process.env.MORTHANE_APP_DIR = dir;
   process.env.MORTHANE_PORT = String(PORT);
-  require(path.join(dir, 'bin', 'plugin.js'));          // the same server the Stream Deck uses
+  if (!loaded) { loaded = true; require(path.join(dir, 'bin', 'plugin.js')); }   // the same server the Stream Deck uses
+  else process.emit('morthane-resume', PORT);
+  own = true;
   for (let i = 0; i < 40; i++) { if (await serverUp()) return 'own'; await new Promise(r => setTimeout(r, 150)); }
   throw new Error('The Morthane server did not start (is port 7780 used by something else?).');
 }
@@ -80,7 +83,32 @@ app.whenReady().then(async () => {
   catch (e) { dialog.showErrorBox('Morthane Rehearsal', String(e.message || e)); app.quit(); return; }
   createWindow();
   if (PORT !== 7780) setTimeout(oldPluginWarning, 1500);
+  setInterval(followServer, 3000);
 });
+// One server for the app and the Stream Deck. The plugin took over (or was updated): load the page from it.
+// The plugin went away (Stream Deck app closed): run our own again.
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function switchTo(port) { PORT = port; URL_APP = 'http://127.0.0.1:' + port + '/'; if (win) win.loadURL(URL_APP); }
+process.on('morthane-yield', async () => {
+  own = false;
+  for (let i = 0; i < 20; i++) { if ((await probe(7780)) === 'new') break; await sleep(300); }
+  switchTo(7780);
+});
+let following = false;
+async function followServer() {
+  if (following) return; following = true;
+  try {
+    const at7780 = await probe(7780);
+    if (PORT !== 7780 && at7780 === 'new') {              // the old plugin was replaced by the new one: use it
+      if (own) { try { await fetch('http://127.0.0.1:' + PORT + '/server/yield', { method: 'POST' }); } catch (e) {} own = false; }
+      return switchTo(7780);
+    }
+    if (!own && at7780 === 'none') {                        // nobody serves: take over
+      await sleep(1500); if ((await probe(7780)) !== 'none') return;
+      PORT = 7780; await startServer(); switchTo(PORT);
+    }
+  } catch (e) {} finally { following = false; }
+}
 // an old Stream Deck plugin still runs: the deck can't reach this app until it is replaced
 function oldPluginWarning() {
   const r = dialog.showMessageBoxSync(win, {

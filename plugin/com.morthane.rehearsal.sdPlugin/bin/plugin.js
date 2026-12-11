@@ -189,8 +189,11 @@ function shareText(s) {
     return true;
   } catch (e) { return false; }
 }
-setTimeout(() => DRIVE.run(false), 4000);
-setInterval(() => DRIVE.run(false), 10 * 60 * 1000);
+// inside the desktop app (no Stream Deck connection) this server steps aside when the Stream Deck plugin starts
+const EMBEDDED = !args.port;
+let yielded = false;
+setTimeout(() => { if (!yielded) DRIVE.run(false); }, 4000);
+setInterval(() => { if (!yielded) DRIVE.run(false); }, 10 * 60 * 1000);
 
 /* ---------- Stems you add yourself ----------
    Put exported stems in Music › Morthane Rehearsal › Add Stems, with the song name and the
@@ -260,7 +263,7 @@ function sendFile(res, base, rel) {
 }
 function body(req, done) { let b = ''; req.on('data', d => { b += d; if (b.length > 2e6) req.destroy(); }); req.on('end', () => { try { done(JSON.parse(b || '{}')); } catch (e) { done(null); } }); }
 
-http.createServer((req, res) => {
+const SERVER = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
   if (req.headers.host && !/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host)) { res.writeHead(403); return res.end(); }   // only this Mac
   if (url === '/events') {
@@ -282,7 +285,15 @@ http.createServer((req, res) => {
     return HOST.openReaper({ hidden: false, scripts: REAPER_SCRIPTS }, (err, proj) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: !err, error: err, project: proj })); });
   if (url === '/reaper/info') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ ...HOST.info(), up: rpUp() })); }
   // songs from Google Drive: status, UPDATE now, load the backup
-  if (url === '/sync/status') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ ...DRIVE.status(), canShare: !!HOST.findDriveFolder(), server: 2 })); }
+  if (url === '/sync/status') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ ...DRIVE.status(), canShare: !!HOST.findDriveFolder(), server: 2, embedded: EMBEDDED })); }
+  // the Stream Deck plugin wants this port: the desktop app's own server steps aside (the app then reloads from the plugin)
+  if (url === '/server/yield' && req.method === 'POST') {
+    if (!EMBEDDED) { res.writeHead(409); return res.end(); }
+    res.writeHead(204); res.end();
+    setTimeout(() => { yielded = true; for (const c of clients) { try { c.end(); } catch (e) {} } clients.length = 0;
+      SERVER.close(); try { SERVER.closeAllConnections(); } catch (e) {} process.emit('morthane-yield'); }, 50);
+    return;
+  }
   // the setlist order from the SONGS panel: shared through Google Drive (Morthane text.json), REAPER's next save takes it
   if (url === '/setlist/order' && req.method === 'POST') return body(req, b => {
     const out = r => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(r)); };
@@ -384,7 +395,18 @@ http.createServer((req, res) => {
   if (url.startsWith('/songs/')) return sendFile(res, SONGS_DIR, url.slice(7));
   if (url.startsWith('/voice/')) return sendFile(res, VOICE_DIR, url.slice(7));
   res.writeHead(404); res.end();
-}).on('error', e => console.error('server', e.message)).listen(PORT, '127.0.0.1');
+});
+// Port taken? If it is the desktop app's own server, ask it to step aside and try again (the Stream Deck needs this
+// process to be the server). Inside the desktop app: just report.
+SERVER.on('error', e => {
+  if (e.code !== 'EADDRINUSE' || EMBEDDED) return console.error('server', e.message);
+  const r = http.request({ host: '127.0.0.1', port: PORT, path: '/server/yield', method: 'POST', timeout: 1500 }, x => x.resume());
+  r.on('error', () => {}); r.on('timeout', () => r.destroy()); r.end();
+  setTimeout(() => SERVER.listen(PORT, '127.0.0.1'), 1500);
+});
+SERVER.listen(PORT, '127.0.0.1');
+// the desktop app takes over again when the Stream Deck plugin is gone
+process.on('morthane-resume', port => { if (!yielded) return; yielded = false; SERVER.listen(port || PORT, '127.0.0.1'); });
 setInterval(() => { for (const c of clients) c.write(': ping\n\n'); }, 15000);
 
 /* ---------- Drawing ---------- */
