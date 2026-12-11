@@ -3,16 +3,16 @@
 The band's rehearsal player. **REAPER is where the songs are made; every app plays what REAPER saved last.**
 
 ```
-REAPER (a computer with Google Drive)                      Google Drive: "Morthane Rehearsal"
-  save the setlist project  ──► auto sync ──►   For the apps (latest songs)/latest.json          songs, parts, levels, lyrics
-                                                For the apps (latest songs)/Morthane-Latest.zip  the audio (only when audio changed)
-                                                For the apps (latest songs)/Morthane-Backup.zip  the audio before that
-                                                REAPER project/Morthane Setlist/…                the REAPER project itself
-                                                Morthane text.json                               lyrics, cue words, notes
-                                                          │
-            every app looks there on start, every 10 minutes, and with the SONGS badge
-                                                          ▼
-          Mac · Windows · Linux (desktop app)      Android (APK)      Stream Deck + (Mac/Windows plugin)
+Google Drive: "Morthane Rehearsal" (readable by link)
+├─ START HERE
+├─ latest.json            what REAPER saved last: order, parts, levels, lyrics, and where every stem is
+├─ 1 REAPER project/      the REAPER project; its Audio folder holds every stem (Song - LAYER.ext)
+├─ 2 Backup/              previous.json (the version before) + stems that were replaced
+└─ Morthane text.json     lyrics, cue words, notes
+
+REAPER: save the setlist project → the auto sync rewrites latest.json (and fills 2 Backup)
+Apps:   on start, every 10 minutes and with the SONGS badge: read latest.json, download only the stems
+        whose fingerprint changed (Mac · Windows · Linux · Android · Stream Deck + plugin)
 ```
 
 ## Download
@@ -57,7 +57,7 @@ Control/OSC/web › Add › Web browser interface › port 8080.
 | `tools/` | packaging helpers |
 | `.github/workflows/build.yml` | builds everything on every push to `main` and publishes the release |
 
-The Drive folder ids are in `plugin/com.morthane.rehearsal.sdPlugin/config.json` (`drive`) and `android/.../DriveSync.java`.
+The Drive folder id is in `plugin/com.morthane.rehearsal.sdPlugin/config.json` (`drive.rootId`) and `android/.../DriveSync.java` (`ROOT_ID`); everything inside is found by name.
 
 The Android app is signed with the band key. To let GitHub build it too, add two repository secrets:
 `MORTHANE_KEYSTORE_B64` (the keystore, base64) and `MORTHANE_KEYSTORE_PASS`. Without them, the signed APK in

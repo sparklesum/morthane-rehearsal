@@ -1,19 +1,20 @@
--- MORTHANE – SYNC CORE (used by "Morthane - Auto sync" and "Morthane - Export for phone")
+-- MORTHANE – SYNC CORE (used by "Morthane - Auto sync" and "Morthane - Sync now")
 -- REAPER is the master. This turns the open setlist project into what the Morthane apps play:
 --   regions  = songs ("Song" or "Song (WIP)")      markers inside a region = parts
 --   tracks   = layers (one item per track per song; item/take/track volume = level; mute = layer off)
--- and puts it in the shared Google Drive folder "Morthane Rehearsal":
---   For the apps (latest songs)/latest.json          songs, parts, levels, lyrics (small, every save)
---   For the apps (latest songs)/Morthane-Latest.zip  the audio, only rewritten when the audio changed
---   For the apps (latest songs)/Morthane-Backup.zip  the audio before that (one backup)
--- Lyrics, cue words and notes come from "Morthane Rehearsal/Morthane text.json".
+-- and writes it into the shared Google Drive folder "Morthane Rehearsal" – no zips, plain folders:
+--   latest.json                   the setlist: songs, parts, levels, lyrics, and for every layer the stem's
+--                                 place in the Drive folder + a fingerprint (apps fetch only changed stems)
+--   1 REAPER project/…/Audio/…    the stems themselves (REAPER's own files)
+--   2 Backup/previous.json        the version before; stems that are no longer used are copied in here
+--   Morthane text.json            lyrics, cue words, notes
 -- Files are rewritten in place (not deleted and made again), so their Drive links stay the same.
 
 local M = {}
 local SEP = package.config:sub(1, 1)
 local IS_WIN = reaper.GetOS():find("Win") ~= nil
 local IS_MAC = reaper.GetOS():find("OSX") ~= nil or reaper.GetOS():find("mac") ~= nil
-local APPS_FOLDER = "For the apps (latest songs)"
+local BACKUP_FOLDER = "2 Backup"
 
 ------------------------------------------------------------------ small JSON
 local function esc(s)
@@ -170,7 +171,7 @@ function M.drive_root(projdir, ask)
     local up = d:match("^(.*)[/\\][^/\\]+$"); if not up or up == d then break end; d = up
   end
   local saved = reaper.GetExtState("Morthane", "drive_root")
-  if saved ~= "" and exists(saved .. SEP .. APPS_FOLDER .. SEP .. "latest.json") then return saved end
+  if saved ~= "" and exists(saved .. SEP .. "latest.json") then return saved end
   if not ask then return nil end
   local ok, p = reaper.GetUserInputs("Morthane – where is the shared Google Drive folder?", 1,
     "Path of 'Morthane Rehearsal':,extrawidth=420", saved ~= "" and saved or "")
@@ -264,7 +265,7 @@ function M.read_project(text)
           local offs = reaper.GetMediaItemTakeInfo_Value(take, "D_STARTOFFS")
           local vol = reaper.GetMediaItemInfo_Value(it, "D_VOL") * reaper.GetMediaItemTakeInfo_Value(take, "D_VOL") * reaper.GetMediaTrackInfo_Value(tr, "D_VOL")
           local muted = reaper.GetMediaItemInfo_Value(it, "B_MUTE") > 0 or reaper.GetMediaTrackInfo_Value(tr, "B_MUTE") > 0
-          local t = { file = layer .. "." .. ext, start = (g.a - pos) + offs, gain_db = (vol > 0) and 20 * math.log(vol, 10) or -60 }
+          local t = { file = layer .. "." .. ext, start = (g.a - pos) + offs, gain_db = (vol > 0) and 20 * math.log(vol, 10) or -60, fp = fingerprint(file) }
           if layer == "OTHER" or (layer == "GUITARS" and not tname:upper():find("BASS")) then t.label = tname:upper() end
           if muted and layer ~= "FULL" then t.hide = true end
           tracks[layer] = t; files[layer] = file
@@ -284,33 +285,22 @@ function M.read_project(text)
   return { songs = songs, order = order, problems = problems, audiokey = string.format("%d-%08x", #keyparts, h), projfn = projfn }
 end
 
------------------------------------------------------------------- write the package
-local function tmpdir()
-  local base = reaper.GetResourcePath() .. SEP .. "Morthane-tmp"
-  reaper.RecursiveCreateDirectory(base, 0)
-  return base
-end
-local function rm_tree(dir)
-  if IS_WIN then reaper.ExecProcess('cmd.exe /C rmdir /S /Q "' .. dir .. '"', 0)
-  else reaper.ExecProcess('/bin/rm -rf "' .. dir .. '"', 0) end
-end
-local function make_zip(dir, zip)
-  os.remove(zip)
-  if IS_WIN then
-    reaper.ExecProcess('powershell -NoProfile -Command "Compress-Archive -Path \'' .. dir .. '\\*\' -DestinationPath \'' .. zip .. '\' -Force"', 0)
-  elseif IS_MAC then
-    reaper.ExecProcess('/bin/sh -c "cd \\"' .. dir .. '\\" && /usr/bin/zip -q -r -X \\"' .. zip .. '\\" ."', 0)
-  else
-    reaper.ExecProcess('/bin/sh -c "cd \\"' .. dir .. '\\" && zip -q -r -X \\"' .. zip .. '\\" ."', 0)
-  end
-  return exists(zip)
-end
-
 local function song_table(P)
   local t = {}; for _, s in ipairs(P.songs) do t[s.folder] = s.song end; return t
 end
 
--- write everything; returns a message, and whether the audio went up too
+------------------------------------------------------------------ write latest.json (+ backup)
+local function norm(p) return (p:gsub("\\", "/")) end
+local function basename(p) return p:match("([^/\\]+)$") or p end
+-- a file's place inside the Drive folder ("1 REAPER project/Morthane Setlist/Audio/x.flac"), or nil
+local function rel_to(root, file)
+  local r, f = norm(root) .. "/", norm(file)
+  if IS_WIN or IS_MAC then if f:lower():sub(1, #r) == r:lower() then return f:sub(#r + 1) end
+  elseif f:sub(1, #r) == r then return f:sub(#r + 1) end
+  return nil
+end
+
+-- write everything; returns ok, message, changed, project
 function M.sync(opts)
   opts = opts or {}
   local _, projfn = reaper.EnumProjects(-1, "")
@@ -318,58 +308,60 @@ function M.sync(opts)
   local projdir = projfn:match("(.*)[/\\]")
   local root = opts.root or M.drive_root(projdir, opts.ask)
   if not root then return false, "No shared Google Drive folder found (\"Morthane Rehearsal\")." end
-  local apps = root .. SEP .. APPS_FOLDER
-  reaper.RecursiveCreateDirectory(apps, 0)
   local text = M.json_decode(read_all(root .. SEP .. "Morthane text.json") or "") or {}
   local P = M.read_project(text)
-  local latest_path = apps .. SEP .. "latest.json"
-  local old = M.json_decode(read_all(latest_path) or "") or {}
-  local songs = song_table(P)
-  local audio_changed = old.audio ~= P.audiokey or not exists(apps .. SEP .. "Morthane-Latest.zip") or opts.force
-  local same_songs = old.songs and M.json_encode(old.songs) == M.json_encode(songs) and M.json_encode(old.setlist or {}) == M.json_encode({ order = P.order })
-  if not audio_changed and same_songs and not opts.force then return true, "Nothing changed since the last sync.", false, P end
-
-  if audio_changed then
-    -- 1. the package in a temp folder: setlist.json + a folder per song (song.json + audio)
-    local tmp = tmpdir() .. SEP .. "pkg"
-    rm_tree(tmp); reaper.RecursiveCreateDirectory(tmp, 0)
-    for _, s in ipairs(P.songs) do
-      local d = tmp .. SEP .. s.folder
-      reaper.RecursiveCreateDirectory(d, 0)
-      for layer, src in pairs(s.files) do
-        local t = s.song.tracks[layer]
-        if not copy_into(src, d .. SEP .. t.file) then P.problems[#P.problems + 1] = s.song.name .. ": could not copy " .. src end
+  -- every stem must live inside the Drive folder, else the others can't get it
+  for _, s in ipairs(P.songs) do
+    for layer, file in pairs(s.files) do
+      local t = s.song.tracks[layer]
+      local rel = rel_to(root, file)
+      if not rel then
+        local dst = projdir .. SEP .. "Audio" .. SEP .. basename(file)
+        reaper.RecursiveCreateDirectory(projdir .. SEP .. "Audio", 0)
+        if not exists(dst) then copy_into(file, dst) end
+        rel = rel_to(root, dst)
+        P.problems[#P.problems + 1] = s.song.name .. ": " .. basename(file) .. " was outside the Drive folder – copied into the project's Audio folder (use File > Save project as… with 'Copy all media' so REAPER uses it too)"
       end
-      write_text(d .. SEP .. "song.json", M.json_encode(s.song) .. "\n")
+      t.src = rel
     end
-    write_text(tmp .. SEP .. "setlist.json", M.json_encode({ order = P.order, fromReaper = true, audio = P.audiokey }) .. "\n")
-    local zip = tmpdir() .. SEP .. "Morthane-Latest.zip"
-    if not make_zip(tmp, zip) then return false, "Couldn't make the zip." end
-    -- 2. the old Latest becomes the Backup, then the new one goes in (both written in place)
-    local latest_zip = apps .. SEP .. "Morthane-Latest.zip"
-    if exists(latest_zip) then copy_into(latest_zip, apps .. SEP .. "Morthane-Backup.zip") end
-    if not copy_into(zip, latest_zip) then return false, "Couldn't write Morthane-Latest.zip in the Drive folder." end
-    os.remove(zip); rm_tree(tmp)
   end
-
-  -- 3. latest.json: what the apps read first (songs + parts + lyrics, and which audio)
+  local latest_path = root .. SEP .. "latest.json"
+  local old_txt = read_all(latest_path)
+  local old = M.json_decode(old_txt or "") or {}
+  local songs = song_table(P)
+  if not opts.force and old.songs and M.json_encode(old.songs) == M.json_encode(songs)
+     and M.json_encode(old.setlist or {}) == M.json_encode({ order = P.order }) then
+    return true, "Nothing changed since the last sync.", false, P
+  end
+  -- the backup: the version before, and the stems it used that are no longer used
+  if old_txt and old.songs then
+    local bdir = root .. SEP .. BACKUP_FOLDER
+    reaper.RecursiveCreateDirectory(bdir, 0)
+    local now = {}
+    for _, s in pairs(songs) do for _, t in pairs(s.tracks or {}) do if t.src then now[t.src] = t.fp end end end
+    for _, s in pairs(old.songs) do
+      for _, t in pairs(s.tracks or {}) do
+        if t.src and now[t.src] == nil then
+          local f = root .. SEP .. t.src:gsub("/", SEP)
+          if exists(f) then copy_into(f, bdir .. SEP .. basename(t.src)) end
+        end
+      end
+    end
+    write_text(bdir .. SEP .. "previous.json", old_txt)
+  end
   local new = {
-    format = 1,
+    format = 2,
     version = os.time(),
     exported = os.date("!%Y-%m-%dT%H:%M:%SZ"),
     by = (os.getenv("USER") or os.getenv("USERNAME") or "REAPER"),
-    audio = P.audiokey,
-    zipId = old.zipId, backupId = old.backupId,
     setlist = { order = P.order },
     songs = songs,
-    previous = old.version and { version = old.version, exported = old.exported, audio = old.audio, setlist = old.setlist, songs = old.songs } or nil,
   }
-  if audio_changed and old.audio and old.audio ~= P.audiokey and new.previous then new.previous.audioInBackup = true end
   write_text(latest_path, M.json_encode(new) .. "\n")
-  local msg = #P.songs .. " song(s) synced" .. (audio_changed and " (with audio)" or " (no audio change)") .. "."
+  local msg = #P.songs .. " song(s) synced."
   if #P.problems > 0 then msg = msg .. "\n\nCHECK THESE:\n- " .. table.concat(P.problems, "\n- ") end
-  return true, msg, audio_changed, P
+  return true, msg, true, P
 end
 
-M.APPS_FOLDER = APPS_FOLDER
+M.BACKUP_FOLDER = BACKUP_FOLDER
 return M

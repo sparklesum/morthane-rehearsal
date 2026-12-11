@@ -19,8 +19,7 @@
  "_dials": "How many dial clicks move one song / part / layer, and how many dB one click of LEVEL changes.",
  "keepMacAwake": true,
  "drive": {
-  "folderId": "1EPZRh9hUOSdgXCxCSbDUmJfNcPmIxTTb",
-  "latestId": "1fPvs_rJYQbta_BkisLz2im3nPQkzc2qo"
+  "rootId": "1Ul4XW1HDtciXkv9lgAijYl0YJJRpMpwt"
  },
- "_drive": "The shared Google Drive folder the songs come from (For the apps (latest songs)), and its latest.json."
+ "_drive": "The shared Google Drive folder \"Morthane Rehearsal\" (readable by link). latest.json and the stems are found inside it by name."
 }

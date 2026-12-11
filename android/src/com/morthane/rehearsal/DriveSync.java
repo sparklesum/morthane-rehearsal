@@ -18,13 +18,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Songs from the band's shared Google Drive folder (what REAPER synced last), like the computer apps:
- * latest.json first (small); the audio zip only when the audio changed. Nothing to log in to.
+ * Songs from the shared Google Drive folder "Morthane Rehearsal" (what REAPER saved last), like the computer apps:
+ * latest.json first (small), then only the stems whose fingerprint changed – plain folders, no zips.
+ * Nothing to log in to: the folder is readable by link.
  */
 public class DriveSync {
-    // the shared folder "Morthane Rehearsal / For the apps (latest songs)" and its latest.json
-    static final String FOLDER_ID = "1EPZRh9hUOSdgXCxCSbDUmJfNcPmIxTTb";
-    static final String LATEST_ID = "1fPvs_rJYQbta_BkisLz2im3nPQkzc2qo";
+    // the shared folder "Morthane Rehearsal"; everything inside is found by name
+    static final String ROOT_ID = "1Ul4XW1HDtciXkv9lgAijYl0YJJRpMpwt";
     static String DL = "https://drive.usercontent.google.com/download";
     static String LIST = "https://drive.google.com/embeddedfolderview";
 
@@ -61,45 +61,108 @@ public class DriveSync {
         }, "drive-sync").start();
     }
 
+    private final java.util.HashMap<String, java.util.ArrayList<String[]>> lists = new java.util.HashMap<>();
+    /** a path inside the shared folder -> Drive id */
+    private String resolve(String rel) throws Exception {
+        String id = ROOT_ID;
+        for (String part : rel.split("/")) {
+            if (part.isEmpty()) continue;
+            if (!lists.containsKey(id)) lists.put(id, listFolder(id));
+            String next = null;
+            for (String[] e : lists.get(id)) if (e[1].equals(part)) { next = e[0]; break; }
+            if (next == null) return null;
+            id = next;
+        }
+        return id;
+    }
+    private JSONObject readJson(String rel) throws Exception {
+        String id = resolve(rel);
+        if (id == null) throw new Exception(rel + " is not in the Drive folder");
+        JSONObject j = new JSONObject(new String(readAll(open(id)), "UTF-8"));
+        if (!j.has("songs") || !j.has("setlist")) throw new Exception(rel + " looks wrong");
+        return j;
+    }
+    private static String stemName(String src) { return src.replaceAll("[\\\\/:*?\"<>|]+", "_"); }
+
     private void run(String mode) throws Exception {
-        boolean backup = "backup".equals(mode), force = "now".equals(mode) || backup;
-        JSONObject L = new JSONObject(new String(readAll(open(LATEST_ID)), "UTF-8"));
+        lists.clear();
+        boolean backup = "backup".equals(mode), force = "now".equals(mode);
+        JSONObject L = readJson(backup ? "2 Backup/previous.json" : "latest.json");
         lastCheck = System.currentTimeMillis();
         long ver = L.optLong("version", 0);
-        String audio = L.optString("audio", "");
-        boolean have = importer.active();
-        if (!force && have && prefs.getLong("drive_version", -1) == ver && !prefs.getBoolean("drive_backup", false)) { phase = "up to date"; return; }
-        boolean needAudio = force || !have || !audio.equals(prefs.getString("drive_audio", ""));
-        if (needAudio) {
-            String name = backup ? "Morthane-Backup.zip" : "Morthane-Latest.zip";
-            String id = backup ? L.optString("backupId", "") : L.optString("zipId", "");
-            if (id.isEmpty() || "null".equals(id)) { phase = "finding the songs"; listener.changed(); id = findInFolder(name); }
-            if (id == null) throw new Exception(name + " is not in the Drive folder yet");
-            File zip = new File(filesDir, "download.part");
-            phase = "downloading"; listener.changed();
-            download(id, zip);
-            phase = "unpacking"; listener.changed();
-            try { importer.runFile(zip, t -> {}); } finally { zip.delete(); }
-        }
-        if (!backup) {                                          // newest parts, levels and lyrics from REAPER
-            phase = "updating"; listener.changed();
-            File dir = importer.importedDir();
-            JSONObject set = L.getJSONObject("setlist"), songs = L.getJSONObject("songs");
-            JSONArray order = set.getJSONArray("order");
-            for (int i = 0; i < order.length(); i++) {
-                String f = order.getString(i);
-                if (!songs.has(f)) continue;
-                File d = new File(dir, f); d.mkdirs();
-                Importer.write(new File(d, "song.json"), songs.getJSONObject(f).toString(1));
+        if (!force && !backup && importer.active() && prefs.getLong("drive_version", -1) == ver && !prefs.getBoolean("drive_backup", false)) { phase = "up to date"; return; }
+        JSONObject stems = new JSONObject(prefs.getString("drive_stems", "{}"));
+        File stemDir = new File(filesDir, "stems"); stemDir.mkdirs();
+        JSONArray order = L.getJSONObject("setlist").getJSONArray("order");
+        JSONObject songs = L.getJSONObject("songs");
+        // which stems are new or changed
+        java.util.LinkedHashMap<String, String> need = new java.util.LinkedHashMap<>();   // src -> fp
+        java.util.HashSet<String> used = new java.util.HashSet<>();
+        for (int i = 0; i < order.length(); i++) {
+            JSONObject s = songs.optJSONObject(order.getString(i)); if (s == null) continue;
+            JSONObject tr = s.optJSONObject("tracks"); if (tr == null) continue;
+            for (Iterator<String> k = tr.keys(); k.hasNext(); ) {
+                JSONObject t = tr.getJSONObject(k.next());
+                String src = t.optString("src", ""), fp = t.optString("fp", "");
+                if (src.isEmpty()) continue;
+                used.add(stemName(src));
+                JSONObject have = stems.optJSONObject(src);
+                if (force || have == null || !fp.equals(have.optString("fp")) || !new File(stemDir, stemName(src)).isFile()) need.put(src, fp);
             }
-            JSONObject sl = new JSONObject(); sl.put("order", order); sl.put("fromReaper", true); sl.put("version", ver);
-            Importer.write(new File(dir, "setlist.json"), sl.toString(1));
-            Importer.deleteAll(importer.editsDir());            // REAPER's version is the one to play
         }
-        prefs.edit().putLong("drive_version", backup ? 0 : ver).putString("drive_audio", backup ? "backup" : audio)
-                .putString("drive_exported", L.optString("exported", "")).putBoolean("drive_backup", backup).apply();
+        phase = need.isEmpty() ? "updating" : "downloading"; listener.changed();
+        int done = 0;
+        for (java.util.Map.Entry<String, String> e : need.entrySet()) {
+            String src = e.getKey();
+            String id = resolve(src);
+            if (id == null) id = resolve("2 Backup/" + src.substring(src.lastIndexOf('/') + 1));   // a stem that only lives in the backup
+            if (id == null) throw new Exception("missing in Drive: " + src);
+            final int doneNow = done, total = need.size();
+            File part = new File(stemDir, stemName(src) + ".part");
+            download(id, part, f -> progress = (doneNow + Math.min(0.99, f)) / total);
+            File to = new File(stemDir, stemName(src)); to.delete();
+            if (!part.renameTo(to)) throw new Exception("could not store " + src);
+            JSONObject rec = new JSONObject(); rec.put("fp", e.getValue()); stems.put(src, rec);
+            prefs.edit().putString("drive_stems", stems.toString()).apply();
+            done++; progress = (double) done / total; listener.changed();
+        }
+        // the song folders, as the app reads them
+        phase = "installing"; listener.changed();
+        File tmp = new File(filesDir, "imported.new"); Importer.deleteAll(tmp); tmp.mkdirs();
+        for (int i = 0; i < order.length(); i++) {
+            String f = order.getString(i);
+            JSONObject s = songs.optJSONObject(f); if (s == null) continue;
+            File d = new File(tmp, f); d.mkdirs();
+            JSONObject tr = s.optJSONObject("tracks");
+            if (tr != null) for (Iterator<String> k = tr.keys(); k.hasNext(); ) {
+                JSONObject t = tr.getJSONObject(k.next());
+                String src = t.optString("src", ""); if (src.isEmpty()) continue;
+                File from = new File(stemDir, stemName(src)), to = new File(d, t.getString("file"));
+                try { android.system.Os.link(from.getPath(), to.getPath()); } catch (Exception x) { copy(from, to); }
+            }
+            Importer.write(new File(d, "song.json"), s.toString(1));
+        }
+        JSONObject sl = new JSONObject(); sl.put("order", order); sl.put("fromReaper", true); sl.put("version", ver);
+        Importer.write(new File(tmp, "setlist.json"), sl.toString(1));
+        File cur = importer.importedDir(), old = new File(filesDir, "imported.previous");
+        Importer.deleteAll(old);
+        if (cur.exists() && !cur.renameTo(old)) Importer.deleteAll(cur);
+        if (!tmp.renameTo(cur)) throw new Exception("could not install the songs");
+        Importer.deleteAll(old);
+        Importer.deleteAll(importer.editsDir());                // REAPER's version is the one to play
+        // stems nobody uses anymore: away
+        File[] all = stemDir.listFiles();
+        if (all != null) for (File x : all) if (!used.contains(x.getName())) x.delete();
+        prefs.edit().putLong("drive_version", backup ? 0 : ver).putString("drive_exported", L.optString("exported", ""))
+                .putBoolean("drive_backup", backup).apply();
         phase = backup ? "backup loaded" : "updated";
         listener.updated(backup);
+    }
+
+    private static void copy(File a, File b) throws Exception {
+        try (InputStream in = new java.io.FileInputStream(a); OutputStream o = new FileOutputStream(b)) {
+            byte[] buf = new byte[1 << 16]; int n; while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+        }
     }
 
     /* ---- Drive by link ---- */
@@ -140,21 +203,24 @@ public class DriveSync {
         return c;
     }
 
-    private String findInFolder(String name) throws Exception {
-        String html = new String(readAll(get(LIST + "?id=" + enc(FOLDER_ID))), "UTF-8");
+    /** what's in a public folder: [id, name] */
+    private static java.util.ArrayList<String[]> listFolder(String folderId) throws Exception {
+        String html = new String(readAll(get(LIST + "?id=" + enc(folderId))), "UTF-8");
+        java.util.ArrayList<String[]> out = new java.util.ArrayList<>();
         Matcher m = Pattern.compile("id=\"entry-([A-Za-z0-9_-]{20,})\"[\\s\\S]*?class=\"flip-entry-title\">([^<]+)<").matcher(html);
-        while (m.find()) if (m.group(2).trim().equals(name)) return m.group(1);
-        return null;
+        while (m.find()) out.add(new String[] { m.group(1), m.group(2).trim().replace("&amp;", "&").replace("&#39;", "'").replace("&quot;", "\"") });
+        return out;
     }
 
-    private void download(String id, File to) throws Exception {
+    interface Frac { void at(double f); }
+    private void download(String id, File to, Frac frac) throws Exception {
         HttpURLConnection c = open(id);
         long total = c.getContentLengthLong(), got = 0;
         try (InputStream in = c.getInputStream(); OutputStream o = new FileOutputStream(to)) {
             byte[] b = new byte[1 << 16]; int n; long lastTell = 0;
             while ((n = in.read(b)) > 0) {
                 o.write(b, 0, n); got += n;
-                progress = total > 0 ? (double) got / total : 0;
+                if (total > 0) frac.at((double) got / total);
                 if (got - lastTell > (2 << 20)) { lastTell = got; listener.changed(); }
             }
         } finally { c.disconnect(); }

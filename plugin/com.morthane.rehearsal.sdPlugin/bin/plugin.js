@@ -167,7 +167,7 @@ applyFixes();
 const { createDriveSync } = require('./drivesync');
 const DRIVE = createDriveSync({
   songsDir: SONGS_DIR,
-  config: () => ({ ...(CFG.drive || {}), ...(process.env.MORTHANE_DRIVE_LATEST ? { latestId: process.env.MORTHANE_DRIVE_LATEST, folderId: process.env.MORTHANE_DRIVE_FOLDER } : {}) }),
+  config: () => ({ ...(CFG.drive || {}), ...(process.env.MORTHANE_DRIVE_ROOT ? { rootId: process.env.MORTHANE_DRIVE_ROOT } : {}) }),
   onUpdated: info => {
     lyricCache = null;
     try { sys.makeVoice(voicePhrases(), VOICE_DIR, cueVoices()); } catch (e) {}      // voice clips for new part names

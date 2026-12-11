@@ -80,7 +80,7 @@ function findProject() {
       for (const e of ls(d)) if (e.isDirectory()) { const r = walk(path.join(d, e.name), depth - 1); if (r) return r; }
       return null;
     };
-    const p = walk(path.join(drive, 'REAPER project'), 2) || walk(drive, 3); if (p) return p;
+    const p = walk(path.join(drive, '1 REAPER project'), 2) || walk(path.join(drive, 'REAPER project'), 2) || walk(drive, 3); if (p) return p;
   }
   try {
     const ini = fs.readFileSync(path.join(resourceDir(), 'reaper.ini'), 'utf8');

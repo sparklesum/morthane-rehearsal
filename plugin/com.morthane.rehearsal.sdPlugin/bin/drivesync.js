@@ -1,14 +1,14 @@
 'use strict';
 /* =====================================================================
-   SONGS FROM GOOGLE DRIVE
-   The shared folder "Morthane Rehearsal / For the apps (latest songs)" (public by link) holds:
-     latest.json          what REAPER sent last: setlist, every song (parts, levels, lyrics), audio key
-     Morthane-Latest.zip  the audio (only rewritten when the audio changed)
-     Morthane-Backup.zip  the audio before that
-   On start, every 10 minutes, and with UPDATE in the app:
-     1. read latest.json (small)
-     2. new audio? download the zip, unpack it
-     3. write every song.json + setlist.json from latest.json, swap the song folder in, tell the app
+   SONGS FROM GOOGLE DRIVE (plain folders, no zips)
+   The shared folder "Morthane Rehearsal" (readable by link) holds:
+     latest.json               what REAPER saved last: setlist, songs, parts, levels, lyrics, and for every
+                               layer where its stem is in the folder + a fingerprint
+     1 REAPER project/…/Audio  the stems themselves
+     2 Backup/previous.json    the version before (+ stems that are no longer used)
+   On start, every 10 minutes, and with SONGS in the app:
+     1. read latest.json      2. download only the stems whose fingerprint changed
+     3. put the song folders together, swap them in, tell the app
    Nothing to log in to: the folder is shared by link.
    ===================================================================== */
 const fs = require('fs');
@@ -53,13 +53,14 @@ async function openDriveFile(id) {
   return res;
 }
 
-// a file's id by its name, from the public folder's simple list page
-async function findInFolder(folderId, name) {
+// what's in a public folder: [{ id, name, folder }]
+async function listFolder(folderId) {
   const html = (await readBody(await get(LIST + '?id=' + encodeURIComponent(folderId) + '#list'))).toString('utf8');
-  const re = /id="entry-([A-Za-z0-9_-]{20,})"[\s\S]*?class="flip-entry-title">([^<]+)</g;
-  let m; while ((m = re.exec(html))) if (m[2].trim() === name) return m[1];
-  return null;
+  const out = [], re = /id="entry-([A-Za-z0-9_-]{20,})"([\s\S]*?)class="flip-entry-title">([^<]+)</g;
+  let m; while ((m = re.exec(html))) out.push({ id: m[1], name: m[3].trim().replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"'), folder: /\/drive\/folders\//.test(m[2]) });
+  return out;
 }
+async function findInFolder(folderId, name) { const e = (await listFolder(folderId)).find(x => x.name === name); return e ? e.id : null; }
 
 /* ---------- a small unzip (stored + deflate), file by file, from disk ---------- */
 function readZipIndex(fd, size) {
@@ -128,95 +129,108 @@ function findSetRoot(dir, depth = 3) {
 
 function createDriveSync(opts) {
   const SONGS = opts.songsDir, BASE = path.dirname(SONGS);
+  const STEMS = path.join(BASE, 'Stems');                    // one copy of every stem, as it is in Drive
   const STATE_FILE = path.join(BASE, 'drive-sync.json');
   const st = { busy: false, phase: 'idle', progress: 0, error: null, lastCheck: 0, remote: null };
   let local = {}; try { local = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch (e) {}
+  local.stems = local.stems || {};
   const saveLocal = () => { try { fs.writeFileSync(STATE_FILE, JSON.stringify(local, null, 1)); } catch (e) {} };
   const cfg = () => opts.config() || {};
 
-  async function fetchLatest() {
-    const id = cfg().latestId; if (!id) throw new Error('no Drive link set up');
-    const txt = (await readBody(await openDriveFile(id))).toString('utf8');
-    const j = JSON.parse(txt); if (!j || !j.songs || !j.setlist) throw new Error('latest.json looks wrong');
+  // a path inside the shared folder -> Drive id (folders listed once per run)
+  let lists = {};
+  async function resolve(rel) {
+    let id = cfg().rootId; if (!id) throw new Error('no Drive folder set up');
+    for (const part of rel.split('/').filter(Boolean)) {
+      if (!lists[id]) lists[id] = await listFolder(id);
+      const e = lists[id].find(x => x.name === part); if (!e) return null;
+      id = e.id;
+    }
+    return id;
+  }
+  async function readJson(rel) {
+    const id = await resolve(rel); if (!id) throw new Error(rel + ' is not in the Drive folder');
+    const j = JSON.parse((await readBody(await openDriveFile(id))).toString('utf8'));
+    if (!j || !j.songs || !j.setlist) throw new Error(rel + ' looks wrong');
     return j;
   }
-
-  async function download(id, to) {
+  async function download(id, to, onBytes) {
     const res = await openDriveFile(id);
     const total = +res.headers['content-length'] || 0; let got = 0;
+    const tmp = to + '.part';
     await new Promise((ok, bad) => {
-      const out = fs.createWriteStream(to);
-      res.on('data', d => { got += d.length; st.progress = total ? got / total : 0; st.got = got; st.total = total; });
+      const out = fs.createWriteStream(tmp);
+      res.on('data', d => { got += d.length; onBytes(d.length); });
       res.on('error', bad); out.on('error', bad); out.on('finish', ok);
       res.pipe(out);
     });
-    if (total && got !== total) throw new Error('download stopped early');
+    if (total && got !== total) { fs.rmSync(tmp, { force: true }); throw new Error('download stopped early'); }
+    fs.renameSync(tmp, to);
   }
-
-  // write the songs from latest.json into a folder of song folders
-  function writeSongs(dir, L) {
-    fs.writeFileSync(path.join(dir, 'setlist.json'), JSON.stringify({ ...L.setlist, fromReaper: true, version: L.version }, null, 1));
-    for (const f of L.setlist.order) {
-      const s = L.songs[f]; if (!s) continue;
-      fs.mkdirSync(path.join(dir, f), { recursive: true });
-      fs.writeFileSync(path.join(dir, f, 'song.json'), JSON.stringify(s, null, 1));
-    }
-  }
+  const stemName = src => src.replace(/[\\/:*?"<>|]+/g, '_');
+  const place = (src, to) => { try { fs.linkSync(path.join(STEMS, stemName(src)), to); } catch (e) { fs.copyFileSync(path.join(STEMS, stemName(src)), to); } };
 
   async function run(force, which) {
     if (st.busy) return st;
-    st.busy = true; st.error = null; st.phase = 'checking'; st.progress = 0;
-    const tmpZip = path.join(BASE, 'download.part'), tmpDir = path.join(BASE, 'Songs-downloading');
+    st.busy = true; st.error = null; st.phase = 'checking'; st.progress = 0; lists = {};
+    const tmpDir = path.join(BASE, 'Songs-downloading');
     try {
-      const L = await fetchLatest(); st.remote = { version: L.version, exported: L.exported, by: L.by }; st.lastCheck = Date.now();
       const backup = which === 'backup';
-      if (!force && !backup && local.version === L.version && fs.existsSync(path.join(SONGS, 'setlist.json'))) { st.phase = 'up to date'; return st; }
-      const needAudio = backup || force || local.audio !== L.audio || !fs.existsSync(path.join(SONGS, 'setlist.json'));
-      fs.rmSync(tmpDir, { recursive: true, force: true }); fs.mkdirSync(tmpDir, { recursive: true });
-      if (needAudio) {
-        const name = backup ? 'Morthane-Backup.zip' : 'Morthane-Latest.zip';
-        let id = backup ? L.backupId : L.zipId;
-        if (!id) { st.phase = 'finding the songs'; id = await findInFolder(cfg().folderId, name); }
-        if (!id) throw new Error(name + ' is not in the Drive folder yet');
-        st.phase = 'downloading'; await download(id, tmpZip);
-        st.phase = 'unpacking'; await unzip(tmpZip, tmpDir);
-        const root = findSetRoot(tmpDir); if (!root) throw new Error('no songs in the zip');
-        if (root !== tmpDir) { const t2 = tmpDir + '-x'; fs.rmSync(t2, { recursive: true, force: true }); fs.renameSync(root, t2); fs.rmSync(tmpDir, { recursive: true, force: true }); fs.renameSync(t2, tmpDir); }
-        if (!backup) writeSongs(tmpDir, L);                                    // newest parts, levels and lyrics
-      } else {
-        // same audio: copy the audio files over, new song info on top
-        st.phase = 'updating';
-        for (const f of L.setlist.order) {
-          const s = L.songs[f]; if (!s) continue;
-          fs.mkdirSync(path.join(tmpDir, f), { recursive: true });
-          const oldDir = (() => { for (const g of fs.readdirSync(SONGS)) { try { if (JSON.parse(fs.readFileSync(path.join(SONGS, g, 'song.json'), 'utf8')).name === s.name) return path.join(SONGS, g); } catch (e) {} } return path.join(SONGS, f); })();
-          for (const t of Object.values(s.tracks || {})) {
-            const src = path.join(oldDir, t.file); if (fs.existsSync(src)) fs.copyFileSync(src, path.join(tmpDir, f, t.file));
-          }
-        }
-        writeSongs(tmpDir, L);
+      const L = await readJson(backup ? '2 Backup/previous.json' : 'latest.json');
+      st.remote = { version: L.version, exported: L.exported, by: L.by }; st.lastCheck = Date.now();
+      if (!force && !backup && local.version === L.version && !local.backup && fs.existsSync(path.join(SONGS, 'setlist.json'))) { st.phase = 'up to date'; return st; }
+      // which stems are new or changed
+      fs.mkdirSync(STEMS, { recursive: true });
+      const need = [];
+      for (const f of L.setlist.order) for (const t of Object.values((L.songs[f] || {}).tracks || {})) {
+        if (!t.src) continue;
+        const have = local.stems[t.src];
+        if (force && !backup || !have || have.fp !== t.fp || !fs.existsSync(path.join(STEMS, stemName(t.src)))) if (!need.some(n => n.src === t.src)) need.push(t);
       }
-      // swap in: the old songs become "Songs-previous" (one step back, on this device)
+      st.phase = need.length ? 'downloading' : 'updating';
+      let done = 0; const per = need.length;
+      for (const t of need) {
+        let id = await resolve(t.src);
+        if (!id) id = await resolve('2 Backup/' + t.src.split('/').pop());           // a stem that only lives in the backup
+        if (!id) throw new Error('missing in Drive: ' + t.src);
+        let bytes = 0;
+        await download(id, path.join(STEMS, stemName(t.src)), n => { bytes += n; st.progress = (done + Math.min(0.99, bytes / 3e7)) / per; });
+        local.stems[t.src] = { fp: t.fp, at: new Date().toISOString() }; saveLocal();
+        done++; st.progress = done / per;
+      }
+      // the song folders, as the app reads them
       st.phase = 'installing';
+      fs.rmSync(tmpDir, { recursive: true, force: true }); fs.mkdirSync(tmpDir, { recursive: true });
+      fs.writeFileSync(path.join(tmpDir, 'setlist.json'), JSON.stringify({ ...L.setlist, fromReaper: true, version: L.version }, null, 1));
+      for (const f of L.setlist.order) {
+        const s = L.songs[f]; if (!s) continue;
+        fs.mkdirSync(path.join(tmpDir, f), { recursive: true });
+        for (const t of Object.values(s.tracks || {})) if (t.src) place(t.src, path.join(tmpDir, f, t.file));
+        fs.writeFileSync(path.join(tmpDir, f, 'song.json'), JSON.stringify(s, null, 1));
+      }
       const prev = path.join(BASE, 'Songs-previous');
       fs.rmSync(prev, { recursive: true, force: true });
       if (fs.existsSync(SONGS)) fs.renameSync(SONGS, prev);
       fs.renameSync(tmpDir, SONGS);
-      local = { version: backup ? 0 : L.version, audio: backup ? 'backup' : L.audio, exported: L.exported, at: new Date().toISOString(), backup: !!backup };
+      // stems nobody uses anymore: away
+      const used = new Set(); for (const f of L.setlist.order) for (const t of Object.values((L.songs[f] || {}).tracks || {})) if (t.src) used.add(stemName(t.src));
+      for (const n of fs.readdirSync(STEMS)) if (!used.has(n)) { fs.rmSync(path.join(STEMS, n), { force: true }); }
+      for (const k of Object.keys(local.stems)) if (!used.has(stemName(k))) delete local.stems[k];
+      Object.assign(local, { version: backup ? 0 : L.version, exported: L.exported, at: new Date().toISOString(), backup: !!backup });
       saveLocal();
       st.phase = backup ? 'backup loaded' : 'updated';
       if (opts.onUpdated) opts.onUpdated(local);
     } catch (e) {
       st.error = String(e.message || e); st.phase = 'error';
     } finally {
-      fs.rmSync(tmpZip, { force: true }); fs.rmSync(tmpDir, { recursive: true, force: true });
+      fs.rmSync(tmpDir, { recursive: true, force: true });
       st.busy = false;
     }
     return st;
   }
 
-  const status = () => ({ ...st, local, configured: !!cfg().latestId });
-  return { run, status, fetchLatest, _unzip: unzip };
+  const status = () => ({ ...st, local: { version: local.version, exported: local.exported, backup: local.backup }, configured: !!cfg().rootId });
+  return { run, status };
 }
 
-module.exports = { createDriveSync, unzip, findSetRoot };
+module.exports = { createDriveSync, unzip, findSetRoot, listFolder };
