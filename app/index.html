@@ -2002,7 +2002,12 @@ setInterval(() => post(true), 1000);                         // heartbeat: the d
 // Commands from the Stream Deck
 function connect() {
   const es = new EventSource('/events');
-  es.onopen = () => { $('b-deck').className = 'badge ok'; sentPeaksFor = ''; post(true); };
+  // the server came back as a newer release (plugin or app updated): load the new page, unless a song is playing
+  let myBuild = null;
+  const buildCheck = async () => { try { const b = (await (await fetch('/sync/status', { cache: 'no-store' })).json()).build;
+    if (myBuild == null) myBuild = b; else if (b != null && b !== myBuild) { if (playing) { const w = setInterval(() => { if (!playing) { clearInterval(w); location.reload(); } }, 1000); } else location.reload(); } } catch (e) {} };
+  buildCheck();
+  es.onopen = () => { $('b-deck').className = 'badge ok'; sentPeaksFor = ''; post(true); buildCheck(); };
   es.onerror = () => { $('b-deck').className = 'badge bad'; };
   es.onmessage = ev => {
     let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
