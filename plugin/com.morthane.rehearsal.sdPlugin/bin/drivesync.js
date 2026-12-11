@@ -131,7 +131,11 @@ function createDriveSync(opts) {
   const SONGS = opts.songsDir, BASE = path.dirname(SONGS);
   const STEMS = path.join(BASE, 'Stems');                    // one copy of every stem, as it is in Drive
   const STATE_FILE = path.join(BASE, 'drive-sync.json');
-  const st = { busy: false, phase: 'idle', progress: 0, error: null, lastCheck: 0, remote: null };
+  const st = { busy: false, phase: 'idle', progress: 0, error: null, lastCheck: 0, remote: null, step: '', file: '', done: 0, total: 0, bytes: 0, lastActivity: 0, started: 0 };
+  const LOG = [];
+  const log = line => { const t = new Date().toTimeString().slice(0, 8); LOG.push(t + '  ' + line); if (LOG.length > 80) LOG.shift(); };
+  const step = s => { st.step = s; st.lastActivity = Date.now(); log(s); };
+  const label = src => src.split('/').pop().replace(/\.[^.]+$/, '');
   let local = {}; try { local = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch (e) {}
   local.stems = local.stems || {};
   const saveLocal = () => { try { fs.writeFileSync(STATE_FILE, JSON.stringify(local, null, 1)); } catch (e) {} };
@@ -140,9 +144,10 @@ function createDriveSync(opts) {
   // a path inside the shared folder -> Drive id (folders listed once per run)
   let lists = {};
   async function resolve(rel) {
-    let id = cfg().rootId; if (!id) throw new Error('no Drive folder set up');
+    let id = cfg().rootId, walked = 'Morthane Rehearsal'; if (!id) throw new Error('no Drive folder set up');
     for (const part of rel.split('/').filter(Boolean)) {
-      if (!lists[id]) lists[id] = await listFolder(id);
+      if (!lists[id]) { lists[id] = await listFolder(id); log('folder ' + walked + ': ' + lists[id].length + ' items'); }
+      walked += '/' + part;
       const e = lists[id].find(x => x.name === part); if (!e) return null;
       id = e.id;
     }
@@ -157,14 +162,15 @@ function createDriveSync(opts) {
   async function download(id, to, onBytes) {
     const res = await openDriveFile(id);
     const total = +res.headers['content-length'] || 0; let got = 0;
+    log('  size ' + (total ? (total / 1048576).toFixed(1) + ' MB' : 'unknown'));
     const tmp = to + '.part';
     await new Promise((ok, bad) => {
       const out = fs.createWriteStream(tmp);
-      res.on('data', d => { got += d.length; onBytes(d.length); });
+      res.on('data', d => { got += d.length; st.bytes += d.length; st.lastActivity = Date.now(); onBytes(d.length, total); });
       res.on('error', bad); out.on('error', bad); out.on('finish', ok);
       res.pipe(out);
     });
-    if (total && got !== total) { fs.rmSync(tmp, { force: true }); throw new Error('download stopped early'); }
+    if (total && got !== total) { fs.rmSync(tmp, { force: true }); throw new Error('download stopped early (' + got + ' of ' + total + ' bytes)'); }
     fs.renameSync(tmp, to);
   }
   const stemName = src => src.replace(/[\\/:*?"<>|]+/g, '_');
@@ -172,13 +178,16 @@ function createDriveSync(opts) {
 
   async function run(force, which) {
     if (st.busy) return st;
-    st.busy = true; st.error = null; st.phase = 'checking'; st.progress = 0; lists = {};
+    Object.assign(st, { busy: true, error: null, phase: 'checking', progress: 0, file: '', done: 0, total: 0, bytes: 0, started: Date.now() }); lists = {};
+    log('—— ' + (which === 'backup' ? 'load the backup' : force ? 'update now (everything again)' : 'check for new songs') + ' ——');
     const tmpDir = path.join(BASE, 'Songs-downloading');
     try {
       const backup = which === 'backup';
+      step('Opening the Morthane folder on Google Drive');
       const L = await readJson(backup ? '2 Backup/previous.json' : 'latest.json');
       st.remote = { version: L.version, exported: L.exported, by: L.by }; st.lastCheck = Date.now();
-      if (!force && !backup && local.version === L.version && !local.backup && fs.existsSync(path.join(SONGS, 'setlist.json'))) { st.phase = 'up to date'; return st; }
+      log('Drive has the version of ' + (L.exported || '?') + (L.by ? ' by ' + L.by : ''));
+      if (!force && !backup && local.version === L.version && !local.backup && fs.existsSync(path.join(SONGS, 'setlist.json'))) { st.phase = 'up to date'; step('Songs are up to date'); return st; }
       // which stems are new or changed
       fs.mkdirSync(STEMS, { recursive: true });
       const need = [];
@@ -187,19 +196,23 @@ function createDriveSync(opts) {
         const have = local.stems[t.src];
         if (force && !backup || !have || have.fp !== t.fp || !fs.existsSync(path.join(STEMS, stemName(t.src)))) if (!need.some(n => n.src === t.src)) need.push(t);
       }
-      st.phase = need.length ? 'downloading' : 'updating';
+      st.phase = need.length ? 'downloading' : 'updating'; st.total = need.length;
+      step(need.length ? 'Downloading ' + need.length + ' song file' + (need.length === 1 ? '' : 's') : 'No new audio, only the song info');
       let done = 0; const per = need.length;
       for (const t of need) {
+        st.file = label(t.src); st.done = done;
         let id = await resolve(t.src);
         if (!id) id = await resolve('2 Backup/' + t.src.split('/').pop());           // a stem that only lives in the backup
         if (!id) throw new Error('missing in Drive: ' + t.src);
+        log('download ' + (done + 1) + '/' + per + ': ' + st.file);
         let bytes = 0;
-        await download(id, path.join(STEMS, stemName(t.src)), n => { bytes += n; st.progress = (done + Math.min(0.99, bytes / 3e7)) / per; });
+        await download(id, path.join(STEMS, stemName(t.src)), (n, tot) => { bytes += n; st.progress = (done + Math.min(0.99, bytes / (tot || 3e7))) / per; });
         local.stems[t.src] = { fp: t.fp, at: new Date().toISOString() }; saveLocal();
-        done++; st.progress = done / per;
+        done++; st.done = done; st.progress = done / per;
       }
+      st.file = '';
       // the song folders, as the app reads them
-      st.phase = 'installing';
+      st.phase = 'installing'; step('Putting the songs in place');
       fs.rmSync(tmpDir, { recursive: true, force: true }); fs.mkdirSync(tmpDir, { recursive: true });
       fs.writeFileSync(path.join(tmpDir, 'setlist.json'), JSON.stringify({ ...L.setlist, fromReaper: true, version: L.version }, null, 1));
       for (const f of L.setlist.order) {
@@ -219,9 +232,11 @@ function createDriveSync(opts) {
       Object.assign(local, { version: backup ? 0 : L.version, exported: L.exported, by: L.by, changes: L.changes || [], at: new Date().toISOString(), backup: !!backup });
       saveLocal();
       st.phase = backup ? 'backup loaded' : 'updated';
+      step((backup ? 'Backup loaded: ' : 'Done: ') + L.setlist.order.length + ' songs ready');
       if (opts.onUpdated) opts.onUpdated(local);
     } catch (e) {
-      st.error = String(e.message || e); st.phase = 'error';
+      st.error = (e.code ? e.code + ': ' : '') + String(e.message || e); st.phase = 'error';
+      log('FAILED during "' + st.step + '"' + (st.file ? ' (' + st.file + ')' : '') + ': ' + st.error);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
       st.busy = false;
@@ -229,7 +244,7 @@ function createDriveSync(opts) {
     return st;
   }
 
-  const status = () => ({ ...st, local: { version: local.version, exported: local.exported, by: local.by, changes: local.changes || [], backup: local.backup }, configured: !!cfg().rootId, invite: cfg().invite });
+  const status = () => ({ ...st, idle: st.lastActivity ? Date.now() - st.lastActivity : 0, log: LOG.slice(), platform: process.platform + ' · node ' + process.version, local: { version: local.version, exported: local.exported, by: local.by, changes: local.changes || [], backup: local.backup }, configured: !!cfg().rootId, invite: cfg().invite });
   const reachable = async () => { try { return (await listFolder(cfg().rootId)).some(e => e.name === 'latest.json'); } catch (e) { return false; } };
   return { run, status, reachable };
 }

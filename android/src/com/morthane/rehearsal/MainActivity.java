@@ -63,6 +63,7 @@ public class MainActivity extends Activity implements Deck.Listener {
         voiceDir = new File(getFilesDir(), "voice");
         songsDir.mkdirs();
         importer = new Importer(getFilesDir(), am, getContentResolver());
+        try { DriveSync.BuildConfigLite.VERSION = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) {}
         drive = new DriveSync(getFilesDir(), importer, getSharedPreferences("morthane", Context.MODE_PRIVATE), new DriveSync.Listener() {
             @Override public void changed() { }
             @Override public void updated(boolean backup) { js("typeof SYNC !== 'undefined' ? SYNC.arrived({backup:" + backup + "}) : location.reload()"); }

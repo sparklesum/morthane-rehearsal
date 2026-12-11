@@ -209,6 +209,27 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
 #songspop .foot{display:flex;gap:18px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
 #songspop .foot button{background:none;border:0;color:var(--sub);text-decoration:underline;padding:0;font:12px var(--mono);letter-spacing:.06em} #songspop .foot button:hover{color:var(--lime)}
 #songspop .note{color:var(--sub);font-size:12px}
+#songspop .log{margin:0;max-height:260px;overflow:auto;background:#070906;border:1px solid var(--line);border-radius:9px;padding:10px;font:11.5px/1.5 var(--mono);color:#b9c4ad;white-space:pre-wrap;word-break:break-word}
+#songspop h2 .mini{margin-left:10px}
+.sp-live{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:13px/1.45 var(--mono);display:grid;gap:4px}
+.sp-live.bad{border-color:#7a2a22;background:#1a0d0b} .sp-live.busy{border-color:var(--limeDim)} .sp-live b{font-weight:700}
+.sp-live .hint{color:var(--sub)} .sp-live .bar{height:4px;background:#1b2214;border-radius:3px;overflow:hidden} .sp-live .bar i{display:block;height:100%;background:var(--lime);width:0;transition:width .4s}
+#syncbar{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 66px);transform:translateX(-50%);width:min(680px,calc(100% - 20px));z-index:62;
+  background:#10140c;border:1px solid var(--limeDim);border-radius:12px;padding:10px 12px 0;box-shadow:0 10px 40px #000a;display:grid;gap:6px;overflow:hidden;font-family:var(--mono)}
+#syncbar[hidden]{display:none}
+#syncbar.bad{border-color:#ff4d3d;background:#1a0c0a} #syncbar.stall{border-color:var(--amber)} #syncbar.done{border-color:var(--lime)}
+#syncbar .sb-row{display:flex;align-items:center;gap:10px}
+#syncbar .sb-ic{width:12px;height:12px;border-radius:50%;flex:none;background:var(--lime);animation:sbpulse 1s infinite}
+#syncbar.bad .sb-ic{background:#ff4d3d;animation:none} #syncbar.stall .sb-ic{background:var(--amber)} #syncbar.done .sb-ic{animation:none}
+@keyframes sbpulse{50%{opacity:.25}}
+#syncbar .sb-txt{flex:1;min-width:0;display:grid;gap:2px} #syncbar b{font-size:13px;color:var(--ink)} #syncbar small{font-size:11.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#syncbar.bad b{color:#ff8a7d}
+#syncbar .sb-btns{display:flex;gap:6px;flex:none}
+#syncbar button{background:none;border:1px solid var(--line);color:var(--sub);border-radius:8px;padding:5px 9px;font:700 11px var(--mono);letter-spacing:.1em}
+#syncbar button:hover{color:var(--lime);border-color:var(--limeDim)} #syncbar #sb-retry{border-color:var(--limeDim);color:var(--lime)}
+#syncbar .sb-hint{font-size:12px;color:#e9d2cc;line-height:1.45;padding-left:22px}
+#syncbar .sb-bar{height:4px;margin:0 -12px;background:#1b2214} #syncbar .sb-bar i{display:block;height:100%;width:0;background:var(--lime);transition:width .4s}
+#syncbar.bad .sb-bar{display:none}
 #checkpop .in,#invitepop .in{width:min(560px,100%)}
 #checkpop ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 #checkpop li{display:grid;grid-template-columns:24px 1fr;gap:8px;font-size:14px} #checkpop li small{display:block;color:var(--sub);font-size:12px}
@@ -385,17 +406,26 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
       <div class="say" style="grid-template-columns:1fr"><input type="text" id="members" placeholder="Willem, Thomas, Jonas, Ronny, Sven" aria-label="Band members, separated by commas"></div></div>
   </div>
 </div>
+<div id="syncbar" hidden role="status" aria-live="polite">
+  <div class="sb-row"><span class="sb-ic" id="sb-ic"></span><div class="sb-txt"><b id="sb-msg"></b><small id="sb-sub"></small></div>
+    <div class="sb-btns"><button id="sb-retry" hidden>TRY AGAIN</button><button id="sb-details">DETAILS</button><button id="sb-x" title="Hide (it keeps going)">✕</button></div></div>
+  <div class="sb-hint" id="sb-hint" hidden></div>
+  <div class="sb-bar"><i id="sb-fill"></i></div>
+</div>
 <div class="board" id="songspop" hidden>
   <div class="in">
     <header><span class="ttl"><img src="/app/logo.png" alt="">SONGS</span><div class="tools"><button class="alt" data-close="songspop">CLOSE (esc)</button></div></header>
     <div class="stat"><div><b id="sp-ver">–</b><small id="sp-from"></small></div><button class="alt" id="sp-update">UPDATE NOW</button></div>
+    <div class="sp-live" id="sp-live" hidden></div>
     <section><h2>WHAT'S NEW</h2><ul class="news" id="sp-news"></ul></section>
     <section><h2>SETLIST ORDER</h2><div class="order" id="sp-order"></div><div class="note" id="sp-ordernote"></div></section>
     <section class="reaper-only"><h2>REAPER</h2><div class="row2">
       <button class="alt" id="b-reaper" title="Open the setlist project in REAPER on this computer">OPEN IN REAPER</button>
       <button class="badge" id="b-daw" title="Who makes the sound: this app, or REAPER (in the background). Click to switch."><i></i>ENGINE: APP</button>
     </div><div class="note">Change songs in REAPER and save: everyone gets it. ENGINE: REAPER lets REAPER play while this screen follows.</div></section>
-    <div class="foot"><button id="sp-check">Check my setup</button><button id="sp-invite">Invite a bandmate (QR)</button><button id="sp-backup">Load the backup version</button></div>
+    <section id="sp-logbox" hidden><h2>DETAILS · what the app did <button class="mini" id="sp-copy">COPY</button></h2><pre class="log" id="sp-log"></pre>
+      <div class="note">Something not working? Tap COPY and send it to whoever set up the app: it shows exactly where it went wrong.</div></section>
+    <div class="foot"><button id="sp-showlog">Show details</button><button id="sp-check">Check my setup</button><button id="sp-invite">Invite a bandmate (QR)</button><button id="sp-backup">Load the backup version</button></div>
   </div>
 </div>
 <div class="board" id="checkpop" hidden>
@@ -1632,42 +1662,102 @@ $('b-daw').addEventListener('click', () => setDaw(DAW ? false : 'REAPER'));   //
    REAPER is where the songs are made; every save there lands in the shared Drive folder.
    This app picks that up on start, every 10 minutes, or with the SONGS badge / UPDATE. */
 const IS_PHONE = !!window.MORTHANE_ANDROID;
+// an error from the sync engine -> what happened, in plain words, and what to try
+function explainSync(err) {
+  const e = String(err || ''), m = (re) => re.test(e);
+  if (m(/UnknownHost|ENOTFOUND|EAI_AGAIN|Unable to resolve host|ENETUNREACH|No address associated|NoRouteToHost|ConnectException|ECONNREFUSED/i))
+    return { msg: 'No internet connection', hint: 'Check wifi or mobile data, then tap TRY AGAIN. The songs you already have keep working.' };
+  if (m(/timed out|SocketTimeout|ETIMEDOUT|timeout/i))
+    return { msg: 'Google Drive is not answering (timed out)', hint: 'The connection is slow or dropped. Try again, on wifi if you can.' };
+  if (m(/stopped early|ECONNRESET|unexpected end|EOFException|SSLException|Connection reset|socket hang up/i))
+    return { msg: 'The download broke off halfway', hint: 'Tap TRY AGAIN: files that already arrived are kept, it picks up from there.' };
+  if (m(/\b429\b/)) return { msg: 'Google Drive says: too many downloads right now', hint: 'Google limits downloads of shared files. Wait an hour and try again.' };
+  if (m(/\b(401|403|404)\b|did not hand over|still shared by link/i))
+    return { msg: 'Google Drive won\'t hand over the files', hint: 'The "Morthane Rehearsal" folder in Drive must be shared as "Anyone with the link". Check that in Drive (Share), then try again.' };
+  if (m(/latest\.json is not in the Drive folder/i))
+    return { msg: 'The song list (latest.json) is missing in Drive', hint: 'Open the setlist in REAPER on the computer and save once (Cmd/Ctrl+S): that sends it to Drive.' };
+  if (m(/previous\.json is not in the Drive folder/i)) return { msg: 'There is no backup version in Drive yet', hint: 'A backup appears after the next audio change saved in REAPER.' };
+  if (m(/missing in Drive: /i)) return { msg: 'A song file is missing in Drive: ' + e.replace(/^.*missing in Drive: /i, '').split('/').pop(), hint: 'Save once more in REAPER on the computer, or load the backup version.' };
+  if (m(/looks wrong|JSONException|Unexpected token|JSON/i)) return { msg: 'The song list in Drive can\'t be read', hint: 'It may still be uploading. Wait a minute and try again, or save again in REAPER.' };
+  if (m(/ENOSPC|No space|not enough space|could not store|could not install/i)) return { msg: 'Not enough free space on this device', hint: 'The songs need about 400 MB. Free some space and try again.' };
+  if (m(/no Drive folder set up/i)) return { msg: 'No Drive folder set up in this app', hint: 'Reinstall the latest version of the app.' };
+  return { msg: 'Couldn\'t get the songs', hint: 'Tap TRY AGAIN. If it keeps failing, tap DETAILS, then COPY, and send it to whoever set up the app.' };
+}
+const mb = b => (b / 1048576).toFixed(b > 10485760 ? 0 : 1) + ' MB';
 const SYNC = (() => {
-  let pending = false, poll = null, last = null;
+  let pending = false, poll = null, last = null, wasBusy = false, hiddenFor = 0, doneT = null;
   const badge = () => $('b-sync');
+  // one sentence for "what is it doing now", the same everywhere
+  function describe(st) {
+    const busy = st.busy, err = st.error && !busy, idle = st.idle || 0;
+    if (err) { const x = explainSync(st.error); return { cls: 'bad', msg: x.msg, sub: 'during: ' + (st.step || 'starting') + (st.file ? ' · ' + st.file : ''), hint: x.hint, pct: null }; }
+    if (!busy) return null;
+    let msg = st.step || 'Looking at Google Drive…', sub = '', pct = null;
+    if (st.phase === 'downloading' && st.total) {
+      pct = Math.round((st.progress || 0) * 100);
+      msg = 'Downloading songs · ' + pct + '%';
+      sub = 'file ' + Math.min(st.total, (st.done || 0) + 1) + ' of ' + st.total + (st.file ? ': ' + st.file : '') + ' · ' + mb(st.bytes || 0) + ' so far';
+    } else if (st.phase === 'installing') { msg = 'Putting the songs in place…'; pct = 100; }
+    if (idle > 25000) return { cls: 'stall', msg, sub: 'No data from Google Drive for ' + Math.round(idle / 1000) + ' s – still waiting. A bad connection? It keeps trying.', hint: '', pct };
+    return { cls: '', msg, sub, hint: '', pct };
+  }
+  function bar(st) {
+    const el = $('syncbar'); if (!el) return;
+    const d = describe(st);
+    if (!d) {
+      if (wasBusy && !st.error && /updated|loaded|up to date/.test(st.phase || '')) {   // a short "done"
+        el.className = 'done'; $('sb-msg').textContent = '✓ ' + (st.step || 'Done'); $('sb-sub').textContent = ''; $('sb-hint').hidden = true; $('sb-retry').hidden = true;
+        $('sb-fill').style.width = '100%'; el.hidden = !!hiddenFor; clearTimeout(doneT); doneT = setTimeout(() => { el.hidden = true; }, 4000);
+      } else if (!doneT || el.className !== 'done') el.hidden = true;
+      return;
+    }
+    clearTimeout(doneT); doneT = null;
+    el.className = d.cls; $('sb-msg').textContent = d.msg; $('sb-sub').textContent = d.sub;
+    $('sb-hint').textContent = d.hint; $('sb-hint').hidden = !d.hint; $('sb-retry').hidden = d.cls !== 'bad';
+    $('sb-fill').style.width = (d.pct == null ? 8 : d.pct) + '%';
+    el.hidden = (hiddenFor === (st.started || 1) && d.cls !== 'bad') || !$('songspop').hidden;
+  }
   function draw(s) {
     last = s || last; const b = badge(); if (!b || !last) return;
     const busy = last.busy, ph = last.phase || '';
-    b.className = 'badge ' + (last.error ? 'bad' : busy ? 'warn' : last.local && last.local.version != null ? 'ok' : '');
+    b.className = 'badge big-b ' + (last.error && !busy ? 'bad' : busy ? 'warn' : last.local && last.local.version != null ? 'ok' : '');
     let t = 'SONGS';
-    if (busy && ph === 'downloading') t = 'DOWNLOADING ' + Math.round((last.progress || 0) * 100) + '%';
-    else if (busy) t = ph.toUpperCase() + '…';
-    else if (last.error) t = 'SONGS: OFFLINE';
+    if (busy && ph === 'downloading') t = 'SONGS ' + Math.round((last.progress || 0) * 100) + '%';
+    else if (busy) t = 'SONGS…';
+    else if (last.error) t = 'SONGS: PROBLEM';
     else if (last.local && last.local.backup) t = 'SONGS: BACKUP';
-    else if (last.local && last.local.exported) t = 'SONGS ' + new Date(last.local.exported).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
     b.lastChild.textContent = t;
-    b.title = last.error ? 'Couldn\'t reach Google Drive: ' + last.error + ' – the songs you have still work. Click to try again.'
-      : 'Songs from the shared Drive folder' + (last.local && last.local.exported ? ', sent from REAPER ' + new Date(last.local.exported).toLocaleString() : '') + '. Click to look for a new version.';
+    b.title = last.error ? explainSync(last.error).msg + ' – click for details' : 'Songs from the shared Drive folder. Click for version, what\'s new, order and details.';
+    bar(last); try { PANEL.live(last); } catch (e) {}
+    const live = document.getElementById('sync-live');                       // the phone's SONGS box
+    if (live) { const d = describe(last); live.textContent = d ? d.msg + (d.sub ? ' – ' + d.sub : '') : (last.local && last.local.exported ? 'Version of ' + new Date(last.local.exported).toLocaleString() + ' on this phone.' : 'No songs on this phone yet.'); live.className = 'srcnow ' + (d ? d.cls || 'busy' : ''); }
+    if (busy) wasBusy = true; else if (wasBusy) { wasBusy = false; if (last.error) toast(explainSync(last.error).msg); }
   }
-  async function status() { try { const s = await (await fetch('/sync/status', { cache: 'no-store' })).json(); draw(s); return s; } catch (e) { return null; } }
+  async function status() {
+    try { const s = await (await fetch('/sync/status', { cache: 'no-store' })).json(); draw(s); if (s.busy && !poll) watch(); return s; }
+    catch (e) { return null; }
+  }
   function watch() {
     clearInterval(poll);
-    poll = setInterval(async () => { const s = await status(); if (s && !s.busy) { clearInterval(poll); poll = null; if (s.error) toast('Songs: ' + s.error); else if (s.phase === 'up to date') toast('Songs are up to date'); } }, 700);
+    poll = setInterval(async () => { const s = await status(); if (s && !s.busy) { clearInterval(poll); poll = null; if (s.phase === 'up to date') toast('Songs are up to date'); } }, 700);
   }
-  async function go(url, msg) { toast(msg); try { await fetch(url, { method: 'POST' }); } catch (e) {} watch(); }
+  async function go(url, msg) { hiddenFor = 0; toast(msg); try { await fetch(url, { method: 'POST' }); } catch (e) {} watch(); }
   function arrived(info) {
     if (playing || waiting) { pending = true; toast('New songs from REAPER – they load when you stop'); return; }
-    toast(info && info.backup ? 'Backup version loaded' : 'New songs from REAPER – loading…');
-    setTimeout(() => location.reload(), 900);
+    toast(info && info.backup ? 'Backup version loaded' : 'New songs arrived – loading…');
+    setTimeout(() => location.reload(), 1500);
   }
+  $('sb-x').addEventListener('click', () => { hiddenFor = (last && last.started) || 1; $('syncbar').hidden = true; });
+  $('sb-retry').addEventListener('click', () => go('/sync/check', 'Trying again…'));
+  $('sb-details').addEventListener('click', () => { const e = $('engage'); if (e && !e.hidden && getComputedStyle(e).display !== 'none') $('engage-b').click(); PANEL.show(true); });
   setInterval(() => { if (pending && !playing && !waiting) { pending = false; arrived(); } }, 1000);
-  setInterval(() => { if (!poll) status(); }, 15000);
-  setTimeout(() => { status().then(s => { if (s && s.busy) watch(); }); }, 1500);
+  setInterval(() => { if (!poll) status(); }, 3000);
+  setTimeout(() => { status(); }, 800);
   return {
     now: () => go('/sync/now', 'Getting the newest songs from Drive…'),
     check: () => go('/sync/check', 'Looking for new songs…'),
     backup: () => { if (confirm('Load the backup version (the songs before the last audio change)? UPDATE brings the newest back.')) go('/sync/backup', 'Loading the backup version…'); },
-    arrived, status,
+    arrived, status, describe, last: () => last,
   };
 })();
 async function openReaper() {
@@ -1689,7 +1779,7 @@ const PANEL = (() => {
     const st = (await SYNC.status()) || {}, l = st.local || {};
     canShare = !!st.canShare;
     $('sp-ver').textContent = l.backup ? 'BACKUP VERSION' : l.exported ? 'VERSION OF ' + fmt(l.exported).toUpperCase() : st.busy ? 'GETTING THE SONGS…' : 'NO SONGS YET';
-    $('sp-from').textContent = st.error ? 'Google Drive: ' + st.error + ' – the songs you have still work.'
+    $('sp-from').textContent = st.error && !st.busy ? explainSync(st.error).msg + ' – the songs you have still work.'
       : (l.by ? 'sent from REAPER by ' + l.by : '') + (st.lastCheck ? (l.by ? ' · ' : '') + 'last checked ' + new Date(st.lastCheck).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '');
     $('sp-news').innerHTML = (l.changes || []).slice(0, 8).map(c => '<li>' + esc(c) + '</li>').join('') + ((l.changes || []).length > 8 ? '<li>…and ' + (l.changes.length - 8) + ' more</li>' : '');
     try { localStorage.setItem('morthane-news-seen', String(l.version || '')); } catch (e) {}
@@ -1714,6 +1804,26 @@ const PANEL = (() => {
     }, 1500);
   });
   const show = id => { for (const p of ['songspop', 'checkpop', 'invitepop']) $(p).hidden = p !== id; };
+  // the live status and the log, while the panel is open
+  function live(st) {
+    if ($('songspop').hidden || !st) return;
+    const d = SYNC.describe(st), box = $('sp-live');
+    box.hidden = !d; box.className = 'sp-live ' + (d ? d.cls || 'busy' : '');
+    if (d) box.innerHTML = '<b>' + esc(d.msg) + '</b>' + (d.sub ? '<span>' + esc(d.sub) + '</span>' : '') + (d.hint ? '<span class="hint">' + esc(d.hint) + '</span>' : '')
+      + (d.pct != null ? '<div class="bar"><i style="width:' + d.pct + '%"></i></div>' : '');
+    if (!$('sp-logbox').hidden) { const pre = $('sp-log'), atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 8; pre.textContent = logText(st); if (atEnd) pre.scrollTop = pre.scrollHeight; }
+  }
+  function logText(st) {
+    return ['Morthane Rehearsal · ' + (st.platform || navigator.userAgent) + ' · ' + new Date().toLocaleString(),
+      'now: ' + (st.busy ? 'busy – ' + (st.step || '') : st.error ? 'ERROR – ' + st.error : (st.phase || 'idle')) + (st.local && st.local.exported ? ' · songs on this device: version of ' + st.local.exported : ' · no songs on this device yet'),
+      ''].concat(st.log && st.log.length ? st.log : ['(nothing logged yet – tap UPDATE NOW)']).join('\n');
+  }
+  $('sp-showlog').addEventListener('click', () => { $('sp-logbox').hidden = !$('sp-logbox').hidden; $('sp-showlog').textContent = $('sp-logbox').hidden ? 'Show details' : 'Hide details'; live(SYNC.last()); });
+  $('sp-copy').addEventListener('click', async () => {
+    const t = logText(SYNC.last() || {});
+    try { await navigator.clipboard.writeText(t); toast('Details copied – paste them in a message'); }
+    catch (e) { const r = document.createRange(); r.selectNodeContents($('sp-log')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); try { document.execCommand('copy'); toast('Details copied'); } catch (x) { toast('Select the text and copy it'); } }
+  });
   for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => { $(b.dataset.close).hidden = true; });
   for (const p of ['songspop', 'checkpop', 'invitepop']) $(p).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') $(p).hidden = true; });
   $('sp-update').addEventListener('click', () => SYNC.now());
@@ -1739,8 +1849,13 @@ const PANEL = (() => {
     $('iv-copy').onclick = () => { try { navigator.clipboard.writeText(url); toast('Link copied'); } catch (e) { toast(url); } };
   }
   return {
-    show: async () => { show('songspop'); await fill(); },
-    check, invite,
+    show: async (details) => {
+      show('songspop');
+      if (details) { $('sp-logbox').hidden = false; $('sp-showlog').textContent = 'Hide details'; }
+      await fill(); live(SYNC.last());
+      if (details) $('sp-logbox').scrollIntoView({ block: 'nearest' });
+    },
+    check, invite, live,
     closeAll: () => show(null),
   };
 })();

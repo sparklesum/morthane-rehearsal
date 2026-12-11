@@ -243,8 +243,9 @@
     const box = document.createElement('div');
     box.className = 'songsrc';
     box.innerHTML = '<h2>SONGS</h2>' +
-      '<div class="srcnow">From the band\'s Google Drive: what REAPER saved last. New versions come in by themselves.</div>' +
+      '<div class="srcnow" id="sync-live">From the band\'s Google Drive: what REAPER saved last.</div>' +
       '<button class="tbtn" id="sync-now">UPDATE NOW</button>' +
+      '<button class="tbtn" id="sync-details">WHAT IS IT DOING? (DETAILS)</button>' +
       '<button class="tbtn" id="sync-backup">LOAD THE BACKUP VERSION</button>' +
       '<button class="tbtn" id="imp-zip">IMPORT A ZIP BY HAND</button>' +
       '<div class="srchelp">No internet? The songs you have keep working. Lyrics, cue words and notes come with REAPER\'s version.</div>';
@@ -252,6 +253,7 @@
     box.querySelector('#sync-now').onclick = () => (typeof SYNC !== 'undefined' ? SYNC.now() : A.syncRun('now'));
     box.querySelector('#sync-backup').onclick = () => (typeof SYNC !== 'undefined' ? SYNC.backup() : A.syncRun('backup'));
     box.querySelector('#imp-zip').onclick = () => A.importZip();
+    box.querySelector('#sync-details').onclick = () => { try { PANEL.show(true); } catch (e) {} };
   }
   let impEl = null;
   window.__importStatus = (text, done) => {
