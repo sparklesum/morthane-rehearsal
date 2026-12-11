@@ -75,7 +75,8 @@
   function chartFromMid(buf, info) {
     const m = parseMidi(buf), secOf = tempoMap([].concat(...m.tracks.map(t => t.ev.filter(e => e.tempo))), m.div);
     const tr = m.tracks.find(t => /^PART DRUMS?$/i.test(t.name.trim())) || m.tracks.find(t => /PART DRUM/i.test(t.name));
-    if (!tr) throw new Error('this song has no drum part');
+    if (!tr) { const has = m.tracks.map(t => t.name.trim()).filter(n => /^PART /i.test(n)).map(n => n.replace(/^PART /i, '').toLowerCase());
+      throw new Error('this chart has no drums' + (has.length ? ', only ' + has.join(', ') : '') + '. Look for a version of the song with a drum icon.'); }
     const base = [96, 84, 72, 60].find(b => tr.ev.some(e => e.on >= b && e.on <= b + 4)) || 96;
     // tom markers: from note-on to note-off, yellow/blue/green are toms
     const toms = { 110: [], 111: [], 112: [] }, open = {};
@@ -106,7 +107,8 @@
     const tempos = []; for (const l of sec.SyncTrack || []) { const m = /^(\d+)\s*=\s*B\s+(\d+)/.exec(l); if (m && +m[2] > 0) tempos.push({ tick: +m[1], tempo: 6e10 / +m[2] }); }
     const secOf = tempoMap(tempos, res);
     const part = ['ExpertDrums', 'HardDrums', 'MediumDrums', 'EasyDrums'].find(k => sec[k] && sec[k].some(l => / N /.test(l)));
-    if (!part) throw new Error('this song has no drum part');
+    if (!part) { const has = [['Single', 'guitar'], ['DoubleBass', 'bass'], ['DoubleRhythm', 'rhythm guitar'], ['Keyboard', 'keys'], ['GHLGuitar', 'guitar']].filter(([k]) => Object.keys(sec).some(x => x.endsWith(k))).map(x => x[1]);
+      throw new Error('this chart has no drums' + (has.length ? ', only ' + [...new Set(has)].join(' and ') : '') + '. Look for a version of the song with a drum icon.'); }
     const raw = sec[part].map(l => /^(\d+)\s*=\s*N\s+(\d+)\s+(\d+)/.exec(l)).filter(Boolean).map(m => ({ tick: +m[1], n: +m[2] }));
     const five = raw.some(r => r.n === 5), cymAt = new Set(raw.filter(r => r.n >= 66 && r.n <= 68).map(r => r.tick + ':' + (r.n - 64)));
     const pro = !five && cymAt.size > 0;
