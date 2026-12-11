@@ -23,6 +23,7 @@ const ICONS = {
   play:    '<path d="M8 5l11 7-11 7z"/>',
   pause:   '<path d="M8 5v14M16 5v14"/>',
   restart: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>',
+  drum: '<ellipse cx="12" cy="14" rx="7" ry="2.5"/><path d="M5 14v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4"/><path d="M8 4l3 8M16 4l-3 8"/>',
   stop:    '<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
   panic:   '<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17h.01"/>',
   prev:    '<path d="M18 5l-9 7 9 7zM6 5v14"/>',

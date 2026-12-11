@@ -537,8 +537,9 @@
   Q('dh-click').addEventListener('click', () => { CFG.click = !CFG.click; saveCfg(); drawSettings(); });
 
   /* ---------- open / close, keys ---------- */
-  function open() { root.hidden = false; size(); startMidi(); drawSettings(); drawPads(); toMenu(); }
-  function close() { stopAudio(); G = null; cancelAnimationFrame(raf); root.hidden = true; }
+  const told = () => { try { if (typeof post === 'function') post(true); } catch (e) {} };   // the Stream Deck key lights up / goes dark
+  function open() { root.hidden = false; size(); startMidi(); drawSettings(); drawPads(); toMenu(); told(); }
+  function close() { stopAudio(); G = null; cancelAnimationFrame(raf); root.hidden = true; told(); }
   Q('dh-close').addEventListener('click', close);
   addEventListener('resize', () => { if (!root.hidden) size(); });
   addEventListener('keydown', e => {
@@ -549,5 +550,5 @@
     if (e.repeat) return;
     if (KEYS[e.code] != null) { e.preventDefault(); hit(KEYS[e.code], 0); }
   }, true);
-  window.DRUMHERO = { open, close, parseMidi, chartFromMid, chartFromText, chartFromSong, _state: () => G, _heard: () => (G ? heard() : 0), _hit: hit };
+  window.DRUMHERO = { open, close, isOpen: () => !root.hidden, parseMidi, chartFromMid, chartFromText, chartFromSong, _state: () => G, _heard: () => (G ? heard() : 0), _hit: hit };
 })();

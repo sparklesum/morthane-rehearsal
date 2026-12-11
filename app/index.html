@@ -1989,7 +1989,7 @@ function post(force) {
   const st = { ready: !!song && !loading, loading, engine: ctx.state === 'running', song: songIndex, songs: (SET.meta || []).map(m => m.name), bpms: (SET.meta || []).map(m => m.bpm), unfin: (SET.meta || []).map(m => !!m.unfinished),
     name: song ? song.name : '', bpm: song ? song.bpm : 0, length: song ? song.length : 0, t, playing, listen, waiting: !!waiting,
     counting: cn.on, countN: cn.n, countDone: cn.done, ci: CI, announce, tempo, stretching, baseBpm: song ? song.baseBpm : 0,
-    loop: loop ? loop.j : -1, run: !!RUN, runLeft: RUN && RUN.timer ? RUN.left : 0, split: SPLIT,
+    drumhero: !!(window.DRUMHERO && DRUMHERO.isOpen()), loop: loop ? loop.j : -1, run: !!RUN, runLeft: RUN && RUN.timer ? RUN.left : 0, split: SPLIT,
     bar: song ? Math.floor(t / song.barLen) + 1 : 0, beat: song ? (((Math.floor(t / song.beat + 1e-6)) % (song.beatsPerBar || 4)) + 4) % 4 + 1 : 0,
     part: pi, parts: song ? song.parts.map(p => ({ name: p.name, bar: p.bar })) : [],
     layers: ORDER.filter(n => L[n].available && !isHidden(n)).map(n => ({ name: n, label: labelOf(n), on: L[n].on, db: L[n].userDb, alone: !!(song && song.tracks[n] && song.tracks[n].alone) })),
@@ -2022,6 +2022,7 @@ function connect() {
       case 'layer': if (listen) setListen(false); setLayer(m.name, m.on); break;
       case 'gain': setGain(m.name, m.db); break;
       case 'listen': setListen(m.on); break;
+      case 'drumhero': if (window.DRUMHERO) { DRUMHERO.isOpen() ? DRUMHERO.close() : DRUMHERO.open(); post(true); } break;
       case 'hello': sentPeaksFor = ''; post(true); break;
       case 'reload': SYNC.arrived(m.info); break;
       case 'standby':                                   // another window became the player: stay quiet

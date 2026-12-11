@@ -8,7 +8,7 @@
    The deck
      KEYS, top row:     PLAY/PAUSE · RESTART (from the top, count-in) · STOP · NEXT PART
      KEYS, bottom row:  TIME · AGAIN (this part again) · APP (open / is it on) · MORE
-     MORE (bottom row): FUN (the fun page, see fun.js) · MAC (battery/cpu) · LISTEN (the whole song without click and cues, on/off) · BACK
+     MORE (bottom row): FUN (the fun page, see fun.js) · MAC (battery/cpu) · DRUM HERO (opens the play-along game in the app) · BACK
      DIALS, left to right (tapping the strip above a dial = pushing it):
        1 SONG   turn = pick a song        push = load it         (while playing: seconds + waveform)
        2 PART   turn = pick a part        push = play from that part (with the count-in clicks)
@@ -34,7 +34,7 @@ function createCore(CFG, R, deps) {
   const KEYS = new Map();                // ctx -> { index, dial, pedal }
   const TOP = ['play', 'restart', 'stop', 'nextpart'];
   const BOTTOM = ['time', 'again', 'app', 'more'];
-  const MORE = ['fun', 'mac', 'full', 'back'];          // MORE swaps the bottom row
+  const MORE = ['fun', 'mac', 'drumhero', 'back'];          // MORE swaps the bottom row
   const FUN = deps.fun;                  // the fun page (fun.js): when it's on, it gets every key and dial
   const DIALS = ['song', 'part', 'layer', 'level'];
   const PEDAL = ['restart', 'play', 'again'];
@@ -73,7 +73,7 @@ function createCore(CFG, R, deps) {
     if (id === 'restart') cmd({ cmd: 'restart' });
     if (id === 'stop') cmd({ cmd: 'stop' });
     if (id === 'nextpart') { const j = (a.part === undefined || a.part === null ? -1 : a.part) + 1; if (!a.ready || !a.parts[j]) return notAllowed(ctx); cmd({ cmd: 'part', i: j }); }
-    if (id === 'full') { if (!a.layers.length) return notAllowed(ctx); cmd({ cmd: 'listen', on: !a.listen }); }
+    if (id === 'drumhero') { cmd({ cmd: 'drumhero' }); return; }
     if (id === 'again') { if (k.pedal) cmd({ cmd: 'again' }); else S.againDown = { ctx, at: now() }; }   // decided on release: tap = again, hold = loop
   }
   function keyUp(ctx) {
@@ -160,13 +160,11 @@ function createCore(CFG, R, deps) {
     }
     if (!on && id !== 'app') {
       if (id === 'play') return R.button({ ...base, icon: 'logo', label: 'NO APP', sub: 'tap: open it', tone: 'red', lit: true });
-      return R.button({ ...base, icon: { restart: 'restart', stop: 'stop', nextpart: 'next', time: 'timer', again: 'restart', full: 'layers' }[id] || 'fx', label: id === 'nextpart' ? 'NEXT PART' : id.toUpperCase(), sub: 'app closed', tone: 'grey' });
+      return R.button({ ...base, icon: { restart: 'restart', stop: 'stop', nextpart: 'next', time: 'timer', again: 'restart', drumhero: 'drum' }[id] || 'fx', label: id === 'nextpart' ? 'NEXT PART' : id.toUpperCase(), sub: 'app closed', tone: 'grey' });
     }
     switch (id) {
       case 'play':    return R.playKey({ ...base, playing: a.playing, waiting: a.waiting, t });
-      case 'full': {
-        return R.button({ ...base, icon: 'layers', label: 'LISTEN', sub: a.listen ? 'on · tap: off' : 'whole song', tone: 'amber', lit: !!a.listen });
-      }
+      case 'drumhero': return R.button({ ...base, icon: 'drum', label: 'DRUM HERO', sub: a.drumhero ? 'open · tap: close' : 'play along', tone: 'amber', lit: !!a.drumhero });
       case 'restart': return R.restartKey(base);
       case 'stop':    return R.stopKey({ ...base, sub: 'to the top' });
       case 'nextpart': {
