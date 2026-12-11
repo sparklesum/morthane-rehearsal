@@ -93,6 +93,12 @@ app.whenReady().then(async () => {
   // one-click update: look for a new version now and then
   const UPD = require('./updater');
   ipcMain.handle('update-status', () => UPD.status());
+  // Drum Hero: pick song zips, the window starts in Downloads
+  ipcMain.handle('pick-zips', async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Add songs to Drum Hero', defaultPath: app.getPath('downloads'), buttonLabel: 'Add to Drum Hero',
+      filters: [{ name: 'Song zips', extensions: ['zip'] }], properties: ['openFile', 'multiSelections'] });
+    return r.canceled ? [] : r.filePaths;
+  });
   ipcMain.handle('update-check', () => UPD.check());
   ipcMain.handle('update-install', () => { UPD.install(); return UPD.status(); });
   setTimeout(() => UPD.check(), 5000);

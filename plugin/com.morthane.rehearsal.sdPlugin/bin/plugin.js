@@ -403,6 +403,12 @@ const SERVER = http.createServer((req, res) => {
     const q = new URL(req.url, 'http://x').searchParams;
     try { CHARTS.saveFile(q.get('dir'), q.get('name'), buf); res.writeHead(204); } catch (e) { res.writeHead(500); }
     res.end(); });
+  // a zip picked on this computer: add it, then remove it from where it was (it is moved into Drum Hero)
+  if (url === '/charts/import-path' && req.method === 'POST') return body(req, b => {
+    let out; try { const f = String(b && b.path || ''); if (!/\.zip$/i.test(f)) throw new Error('not a zip file');
+      out = { ok: true, added: CHARTS.importZip(fs.readFileSync(f), path.basename(f).replace(/\.zip$/i, '')) }; try { fs.rmSync(f); } catch (e) {} }
+    catch (e) { out = { ok: false, error: String(e.message || e) }; }
+    res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(out)); });
   if (url === '/charts/folder' && req.method === 'POST') {          // open Drum Hero's "Add songs here" folder
     fs.mkdirSync(CHARTS.DROP, { recursive: true });
     const { execFile } = require('child_process');

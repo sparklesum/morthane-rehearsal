@@ -303,7 +303,16 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     for (const f of list) await fetch('/charts/file?dir=' + encodeURIComponent(dir) + '&name=' + encodeURIComponent(f.name), { method: 'POST', body: f });
     toast('Added: ' + dir); loadLists();
   }
-  Q('dh-zip').addEventListener('click', () => Q('dh-zipin').click());
+  Q('dh-zip').addEventListener('click', async () => {
+    if (!window.MORTHANE_PICKZIPS) return Q('dh-zipin').click();          // in a browser: the browser's own file window
+    const paths = await window.MORTHANE_PICKZIPS(); if (!paths.length) return;
+    const added = [], failed = [];
+    for (const p of paths) { toast('Adding ' + p.split(/[\\/]/).pop() + '…');
+      const r = await (await fetch('/charts/import-path', { method: 'POST', body: JSON.stringify({ path: p }) })).json();
+      if (r.ok) added.push(...r.added); else failed.push(p.split(/[\\/]/).pop() + ': ' + r.error); }
+    if (added.length) toast('Added: ' + added.join(', ')); if (failed.length) alert('Could not add:\n' + failed.join('\n'));
+    loadLists();
+  });
   Q('dh-folder').addEventListener('click', async () => { await fetch('/charts/folder', { method: 'POST' }); toast('Put song zips in this folder, then reopen Drum Hero'); });
   Q('dh-dir').addEventListener('click', () => Q('dh-dirin').click());
   Q('dh-zipin').addEventListener('change', e => { if (e.target.files[0]) addZip(e.target.files[0]); e.target.value = ''; });
