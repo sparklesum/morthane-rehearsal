@@ -203,7 +203,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
   <h2>MORTHANE</h2><div class="dh-list" id="dh-mor"></div>
   <h2>OTHER SONGS (CLONE HERO)</h2><div class="dh-list" id="dh-ch"></div>
   <div class="row"><button id="dh-zip">+ ADD A SONG (ZIP)</button><button id="dh-dir">+ ADD A SONG FOLDER</button>
-    <span class="dh-note">or drop a Clone Hero song zip or folder on this window</span></div>
+    <span class="dh-note">or drop a song zip or folder on this window. Zips you download to Downloads are added by themselves.</span></div>
   <h2>SETTINGS</h2>
   <div class="dh-set">
     <span>Speed</span><input type="range" id="dh-speed" min="0.5" max="1" step="0.05"><span id="dh-speed-v"></span>
@@ -543,7 +543,13 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
 
   /* ---------- open / close, keys ---------- */
   const told = () => { try { if (typeof post === 'function') post(true); } catch (e) {} };   // the Stream Deck key lights up / goes dark
-  function open() { root.hidden = false; document.body.classList.add('dh-open'); size(); startMidi(); drawSettings(); drawPads(); toMenu(); told(); }
+  function open() { root.hidden = false; document.body.classList.add('dh-open'); size(); startMidi(); drawSettings(); drawPads(); toMenu(); told(); fromDownloads(); }
+  // new Clone Hero zips in Downloads are added by themselves
+  async function fromDownloads() {
+    try { const r = await (await fetch('/charts/scan', { method: 'POST' })).json();
+      if (r.added && r.added.length) { toast('Added from Downloads: ' + r.added.join(', ')); loadLists(); }
+      if (r.failed && r.failed.length) alert('Could not add from Downloads:\n' + r.failed.join('\n')); } catch (e) {}
+  }
   function close() { stopAudio(); G = null; cancelAnimationFrame(raf); root.hidden = true; document.body.classList.remove('dh-open'); told(); }
   Q('dh-close').addEventListener('click', close);
   addEventListener('resize', () => { if (!root.hidden) size(); });

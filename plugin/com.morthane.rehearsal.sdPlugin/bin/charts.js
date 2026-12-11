@@ -95,5 +95,35 @@ module.exports = function createCharts(BASE) {
 
   function remove(id) { const dir = path.join(DIR, safe(id)); if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true }); }
 
-  return { DIR, list, describe, importZip, saveFile, remove, unzip };
+  // New Clone Hero zips in the Downloads folder: add them by themselves (each zip once; it stays in Downloads)
+  function scanDownloads() {
+    const dl = path.join(require('os').homedir(), 'Downloads'), seenFile = path.join(DIR, '.from-downloads.json');
+    let seen = {}; try { seen = JSON.parse(fs.readFileSync(seenFile, 'utf8')); } catch (e) {}
+    const added = [], failed = [];
+    let files = []; try { files = fs.readdirSync(dl).filter(f => /\.zip$/i.test(f)); } catch (e) { return { added, failed }; }
+    for (const f of files) {
+      const full = path.join(dl, f); let st; try { st = fs.statSync(full); } catch (e) { continue; }
+      const key = f + ':' + st.size; if (seen[key] || st.size > 1.5e9) continue;
+      seen[key] = Date.now();
+      try {
+        const buf = fs.readFileSync(full);
+        // only zips that hold a drum chart (other zips in Downloads are left alone)
+        const names = unzipNames(buf); if (!names.some(n => /(^|\/)(notes\.(mid|chart)|[^/]+\.chart)$/i.test(n))) continue;
+        added.push(...importZip(buf, f.replace(/\.zip$/i, '')));
+      } catch (e) { failed.push(f + ': ' + (e.message || e)); }
+    }
+    try { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(seenFile, JSON.stringify(seen)); } catch (e) {}
+    return { added, failed };
+  }
+  // just the file names in a zip (cheap: no unpacking)
+  function unzipNames(buf) {
+    let eocd = -1; for (let i = buf.length - 22; i >= Math.max(0, buf.length - 70000); i--) if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) return [];
+    const count = buf.readUInt16LE(eocd + 10); let p = buf.readUInt32LE(eocd + 16); const out = [];
+    for (let k = 0; k < count && buf.readUInt32LE(p) === 0x02014b50; k++) { const nlen = buf.readUInt16LE(p + 28), xlen = buf.readUInt16LE(p + 30), clen = buf.readUInt16LE(p + 32);
+      out.push(buf.slice(p + 46, p + 46 + nlen).toString('utf8')); p += 46 + nlen + xlen + clen; }
+    return out;
+  }
+
+  return { DIR, list, describe, importZip, saveFile, remove, unzip, scanDownloads };
 };
