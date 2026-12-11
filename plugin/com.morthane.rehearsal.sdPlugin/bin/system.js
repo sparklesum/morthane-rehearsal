@@ -101,7 +101,7 @@ function findWin(paths) { return paths.find(p => p && fs.existsSync(p)); }
 function openApp(url, alreadyOpen) {
   if (WIN) {
     const L = process.env.LOCALAPPDATA || '', P = process.env.ProgramFiles || 'C:\\Program Files', P86 = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
-    const app = findWin([path.join(L, 'Programs', 'Morthane Rehearsal', 'Morthane Rehearsal.exe'), path.join(P, 'Morthane Rehearsal', 'Morthane Rehearsal.exe')]);
+    const app = findWin([path.join(L, 'Programs', 'Morthane Rehearsal', 'Morthane Rehearsal.exe'), path.join(L, 'Programs', 'morthane-rehearsal', 'Morthane Rehearsal.exe'), path.join(P, 'Morthane Rehearsal', 'Morthane Rehearsal.exe')]);
     if (app) { spawn(app, [], { detached: true, stdio: 'ignore' }).unref(); return; }   // the Morthane desktop app
     const browser = findWin([path.join(P86, 'Microsoft', 'Edge', 'Application', 'msedge.exe'), path.join(P, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
       path.join(P, 'Google', 'Chrome', 'Application', 'chrome.exe'), path.join(P86, 'Google', 'Chrome', 'Application', 'chrome.exe'), path.join(L, 'Google', 'Chrome', 'Application', 'chrome.exe')]);
