@@ -79,6 +79,18 @@ app.whenReady().then(async () => {
   try { await startServer(); }
   catch (e) { dialog.showErrorBox('Morthane Rehearsal', String(e.message || e)); app.quit(); return; }
   createWindow();
+  if (PORT !== 7780) setTimeout(oldPluginWarning, 1500);
 });
+// an old Stream Deck plugin still runs: the deck can't reach this app until it is replaced
+function oldPluginWarning() {
+  const r = dialog.showMessageBoxSync(win, {
+    type: 'warning', title: 'Stream Deck plugin is outdated',
+    message: 'Your Stream Deck plugin is an old version',
+    detail: 'The Stream Deck can\'t control this app until the plugin is updated, and pressing its keys may open a browser window.\n\n'
+      + 'Fix: download the new plugin, then double-click the downloaded file "Morthane-Rehearsal.streamDeckPlugin" and click Install. After that, quit and reopen this app.',
+    buttons: ['Download the new plugin', 'Later'], defaultId: 0, cancelId: 1,
+  });
+  if (r === 0) shell.openExternal('https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-Rehearsal.streamDeckPlugin');
+}
 app.on('activate', () => { if (!win && app.isReady()) createWindow(); });
 app.on('window-all-closed', () => { app.quit(); });
