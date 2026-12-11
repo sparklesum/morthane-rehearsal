@@ -49,7 +49,8 @@ function command(c) {
 
 /* ---------- The fun page (fun.js): sounds, games, robot voice, scores ---------- */
 const BASE = path.dirname(SONGS_DIR);
-const CHARTS = require('./charts')(BASE);              // Drum Hero songs (Clone Hero style folders)
+const CHARTS = require('./charts')(BASE);
+const BUILD = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'build.json'), 'utf8')).build || 0; } catch (e) { return 0; } })();   // which release this is              // Drum Hero songs (Clone Hero style folders)
 const FUN_FILE = path.join(BASE, 'fun.json'), OWN_DIR = path.join(BASE, 'Fun Sounds');
 try { fs.mkdirSync(OWN_DIR, { recursive: true }); } catch (e) {}
 let lyricCache = null;
@@ -287,7 +288,7 @@ const SERVER = http.createServer((req, res) => {
     return HOST.openReaper({ hidden: false, scripts: REAPER_SCRIPTS }, (err, proj) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: !err, error: err, project: proj })); });
   if (url === '/reaper/info') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ ...HOST.info(), up: rpUp() })); }
   // songs from Google Drive: status, UPDATE now, load the backup
-  if (url === '/sync/status') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ ...DRIVE.status(), canShare: !!HOST.findDriveFolder(), server: 2, embedded: EMBEDDED })); }
+  if (url === '/sync/status') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ ...DRIVE.status(), canShare: !!HOST.findDriveFolder(), server: 2, embedded: EMBEDDED, build: BUILD })); }
   // the Stream Deck plugin wants this port: the desktop app's own server steps aside (the app then reloads from the plugin)
   if (url === '/server/yield' && req.method === 'POST') {
     if (!EMBEDDED) { res.writeHead(409); return res.end(); }

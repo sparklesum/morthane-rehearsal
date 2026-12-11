@@ -11,6 +11,8 @@ copyDir(path.join(ROOT, 'reaper'), path.join(OUT, 'reaper'));
 { const mf = path.join(OUT, 'manifest.json'), m = JSON.parse(fs.readFileSync(mf, 'utf8'));
   m.Version = '2.0.' + (process.env.GITHUB_RUN_NUMBER || Math.floor(Date.now() / 60000) % 100000) + '.0';
   fs.writeFileSync(mf, JSON.stringify(m, null, 2)); console.log('plugin version', m.Version); }
+// the build number (GitHub's run number): the app and the Stream Deck plugin compare it, so an old plugin gets noticed
+fs.writeFileSync(path.join(OUT, 'build.json'), JSON.stringify({ build: +(process.env.GITHUB_RUN_NUMBER || 0) }));
 const zip = path.join(DIST, 'Morthane-Rehearsal.streamDeckPlugin'); fs.rmSync(zip, { force: true });
 execFileSync('zip', ['-q', '-r', '-X', zip, 'com.morthane.rehearsal.sdPlugin'], { cwd: DIST });
 console.log(zip);

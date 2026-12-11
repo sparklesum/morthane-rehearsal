@@ -6,4 +6,6 @@ fs.rmSync(OUT, { recursive: true, force: true });
 copyDir(path.join(ROOT, 'plugin', 'com.morthane.rehearsal.sdPlugin'), OUT);
 copyDir(path.join(ROOT, 'app'), path.join(OUT, 'app'));
 copyDir(path.join(ROOT, 'reaper'), path.join(OUT, 'reaper'));
+// the build number (GitHub's run number): the app and the Stream Deck plugin compare it, so an old plugin gets noticed
+fs.writeFileSync(path.join(OUT, 'build.json'), JSON.stringify({ build: +(process.env.GITHUB_RUN_NUMBER || 0) }));
 console.log('desktop/build/plugin ready');

@@ -25,10 +25,11 @@ function pluginDir() {
 
 // what answers on a port: 'new' (a current Morthane server, e.g. the Stream Deck plugin), 'old' (something else,
 // e.g. an old plugin that isn't updated yet) or 'none'
+const lastStatus = {};
 function probe(port) {
   return new Promise(res => {
     const req = http.get({ host: '127.0.0.1', port, path: '/sync/status', timeout: 800 }, r => {
-      let b = ''; r.on('data', d => { b += d; }); r.on('end', () => { try { res(r.statusCode === 200 && JSON.parse(b).server >= 2 ? 'new' : 'old'); } catch (e) { res('old'); } });
+      let b = ''; r.on('data', d => { b += d; }); r.on('end', () => { try { const j = JSON.parse(b); lastStatus[port] = j; res(r.statusCode === 200 && j.server >= 2 ? 'new' : 'old'); } catch (e) { res('old'); } });
     });
     req.on('error', () => res('none')); req.on('timeout', () => { req.destroy(); res('old'); });
   });
@@ -88,6 +89,7 @@ app.whenReady().then(async () => {
   createWindow();
   if (PORT !== 7780) setTimeout(oldPluginWarning, 1500);
   setInterval(followServer, 3000);
+  setTimeout(checkPluginAge, 4000);
   // one-click update: look for a new version now and then
   const UPD = require('./updater');
   ipcMain.handle('update-status', () => UPD.status());
@@ -120,6 +122,23 @@ async function followServer() {
       PORT = 7780; await startServer(); switchTo(PORT);
     }
   } catch (e) {} finally { following = false; }
+}
+// The screen comes from the Stream Deck plugin when it runs. Is the plugin an older release than this app?
+// Then new features don't show: say so, once, with a download button.
+let ageWarned = false;
+function checkPluginAge() {
+  const mine = +(String(app.getVersion()).split('.')[2] || 0), st = lastStatus[7780];
+  if (ageWarned || own || !st) return;
+  if (st && !st.embedded && mine > 0 && (st.build || 0) < mine) {
+    ageWarned = true;
+    const r = dialog.showMessageBoxSync(win, {
+      type: 'info', title: 'Update the Stream Deck plugin',
+      message: 'Your Stream Deck plugin is older than this app',
+      detail: 'Plugin: ' + (st.build ? 'version 2.0.' + st.build : 'an older version') + '. App: version ' + app.getVersion() + '.\n\nThe screen comes from the plugin while it runs, so new features only show once it is updated.\n\nClick "Download the plugin", double-click the downloaded file and click Install. Then quit and reopen this app.',
+      buttons: ['Download the plugin', 'Later'], defaultId: 0, cancelId: 1,
+    });
+    if (r === 0) shell.openExternal('https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-Rehearsal.streamDeckPlugin');
+  }
 }
 // an old Stream Deck plugin still runs: the deck can't reach this app until it is replaced
 function oldPluginWarning() {
