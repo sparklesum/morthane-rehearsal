@@ -7,6 +7,10 @@ fs.rmSync(OUT, { recursive: true, force: true });
 copyDir(path.join(ROOT, 'plugin', 'com.morthane.rehearsal.sdPlugin'), OUT);
 copyDir(path.join(ROOT, 'app'), path.join(OUT, 'app'));
 copyDir(path.join(ROOT, 'reaper'), path.join(OUT, 'reaper'));
+// a new version number for every build, or the Stream Deck app says "already installed" and keeps the old one
+{ const mf = path.join(OUT, 'manifest.json'), m = JSON.parse(fs.readFileSync(mf, 'utf8'));
+  m.Version = '2.0.' + (process.env.GITHUB_RUN_NUMBER || Math.floor(Date.now() / 60000) % 100000) + '.0';
+  fs.writeFileSync(mf, JSON.stringify(m, null, 2)); console.log('plugin version', m.Version); }
 const zip = path.join(DIST, 'Morthane-Rehearsal.streamDeckPlugin'); fs.rmSync(zip, { force: true });
 execFileSync('zip', ['-q', '-r', '-X', zip, 'com.morthane.rehearsal.sdPlugin'], { cwd: DIST });
 console.log(zip);
