@@ -49,7 +49,7 @@ header{display:flex;align-items:center;gap:18px;padding:12px 24px;border-bottom:
 .menu-pop button:hover{background:#12180c;color:var(--lime)}
 .keys.big{font-size:14px;line-height:2.1;color:var(--ink)}
 body.native .web-only{display:none!important}
-.hsay{flex:1;max-width:520px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;border:1px solid var(--limeDim);border-radius:22px;padding:3px 4px 3px 12px;background:#0b1007}
+.hsay{width:100%;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;border:1px solid var(--limeDim);border-radius:22px;padding:3px 4px 3px 12px;background:#0b1007}
 .hsay span{color:var(--lime);font-size:12px;font-weight:800;letter-spacing:.08em}
 .hsay input{background:none;border:0;outline:none;color:var(--ink);font:13px var(--mono);padding:5px 0}
 .hsay input::placeholder{color:var(--sub)}
@@ -319,7 +319,6 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
 <div class="app">
   <header>
     <span class="brand"><img src="/app/logo.png" alt="">MORTHANE <b>//</b> REHEARSAL</span>
-    <div class="hsay"><span>ROBOT&gt;</span><input type="text" id="q-say" maxlength="140" placeholder="type something, enter = the computer says it" aria-label="Text for the robot voice"><button id="q-say-b">SAY</button></div>
     <div class="badges">
       <span class="badge" id="b-deck"><i></i>STREAM DECK</span>
       <button class="badge big-b" id="b-sync" title="Songs: version, what's new, setlist order, update, invite"><i></i>SONGS</button>
@@ -377,6 +376,7 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
       </div>
       <div><h2>LAYERS <button class="mini" id="mix-reset" title="This song's mix back to the start">reset mix</button></h2><div class="mixquick"><button id="mix-all" title="Everything on ⇄ everything off except the click (O)">ALL ON</button></div><div class="mix" id="mix"></div></div>
       <div class="notes" id="notes"></div>
+      <div><h2>ROBOT VOICE</h2><div class="hsay"><span>&gt;</span><input type="text" id="q-say" maxlength="140" placeholder="type, enter = say it" aria-label="Text for the robot voice"><button id="q-say-b">SAY</button></div></div>
       <div class="keys" id="keys-src" hidden><kbd>space</kbd> play/pause · <kbd>R</kbd> restart · <kbd>S</kbd> stop · <kbd>A</kbd> part again<br><kbd>←</kbd><kbd>→</kbd> part · <kbd>↑</kbd><kbd>↓</kbd> or <kbd>P</kbd><kbd>N</kbd> song<br><kbd>O</kbd> all on / off · <kbd>B</kbd> ambient · <kbd>T</kbd> type for the robot · <kbd>?</kbd> this list · <kbd>C</kbd> count-in · <kbd>-</kbd><kbd>+</kbd> tempo · <kbd>0</kbd> real tempo · <kbd>K</kbd> soundboard · <kbd>L</kbd> loop · <kbd>G</kbd> run the set<br>double-click a part name on the waveform: your own cue words</div>
     </aside>
   </main>
