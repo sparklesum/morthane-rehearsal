@@ -53,6 +53,7 @@ public class MainActivity extends Activity implements Deck.Listener {
     private Importer importer;
     private DriveSync drive;
     private long lastSync = 0;
+    private Updater updater;
     static final int PICK_ZIP = 11, PICK_FOLDER = 12;
 
     @Override protected void onCreate(Bundle b) {
@@ -91,6 +92,8 @@ public class MainActivity extends Activity implements Deck.Listener {
         deck.find();
         handleShared(getIntent());
         lastSync = System.currentTimeMillis(); drive.start("check");      // newest songs from the band's Drive
+        updater = new Updater(this, () -> {});                             // a new version of this app on GitHub?
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> updater.check(), 5000);
     }
 
     class Chrome extends WebChromeClient {
@@ -101,7 +104,11 @@ public class MainActivity extends Activity implements Deck.Listener {
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !r.getUrl().toString().startsWith(ORIGIN); }
     }
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (deck != null) deck.find(); handleShared(i); }
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (i != null && "com.morthane.rehearsal.UPDATE_STATUS".equals(i.getAction())) { if (updater != null) updater.onStatus(i); return; }
+        if (deck != null) deck.find(); handleShared(i);
+    }
 
     /* ---------------- Songs from REAPER: a zip opened with / shared to the app, or picked in the app ---------------- */
     private void handleShared(Intent i) {
@@ -135,6 +142,7 @@ public class MainActivity extends Activity implements Deck.Listener {
     @Override protected void onResume() {
         super.onResume(); immersive(); if (deck != null) deck.find();
         if (drive != null && System.currentTimeMillis() - lastSync > 10 * 60 * 1000) { lastSync = System.currentTimeMillis(); drive.start("check"); }
+        if (updater != null) { updater.onResume(); if (System.currentTimeMillis() - updater.checked > 10 * 60 * 1000) updater.check(); }
     }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); }
     @Override protected void onDestroy() { if (deck != null) deck.close("none"); if (voice != null) voice.shutdown(); super.onDestroy(); }
@@ -238,6 +246,9 @@ public class MainActivity extends Activity implements Deck.Listener {
         @JavascriptInterface public void importFolder() { runOnUiThread(() -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_FOLDER)); }
         @JavascriptInterface public String songSource() { return importer.active() ? "drive" : "none"; }
         @JavascriptInterface public String syncStatus() { return drive.statusJson(); }
+        @JavascriptInterface public String updStatus() { return updater == null ? "{}" : updater.statusJson(); }
+        @JavascriptInterface public void updCheck() { if (updater != null) updater.check(); }
+        @JavascriptInterface public void updInstall() { if (updater != null) updater.install(); }
         @JavascriptInterface public void syncRun(String mode) { lastSync = System.currentTimeMillis(); drive.start(mode); }
         @JavascriptInterface public String stats() { int[] b = battery(); return "{\"battery\":" + (b[0] < 0 ? "null" : b[0]) + ",\"charging\":" + (b[1] == 1) + ",\"cpu\":0}"; }
     }

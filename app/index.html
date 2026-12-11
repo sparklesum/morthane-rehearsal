@@ -1897,8 +1897,11 @@ const UPDATE = (() => {
     const s = await U.status(); if (s.busy) return;
     if (!s.available) return checkNow();
     if (playing) { toast('Stop the song first, then update'); return; }
-    if (!confirm('Update to version ' + s.latest + '?\n\nThe new app and the new Stream Deck plugin are downloaded and installed, then the app restarts (about a minute).\nIf the Stream Deck app asks to install the plugin: click Install.')) return;
-    await U.install(); toast('Updating… the app restarts by itself');
+    const phone = !!window.AndroidDeck;
+    if (!confirm(phone
+      ? 'Update to version ' + s.latest + '?\n\nThe new app is downloaded, then Android shows its install screen: tap Update there. The first time, Android also asks to allow installs from Morthane Rehearsal: switch it on and come back.'
+      : 'Update to version ' + s.latest + '?\n\nThe new app and the new Stream Deck plugin are downloaded and installed, then the app restarts (about a minute).\nIf the Stream Deck app asks to install the plugin: click Install.')) return;
+    await U.install(); toast(phone ? 'Downloading the update…' : 'Updating… the app restarts by itself');
     clearInterval(busyPoll); busyPoll = setInterval(draw, 500); draw();
   });
   draw(); setTimeout(draw, 7000); setInterval(draw, 30000);

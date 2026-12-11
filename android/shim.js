@@ -12,6 +12,16 @@
 (function () {
   'use strict';
   const A = window.AndroidDeck;
+  // one-click update (Updater.java): same interface as the desktop app, so the page's version button works here too
+  if (A && A.updStatus) {
+    const st = () => { try { return JSON.parse(A.updStatus()); } catch (e) { return {}; } };
+    window.MORTHANE_UPDATER = {
+      status: async () => st(),
+      check: async () => { const before = st().checked || 0; A.updCheck();
+        for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 250)); const s = st(); if ((s.checked || 0) !== before) return s; } return st(); },
+      install: async () => { A.updInstall(); return st(); },
+    };
+  }
   if (!A) return;
 
   /* ---------- Commands to the page: a stand-in for EventSource('/events') ---------- */

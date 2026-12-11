@@ -84,6 +84,10 @@ jobs:
           MORTHANE_KEYSTORE_PASS: ${{ secrets.MORTHANE_KEYSTORE_PASS }}
         run: |
           mkdir -p out
+          # which version the APK is (the phone app's one-click update reads this)
+          VC=$(grep -o 'android:versionCode="[0-9]*"' android/AndroidManifest.xml | grep -o '[0-9]*')
+          VN=$(grep -o 'android:versionName="[^"]*"' android/AndroidManifest.xml | cut -d'"' -f2)
+          echo "{\"versionCode\":$VC,\"versionName\":\"$VN\"}" > out/Morthane-Rehearsal-Android.json
           if [ -z "$MORTHANE_KEYSTORE_B64" ]; then
             echo "No band key here: using the signed APK in android/release/."
             cp android/release/Morthane-Rehearsal-Android.apk out/; exit 0
@@ -94,7 +98,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Morthane-Rehearsal-Android.apk
-          path: out/Morthane-Rehearsal-Android.apk
+          path: |
+            out/Morthane-Rehearsal-Android.apk
+            out/Morthane-Rehearsal-Android.json
           if-no-files-found: ignore
 
   release:
@@ -111,7 +117,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ ! -f files/Morthane-Rehearsal-Android.apk ]; then
-            gh release download --repo "$GITHUB_REPOSITORY" --pattern Morthane-Rehearsal-Android.apk --dir files || echo "no earlier APK"
+            gh release download --repo "$GITHUB_REPOSITORY" --pattern 'Morthane-Rehearsal-Android.*' --dir files --clobber || echo "no earlier APK"
           fi
           ls -la files
       - name: Publish
