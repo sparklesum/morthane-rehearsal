@@ -7,7 +7,9 @@
 --                                 place in the Drive folder + a fingerprint (apps fetch only changed stems)
 --   1 REAPER project/…/Audio/…    the stems themselves (REAPER's own files)
 --   2 Backup/previous.json        the version before; stems that are no longer used are copied in here
---   Morthane text.json            lyrics, cue words, notes
+--   Morthane text.json            lyrics, cue words, notes, and the setlist order chosen in the app
+--   Setlist overview.txt          the set in plain text, for anyone without the app
+--   3 Inbox/                      drop "Song - LAYER.ext" here: it goes into the project by itself
 -- Files are rewritten in place (not deleted and made again), so their Drive links stay the same.
 
 local M = {}
@@ -209,6 +211,13 @@ function M.read_project(text)
     regions[1] = { a = 0, b = reaper.GetProjectLength(0), name = (projfn:match("([^/\\]+)%.[Rr][Pp][Pp]$") or "Song") }
   end
   table.sort(regions, function(x, y) return x.a < y.a end)
+  -- the setlist order chosen in the app (Morthane text.json "order"), else the timeline
+  if text and type(text.order) == "table" and #text.order > 0 then
+    local rank = {}
+    for i, n in ipairs(text.order) do rank[tostring(n):lower()] = i end
+    for i, g in ipairs(regions) do g.t = i; g.r = rank[g.name:gsub("%s*%(WIP%)%s*", ""):gsub("^%s+", ""):gsub("%s+$", ""):lower()] or (1000 + i) end
+    table.sort(regions, function(x, y) if x.r ~= y.r then return x.r < y.r end return x.t < y.t end)
+  end
   local keyparts = {}
   for si, g in ipairs(regions) do
     local wip = g.name:find("%(WIP%)") ~= nil
@@ -289,6 +298,71 @@ local function song_table(P)
   local t = {}; for _, s in ipairs(P.songs) do t[s.folder] = s.song end; return t
 end
 
+------------------------------------------------------------------ what changed, in words
+local function by_name(songs) local t = {}; for _, s in pairs(songs or {}) do t[s.name] = s end; return t end
+local function order_names(set, songs) local o = {}; for _, f in ipairs((set or {}).order or {}) do o[#o + 1] = songs[f] and songs[f].name or f end; return o end
+local LABEL = { GUITARS = "GUITARS & BASS", INSTRUMENTAL = "BAND NO VOCALS", OTHER = "VIOLIN" }
+function M.changes(old, new)
+  local out = {}
+  local add = function(x) if #out < 30 then out[#out + 1] = x end end
+  if not old or not old.songs then return { "First version of the setlist" } end
+  local on, nn = order_names(old.setlist, old.songs), order_names(new.setlist, new.songs)
+  if table.concat(on, "|") ~= table.concat(nn, "|") then add("Setlist order: " .. table.concat(nn, ", ")) end
+  local O, N = by_name(old.songs), by_name(new.songs)
+  for _, n in ipairs(nn) do if not O[n] then add("New song: " .. n) end end
+  for _, n in ipairs(on) do if not N[n] then add("Removed: " .. n) end end
+  for _, n in ipairs(nn) do
+    local a, b = O[n], N[n]
+    if a and b then
+      if math.abs((a.bpm or 0) - (b.bpm or 0)) > 0.01 then add(n .. ": tempo " .. string.format("%g", a.bpm) .. " → " .. string.format("%g", b.bpm)) end
+      local pa, pb = {}, {}
+      for _, p in ipairs(a.parts or {}) do pa[p.name] = p end
+      for _, p in ipairs(b.parts or {}) do pb[p.name] = p end
+      local words = false
+      for _, p in ipairs(b.parts or {}) do
+        local q = pa[p.name]
+        if not q then add(n .. ": new part " .. p.name .. " (bar " .. p.bar .. ")")
+        else
+          if q.bar ~= p.bar then add(n .. ": " .. p.name .. " moved (bar " .. q.bar .. " → " .. p.bar .. ")") end
+          if M.json_encode(q.lyrics or {}) ~= M.json_encode(p.lyrics or {}) or (q.cue or "") ~= (p.cue or "") or (q.notes or "") ~= (p.notes or "") then words = true end
+        end
+      end
+      for _, p in ipairs(a.parts or {}) do if not pb[p.name] then add(n .. ": part " .. p.name .. " removed") end end
+      if words then add(n .. ": lyrics / cue words / notes updated") end
+      for layer, t in pairs(b.tracks or {}) do
+        local u, lab = (a.tracks or {})[layer], t.label or LABEL[layer] or layer
+        if not u then add(n .. ": new layer " .. lab)
+        else
+          if u.fp ~= t.fp or u.src ~= t.src then add(n .. ": new " .. lab .. " audio") end
+          if math.abs((u.gain_db or 0) - (t.gain_db or 0)) > 0.5 then add(n .. ": " .. lab .. " level " .. string.format("%+.0f", (t.gain_db or 0) - (u.gain_db or 0)) .. " dB") end
+          if (u.hide and true or false) ~= (t.hide and true or false) then add(n .. ": " .. lab .. (t.hide and " now starts off" or " now starts on")) end
+        end
+      end
+      for layer, u in pairs(a.tracks or {}) do if not (b.tracks or {})[layer] then add(n .. ": layer " .. (u.label or LABEL[layer] or layer) .. " removed") end end
+    end
+  end
+  if #out == 0 then out[1] = "Small changes" end
+  return out
+end
+
+-- the set in plain text, for anyone without the app (opens in the Drive app on any phone)
+function M.overview(new)
+  local L = { "MORTHANE – SETLIST", "Sent from REAPER " .. os.date("%a %d %b %Y %H:%M") .. " by " .. (new.by or "?"), "" }
+  for i, f in ipairs(new.setlist.order) do
+    local s = new.songs[f]
+    if s then
+      local mins = math.floor((s.length or 0) / 60)
+      L[#L + 1] = string.format("%d. %s%s   %g BPM   %d:%02d", i, s.name, s.unfinished and " (WIP)" or "", s.bpm, mins, math.floor((s.length or 0) - mins * 60))
+      for _, p in ipairs(s.parts or {}) do
+        L[#L + 1] = string.format("     bar %-4d %s%s", p.bar, p.name, p.cue and ("   (cue: " .. p.cue .. ")") or "")
+        for _, l in ipairs(p.lyrics or {}) do if tostring(l):match("%S") then L[#L + 1] = "              " .. l end end
+      end
+      L[#L + 1] = ""
+    end
+  end
+  return table.concat(L, "\n") .. "\n"
+end
+
 ------------------------------------------------------------------ write latest.json (+ backup)
 local function norm(p) return (p:gsub("\\", "/")) end
 local function basename(p) return p:match("([^/\\]+)$") or p end
@@ -351,16 +425,94 @@ function M.sync(opts)
   end
   local new = {
     format = 2,
+    changes = nil,
     version = os.time(),
     exported = os.date("!%Y-%m-%dT%H:%M:%SZ"),
     by = (os.getenv("USER") or os.getenv("USERNAME") or "REAPER"),
     setlist = { order = P.order },
     songs = songs,
   }
+  new.changes = M.changes(old, new)
   write_text(latest_path, M.json_encode(new) .. "\n")
+  write_text(root .. SEP .. "Setlist overview.txt", M.overview(new))
   local msg = #P.songs .. " song(s) synced."
   if #P.problems > 0 then msg = msg .. "\n\nCHECK THESE:\n- " .. table.concat(P.problems, "\n- ") end
   return true, msg, true, P
+end
+
+------------------------------------------------------------------ the Inbox
+-- Files in "Morthane Rehearsal/3 Inbox" named "Song - LAYER.ext" (e.g. "Fake World - DRUMS.flac") go into the
+-- project: into the Audio folder, onto that layer's track in that song (same place in time). The stem they
+-- replace is kept in "2 Backup". Returns how many went in, and a list of messages.
+M.INBOX = "3 Inbox"
+function M.inbox_files(root)
+  local dir, out, i = root .. SEP .. M.INBOX, {}, 0
+  while true do
+    local f = reaper.EnumerateFiles(dir, i); if not f then break end
+    if not f:match("^%.") and not f:match("%.part$") and not f:match("%.tmp$") and f:match("%.[%w]+$") then out[#out + 1] = f end
+    i = i + 1
+  end
+  return out, dir
+end
+local function find_region(title)
+  local _, nmark, nrgn = reaper.CountProjectMarkers(0)
+  local want = title:lower():gsub("%s*%(wip%)%s*", ""):gsub("^%s+", ""):gsub("%s+$", "")
+  for i = 0, nmark + nrgn - 1 do
+    local _, isrgn, pos, rend, name = reaper.EnumProjectMarkers3(0, i)
+    if isrgn and name:lower():gsub("%s*%(wip%)%s*", ""):gsub("^%s+", ""):gsub("%s+$", "") == want then return pos, rend, name end
+  end
+end
+local function find_track(words, layer)
+  local n = reaper.CountTracks(0)
+  for i = 0, n - 1 do local tr = reaper.GetTrack(0, i); local _, nm = reaper.GetTrackName(tr); if nm:upper() == words:upper() then return tr end end
+  for i = 0, n - 1 do local tr = reaper.GetTrack(0, i); local _, nm = reaper.GetTrackName(tr); if layer_of(nm) == layer then return tr end end
+end
+function M.import_inbox(root, projdir)
+  local files, dir = M.inbox_files(root)
+  local msgs, n = {}, 0
+  local audio = projdir .. SEP .. "Audio"; reaper.RecursiveCreateDirectory(audio, 0)
+  for _, f in ipairs(files) do
+    local title, words = f:match("^(.-)%s+%-%s+(.+)%.[%w]+$")
+    local a, b, rname
+    if title then a, b, rname = find_region(title) end
+    if not title then msgs[#msgs + 1] = f .. ": left in the Inbox – name it \"Song - LAYER.ext\", e.g. \"Fake World - DRUMS.flac\""
+    elseif not a then msgs[#msgs + 1] = f .. ": left in the Inbox – no song called \"" .. title .. "\" in the project"
+    else
+      local layer = layer_of(words) or "OTHER"
+      local tr = find_track(words, layer)
+      if not tr then
+        reaper.InsertTrackAtIndex(reaper.CountTracks(0), true); tr = reaper.GetTrack(0, reaper.CountTracks(0) - 1)
+        reaper.GetSetMediaTrackInfo_String(tr, "P_NAME", words:upper(), true)
+      end
+      local dst = audio .. SEP .. f
+      if exists(dst) then reaper.RecursiveCreateDirectory(root .. SEP .. BACKUP_FOLDER, 0); copy_into(dst, root .. SEP .. BACKUP_FOLDER .. SEP .. f) end
+      if copy_into(dir .. SEP .. f, dst) then
+        local item
+        for ii = 0, reaper.CountTrackMediaItems(tr) - 1 do
+          local it = reaper.GetTrackMediaItem(tr, ii)
+          local p, l = reaper.GetMediaItemInfo_Value(it, "D_POSITION"), reaper.GetMediaItemInfo_Value(it, "D_LENGTH")
+          if p < b and p + l > a then item = it; break end
+        end
+        local src = reaper.PCM_Source_CreateFromFile(dst)
+        local take
+        if item then
+          take = reaper.GetActiveTake(item)
+          if take then reaper.SetMediaItemTake_Source(take, src) else take = reaper.AddTakeToMediaItem(item); reaper.SetMediaItemTake_Source(take, src) end
+        else
+          item = reaper.AddMediaItemToTrack(tr); reaper.SetMediaItemInfo_Value(item, "D_POSITION", a)
+          take = reaper.AddTakeToMediaItem(item); reaper.SetMediaItemTake_Source(take, src)
+        end
+        local pos = reaper.GetMediaItemInfo_Value(item, "D_POSITION")
+        local len = reaper.GetMediaSourceLength(src) - reaper.GetMediaItemTakeInfo_Value(take, "D_STARTOFFS")
+        if len and len > 0 then reaper.SetMediaItemInfo_Value(item, "D_LENGTH", math.min(len, b - pos)) end   -- never into the next song
+        reaper.GetSetMediaItemTakeInfo_String(take, "P_NAME", f, true)
+        os.remove(dir .. SEP .. f)
+        n = n + 1; msgs[#msgs + 1] = rname .. ": " .. f .. " → track " .. select(2, reaper.GetTrackName(tr))
+      else msgs[#msgs + 1] = f .. ": could not copy it into the project" end
+    end
+  end
+  if n > 0 then reaper.Main_OnCommand(40047, 0); reaper.UpdateArrange() end      -- build any missing peaks, redraw
+  return n, msgs
 end
 
 M.BACKUP_FOLDER = BACKUP_FOLDER

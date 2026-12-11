@@ -187,6 +187,28 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
 .sets select{background:var(--panel);border:1px solid var(--line);border-radius:9px;color:var(--ink);font:12px var(--mono);padding:5px 8px;width:100%}
 .board{position:fixed;inset:0;z-index:57;background:#050605ee;display:grid;place-items:center;padding:24px}
 .board[hidden]{display:none}
+/* SONGS panel */
+#songspop .in{width:min(760px,100%);gap:16px}
+#songspop section{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+#songspop .stat{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#songspop .stat b{font:700 15px var(--head);letter-spacing:.06em} #songspop .stat small{display:block;color:var(--sub);font:12px var(--mono);margin-top:3px}
+#songspop .news{margin:0;padding-left:18px;color:var(--ink);font-size:14px;line-height:1.55} #songspop .news:empty::before{content:'Nothing new since you last looked.';color:var(--sub);margin-left:-18px}
+#songspop .order{display:grid;gap:4px}
+#songspop .order div{display:grid;grid-template-columns:28px 1fr auto auto;align-items:center;gap:8px;background:#0f130c;border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:14px}
+#songspop .order i{font-style:normal;color:var(--sub);font:12px var(--mono)} #songspop .order .wip{color:var(--amber);font-size:11px;margin-left:6px}
+#songspop .order button{padding:2px 9px;background:none;border:1px solid var(--line);color:var(--sub);border-radius:7px} #songspop .order button:hover{color:var(--lime);border-color:var(--limeDim)}
+#songspop .stat button,#songspop .row2>button:not(.badge),#invitepop button.alt{border:1px solid var(--limeDim);background:#0f130c;color:var(--lime);border-radius:9px;padding:8px 16px;font:700 12px var(--mono);letter-spacing:.14em}
+#songspop .stat button:hover,#songspop .row2>button:not(.badge):hover,#invitepop button.alt:hover{background:var(--lime);color:#071000} #songspop .order.ro button{display:none}
+#songspop .row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#songspop .foot{display:flex;gap:18px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+#songspop .foot button{background:none;border:0;color:var(--sub);text-decoration:underline;padding:0;font:12px var(--mono);letter-spacing:.06em} #songspop .foot button:hover{color:var(--lime)}
+#songspop .note{color:var(--sub);font-size:12px}
+#checkpop .in,#invitepop .in{width:min(560px,100%)}
+#checkpop ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#checkpop li{display:grid;grid-template-columns:24px 1fr;gap:8px;font-size:14px} #checkpop li small{display:block;color:var(--sub);font-size:12px}
+#checkpop .ok{color:var(--lime)} #checkpop .warn{color:var(--amber)} #checkpop .bad{color:var(--red)}
+#invitepop .qr{background:#e8ffe0;border-radius:14px;padding:14px;width:min(300px,80vw);justify-self:center} #invitepop .qr svg{display:block;width:100%;height:auto}
+#invitepop p{margin:0;color:var(--sub);font-size:13px;text-align:center} #invitepop code{word-break:break-all;font-size:11px;color:var(--lime)}
 .board .in{width:min(1100px,100%);max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--limeDim);border-radius:18px;padding:20px 22px;display:grid;gap:14px}
 .board header{display:flex;justify-content:space-between;align-items:center;border:0;padding:0}
 .board h2{margin:0 0 8px;font:600 11px var(--mono);letter-spacing:.2em;color:var(--sub)}
@@ -266,9 +288,7 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
     <div class="hsay"><span>ROBOT&gt;</span><input type="text" id="q-say" maxlength="140" placeholder="type something, enter = the computer says it" aria-label="Text for the robot voice"><button id="q-say-b">SAY</button></div>
     <div class="badges">
       <span class="badge" id="b-deck"><i></i>STREAM DECK</span>
-      <button class="badge" id="b-sync" title="Songs from the shared Google Drive folder (what REAPER synced last). Click to look for a new version."><i></i>SONGS</button>
-      <button class="badge" id="b-reaper" title="Open the setlist project in REAPER on this computer">OPEN IN REAPER</button>
-      <button class="badge" id="b-daw" title="Who makes the sound: this app, or REAPER (in the background). Click to switch."><i></i>ENGINE: APP</button>
+      <button class="badge" id="b-sync" title="Songs, sync, REAPER, invite: click"><i></i>SONGS</button>
       <span class="badge bad" id="b-split" hidden title="Click + cues only on the LEFT output, the band on the RIGHT">SPLIT L/R</span>
       <span class="badge" id="b-voice"><i></i>VOICE</span>
       <button class="badge ok" id="b-sound" title="No sound? Click to restart the sound engine"><i></i>SOUND</button>
@@ -358,6 +378,34 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
       <div class="say" style="grid-template-columns:1fr"><input type="text" id="members" placeholder="Willem, Thomas, Jonas, Ronny, Sven" aria-label="Band members, separated by commas"></div></div>
   </div>
 </div>
+<div class="board" id="songspop" hidden>
+  <div class="in">
+    <header><span class="ttl"><img src="/app/logo.png" alt="">SONGS</span><div class="tools"><button class="alt" data-close="songspop">CLOSE (esc)</button></div></header>
+    <div class="stat"><div><b id="sp-ver">–</b><small id="sp-from"></small></div><button class="alt" id="sp-update">UPDATE NOW</button></div>
+    <section><h2>WHAT'S NEW</h2><ul class="news" id="sp-news"></ul></section>
+    <section><h2>SETLIST ORDER</h2><div class="order" id="sp-order"></div><div class="note" id="sp-ordernote"></div></section>
+    <section class="reaper-only"><h2>REAPER</h2><div class="row2">
+      <button class="alt" id="b-reaper" title="Open the setlist project in REAPER on this computer">OPEN IN REAPER</button>
+      <button class="badge" id="b-daw" title="Who makes the sound: this app, or REAPER (in the background). Click to switch."><i></i>ENGINE: APP</button>
+    </div><div class="note">Change songs in REAPER and save: everyone gets it. ENGINE: REAPER lets REAPER play while this screen follows.</div></section>
+    <div class="foot"><button id="sp-check">Check my setup</button><button id="sp-invite">Invite a bandmate (QR)</button><button id="sp-backup">Load the backup version</button></div>
+  </div>
+</div>
+<div class="board" id="checkpop" hidden>
+  <div class="in">
+    <header><span class="ttl"><img src="/app/logo.png" alt="">CHECK MY SETUP</span><div class="tools"><button class="alt" data-close="checkpop">CLOSE (esc)</button></div></header>
+    <ul id="ck-list"><li><span>…</span><div>Checking…</div></li></ul>
+  </div>
+</div>
+<div class="board" id="invitepop" hidden>
+  <div class="in">
+    <header><span class="ttl"><img src="/app/logo.png" alt="">JOIN MORTHANE</span><div class="tools"><button class="alt" data-close="invitepop">CLOSE (esc)</button></div></header>
+    <div class="qr" id="iv-qr"></div>
+    <p>Scan with a phone camera: the page with the app for Mac, Windows, Linux and Android. The songs come by themselves.</p>
+    <p><code id="iv-url"></code></p>
+    <div style="display:flex;justify-content:center"><button class="alt" id="iv-copy">COPY LINK</button></div>
+  </div>
+</div>
 <div class="board" id="biblepop" hidden>
   <div class="in" style="width:min(1000px,100%)">
     <header><span class="ttl"><img src="/app/logo.png" alt="">SONG BIBLE · <span id="bp-name"></span></span><div class="tools"><button class="alt" id="bp-close">CLOSE (esc)</button></div></header>
@@ -375,7 +423,7 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
 <div class="cue-edit" id="cue-edit" hidden><small id="cue-edit-h">THE ROBOT SAYS</small><div><input id="cue-edit-t" maxlength="40" placeholder="half time"><button id="cue-edit-ok">OK</button></div><small>empty = the part's name · enter = save · esc = cancel</small></div>
 <div class="menu-pop" id="menu-pop" hidden>
   <b>SONG</b><button data-menu="restart">Restart</button><button data-menu="prev">Previous song</button><button data-menu="next">Next song</button><button data-menu="loop">Loop this part</button><button data-menu="run">Run the set</button><button data-menu="mixreset">Reset this song's mix</button>
-  <b>SONGS · REAPER</b><button data-menu="sync">Update songs from Drive</button><button data-menu="backup">Load the backup version</button><button data-menu="reaper" class="reaper-only">Open in REAPER</button>
+  <b>SONGS · BAND</b><button data-menu="songs">Songs, sync &amp; REAPER…</button><button data-menu="check">Check my setup</button><button data-menu="invite">Invite a bandmate (QR)</button>
   <b>SONG BIBLE</b><button data-menu="bible">Open the song bible</button>
   <b>ROBOT</b><button data-menu="say">Say something</button><button data-menu="board">Soundboard</button>
   <b>VIEW</b><button data-menu="ambient">Ambient background on/off</button><button data-menu="sound">Restart the sound</button>
@@ -385,6 +433,7 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
 <div class="engage" id="engage"><div><img src="/app/logo.png" alt=""><h1>MORTHANE <b>//</b><br>REHEARSAL</h1><p>Browsers only start sound after one click.</p><button id="engage-b">START THE ENGINE</button></div></div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="/app/qrcode.js"></script>
 <script>
 'use strict';
 /* ---------- 3. ENGINE ---------- */
@@ -1436,7 +1485,7 @@ document.addEventListener('keydown', e => {
   else if (k === 't' || k === 'T') { e.preventDefault(); window.focusSay(); }
   else if (k === ',' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); SETTINGS.show(); }
   else if (k === '-' || k === '_') setTempo(tempo - 0.05); else if (k === '=' || k === '+') setTempo(tempo + 0.05); else if (k === '0') setTempo(1);
-  else if (k === 'Escape') { BOARD.close(); SETTINGS.close(); KEYS_POP.close(); BIBLE.close(); $('menu-pop').hidden = true; }
+  else if (k === 'Escape') { BOARD.close(); SETTINGS.close(); KEYS_POP.close(); BIBLE.close(); PANEL.closeAll(); $('menu-pop').hidden = true; }
   else if (k === 'j' || k === 'J') { $('biblepop').hidden ? BIBLE.show() : BIBLE.close(); }
   else if (k === '?' || (k === '/' && (e.metaKey || e.ctrlKey))) KEYS_POP.show();
   else if (k === 'ArrowRight' && song) transport.part(Math.min(song.parts.length - 1, curPart(songTime()) + 1));
@@ -1578,9 +1627,82 @@ async function openReaper() {
     toast(r.ok ? 'REAPER: ' + (r.project || '').split(/[\\/]/).pop() + ' – save (Cmd/Ctrl+S) and everyone gets it' : r.error);
   } catch (e) { toast('Couldn\'t start REAPER'); }
 }
-$('b-sync').addEventListener('click', () => SYNC.check());
 $('b-reaper').addEventListener('click', openReaper);
-if (IS_PHONE) { $('b-reaper').hidden = true; $('b-daw').hidden = true; for (const el of document.querySelectorAll('.reaper-only')) el.hidden = true; }
+if (IS_PHONE) for (const el of document.querySelectorAll('.reaper-only')) el.hidden = true;
+
+/* ---------- the SONGS panel: status, what's new, setlist order, REAPER, check, invite ---------- */
+const PANEL = (() => {
+  let order = null, canShare = false;
+  const fmt = iso => { try { return new Date(iso).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return iso || ''; } };
+  async function fill() {
+    const st = (await SYNC.status()) || {}, l = st.local || {};
+    canShare = !!st.canShare;
+    $('sp-ver').textContent = l.backup ? 'BACKUP VERSION' : l.exported ? 'VERSION OF ' + fmt(l.exported).toUpperCase() : st.busy ? 'GETTING THE SONGS…' : 'NO SONGS YET';
+    $('sp-from').textContent = st.error ? 'Google Drive: ' + st.error + ' – the songs you have still work.'
+      : (l.by ? 'sent from REAPER by ' + l.by : '') + (st.lastCheck ? (l.by ? ' · ' : '') + 'last checked ' + new Date(st.lastCheck).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '');
+    $('sp-news').innerHTML = (l.changes || []).slice(0, 8).map(c => '<li>' + esc(c) + '</li>').join('') + ((l.changes || []).length > 8 ? '<li>…and ' + (l.changes.length - 8) + ' more</li>' : '');
+    try { localStorage.setItem('morthane-news-seen', String(l.version || '')); } catch (e) {}
+    order = (SET.meta || []).map(m => ({ name: m.name, wip: m.unfinished, bpm: m.bpm }));
+    drawOrder();
+  }
+  function drawOrder() {
+    const box = $('sp-order'); box.classList.toggle('ro', !canShare);
+    box.innerHTML = order.map((m, i) => '<div><i>' + (i + 1) + '</i><span>' + esc(m.name) + (m.wip ? '<span class="wip">WIP</span>' : '') + '</span>'
+      + '<button data-mv="' + i + ':-1" title="earlier">▲</button><button data-mv="' + i + ':1" title="later">▼</button></div>').join('');
+    $('sp-ordernote').textContent = canShare ? 'Changes here go to everyone (through Google Drive and the next REAPER save).'
+      : IS_PHONE ? 'Change the order on a computer with Google Drive, or in REAPER.' : 'To change the order here, install Google Drive for desktop on this computer – or change it in REAPER.';
+  }
+  let saveT = null;
+  $('sp-order').addEventListener('click', e => {
+    const b = e.target.closest('[data-mv]'); if (!b) return;
+    const [i, d] = b.dataset.mv.split(':').map(Number), j = i + d; if (j < 0 || j >= order.length) return;
+    [order[i], order[j]] = [order[j], order[i]]; drawOrder();
+    clearTimeout(saveT); saveT = setTimeout(async () => {
+      try { const r = await (await fetch('/setlist/order', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ order: order.map(m => m.name) }) })).json();
+        toast(r.ok ? 'Setlist order saved – everyone gets it' : (r.error || 'Couldn\'t save the order')); if (r.ok) setTimeout(() => location.reload(), 1200); } catch (x) { toast('Couldn\'t save the order'); }
+    }, 1500);
+  });
+  const show = id => { for (const p of ['songspop', 'checkpop', 'invitepop']) $(p).hidden = p !== id; };
+  for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => { $(b.dataset.close).hidden = true; });
+  for (const p of ['songspop', 'checkpop', 'invitepop']) $(p).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') $(p).hidden = true; });
+  $('sp-update').addEventListener('click', () => SYNC.now());
+  $('sp-backup').addEventListener('click', () => SYNC.backup());
+  $('sp-check').addEventListener('click', () => PANEL.check());
+  $('sp-invite').addEventListener('click', () => PANEL.invite());
+
+  async function check() {
+    show('checkpop'); $('ck-list').innerHTML = '<li><span>…</span><div>Checking…</div></li>';
+    let r = []; try { r = await (await fetch('/setup/check', { cache: 'no-store' })).json(); } catch (e) { r = [{ name: 'The Morthane server', state: 'bad', detail: 'not answering – restart the app' }]; }
+    // the sound, from here
+    r.push(ctx.state === 'running' ? { name: 'Sound', state: 'ok', detail: 'playing at ' + ctx.sampleRate + ' Hz' + (ctx.outputLatency ? ', ' + Math.round(ctx.outputLatency * 1000) + ' ms to your ears' : '') }
+      : { name: 'Sound', state: 'warn', detail: 'click anywhere in the app once to start the sound' });
+    r.push(navigator.onLine ? { name: 'Internet', state: 'ok', detail: 'connected' } : { name: 'Internet', state: 'warn', detail: 'offline – the songs you have keep working' });
+    const icon = { ok: '✓', warn: '!', bad: '✗' };
+    $('ck-list').innerHTML = r.map(x => '<li><span class="' + x.state + '">' + icon[x.state] + '</span><div>' + esc(x.name) + '<small>' + esc(x.detail || '') + '</small></div></li>').join('');
+  }
+  async function invite() {
+    const st = (await SYNC.status()) || {}, url = st.invite || 'https://github.com/sparklesum/morthane-rehearsal#download';
+    const q = qrcode(0, 'M'); q.addData(url); q.make();
+    $('iv-qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+    $('iv-url').textContent = url; show('invitepop');
+    $('iv-copy').onclick = () => { try { navigator.clipboard.writeText(url); toast('Link copied'); } catch (e) { toast(url); } };
+  }
+  return {
+    show: async () => { show('songspop'); await fill(); },
+    check, invite,
+    closeAll: () => show(null),
+  };
+})();
+$('b-sync').addEventListener('click', () => PANEL.show());
+// after an update: tell once what's new
+setTimeout(async () => {
+  const st = await SYNC.status(); const l = (st && st.local) || {};
+  let seen = ''; try { seen = localStorage.getItem('morthane-news-seen') || ''; } catch (e) {}
+  if (l.version && String(l.version) !== seen && (l.changes || []).length) {
+    toast('NEW: ' + l.changes[0] + (l.changes.length > 1 ? ' (+' + (l.changes.length - 1) + ' more – click SONGS)' : ''));
+    try { localStorage.setItem('morthane-news-seen', String(l.version)); } catch (e) {}
+  }
+}, 3000);
 
 /* ---------- 5. TALKING TO THE STREAM DECK ---------- */
 // What the deck needs to show, sent up to 10 times a second while playing (and on every change)
@@ -1696,7 +1818,7 @@ window.MENU = {
       ci4: () => setCI('4'), ci8: () => setCI('8'), ciinf: () => setCI('inf'), ci0: () => setCI('0'),
       slower: () => setTempo(tempo - 0.05), faster: () => setTempo(tempo + 0.05), realtempo: () => setTempo(1),
       say: () => window.focusSay(), board: () => BOARD.show(), settings: () => SETTINGS.show(), split: () => setSplit(!SPLIT),
-      sync: () => SYNC.now(), backup: () => SYNC.backup(), reaper: () => openReaper(),
+      songs: () => PANEL.show(), check: () => PANEL.check(), invite: () => PANEL.invite(),
       bible: () => BIBLE.show(), ambient: () => AMB.toggle(), sound: () => recoverAudio('manual'), keys: () => KEYS_POP.show(), 'keys-close': () => KEYS_POP.close(),
     };
     if (A[id]) A[id]();

@@ -19,7 +19,8 @@
  "_dials": "How many dial clicks move one song / part / layer, and how many dB one click of LEVEL changes.",
  "keepMacAwake": true,
  "drive": {
-  "rootId": "1Ul4XW1HDtciXkv9lgAijYl0YJJRpMpwt"
+  "rootId": "1Ul4XW1HDtciXkv9lgAijYl0YJJRpMpwt",
+  "invite": "https://github.com/sparklesum/morthane-rehearsal#download"
  },
  "_drive": "The shared Google Drive folder \"Morthane Rehearsal\" (readable by link). latest.json and the stems are found inside it by name."
 }

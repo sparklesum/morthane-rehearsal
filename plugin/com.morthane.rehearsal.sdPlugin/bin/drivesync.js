@@ -216,7 +216,7 @@ function createDriveSync(opts) {
       const used = new Set(); for (const f of L.setlist.order) for (const t of Object.values((L.songs[f] || {}).tracks || {})) if (t.src) used.add(stemName(t.src));
       for (const n of fs.readdirSync(STEMS)) if (!used.has(n)) { fs.rmSync(path.join(STEMS, n), { force: true }); }
       for (const k of Object.keys(local.stems)) if (!used.has(stemName(k))) delete local.stems[k];
-      Object.assign(local, { version: backup ? 0 : L.version, exported: L.exported, at: new Date().toISOString(), backup: !!backup });
+      Object.assign(local, { version: backup ? 0 : L.version, exported: L.exported, by: L.by, changes: L.changes || [], at: new Date().toISOString(), backup: !!backup });
       saveLocal();
       st.phase = backup ? 'backup loaded' : 'updated';
       if (opts.onUpdated) opts.onUpdated(local);
@@ -229,8 +229,9 @@ function createDriveSync(opts) {
     return st;
   }
 
-  const status = () => ({ ...st, local: { version: local.version, exported: local.exported, backup: local.backup }, configured: !!cfg().rootId });
-  return { run, status };
+  const status = () => ({ ...st, local: { version: local.version, exported: local.exported, by: local.by, changes: local.changes || [], backup: local.backup }, configured: !!cfg().rootId, invite: cfg().invite });
+  const reachable = async () => { try { return (await listFolder(cfg().rootId)).some(e => e.name === 'latest.json'); } catch (e) { return false; } };
+  return { run, status, reachable };
 }
 
 module.exports = { createDriveSync, unzip, findSetRoot, listFolder };

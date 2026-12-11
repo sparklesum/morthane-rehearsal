@@ -3,6 +3,7 @@
 -- Every time you SAVE the Morthane setlist project (Cmd/Ctrl+S), it syncs it to the shared Google Drive folder:
 -- song changes go up in seconds; the audio (a big zip) only when audio changed. The old audio stays as the backup.
 -- Only projects inside the "Morthane Rehearsal" Drive folder (or named "Morthane...") are synced.
+-- It also watches "Morthane Rehearsal/3 Inbox": new stems there go into the project after a yes/no question.
 
 local here = debug.getinfo(1, "S").source:match("^@(.*)[/\\]") or (reaper.GetResourcePath() .. "/Scripts/Morthane")
 local ok, M = pcall(dofile, here .. "/Morthane - Sync core.lua")
@@ -18,6 +19,7 @@ local function tip(text)
 end
 
 local last_proj, last_dirty, due, tip_until = nil, nil, nil, 0
+local next_inbox, asked = 0, nil
 local function is_morthane(fn)
   if not fn or fn == "" then return false end
   return fn:find("Morthane Rehearsal", 1, true) ~= nil or (fn:match("([^/\\]+)$") or ""):lower():find("morthane", 1, true) ~= nil
@@ -45,6 +47,27 @@ local function loop()
     end
   end
   if tip_until > 0 and reaper.time_precise() > tip_until then tip_until = 0; reaper.TrackCtl_SetToolTip("", 0, 0, false) end
+  -- the Inbox: new stems dropped in "3 Inbox" go into the project (asks first), then it saves and syncs
+  if is_morthane(fn) and reaper.time_precise() >= next_inbox then
+    next_inbox = reaper.time_precise() + 15
+    local root = M.drive_root(fn:match("(.*)[/\\]"), false)
+    if root then
+      local files = M.inbox_files(root)
+      local key = table.concat(files, "|")
+      if #files > 0 and key ~= asked then
+        asked = key
+        local list = "- " .. table.concat(files, "\n- ")
+        if reaper.ShowMessageBox(#files .. " new file(s) in the Morthane Inbox:\n\n" .. list .. "\n\nPut them in the project now? (the old stems go to 2 Backup)", "Morthane Inbox", 4) == 6 then
+          reaper.Undo_BeginBlock()
+          local n, msgs = M.import_inbox(root, fn:match("(.*)[/\\]"))
+          reaper.Undo_EndBlock("Morthane: stems from the Inbox", -1)
+          if n > 0 then reaper.Main_SaveProject(0, false) end           -- saving = everyone gets it
+          reaper.ShowMessageBox(table.concat(msgs, "\n") .. (n > 0 and "\n\nSaved and synced. Undo with Cmd/Ctrl+Z if it's wrong." or ""), "Morthane Inbox", 0)
+          asked = nil
+        end
+      end
+    end
+  end
   reaper.defer(loop)
 end
 loop()

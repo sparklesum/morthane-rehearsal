@@ -25,6 +25,7 @@ import java.util.regex.Pattern;
 public class DriveSync {
     // the shared folder "Morthane Rehearsal"; everything inside is found by name
     static final String ROOT_ID = "1Ul4XW1HDtciXkv9lgAijYl0YJJRpMpwt";
+    static final String INVITE = "https://github.com/sparklesum/morthane-rehearsal#download";
     static String DL = "https://drive.usercontent.google.com/download";
     static String LIST = "https://drive.google.com/embeddedfolderview";
 
@@ -40,11 +41,14 @@ public class DriveSync {
         try {
             JSONObject o = new JSONObject();
             o.put("busy", busy); o.put("phase", phase); o.put("progress", progress); o.put("configured", true);
+            o.put("invite", INVITE); o.put("canShare", false); if (lastCheck > 0) o.put("lastCheck", lastCheck);
             if (error != null) o.put("error", error);
             JSONObject local = new JSONObject();
             if (prefs.contains("drive_version")) local.put("version", prefs.getLong("drive_version", 0));
             if (prefs.contains("drive_exported")) local.put("exported", prefs.getString("drive_exported", ""));
             local.put("backup", prefs.getBoolean("drive_backup", false));
+            if (prefs.contains("drive_by")) local.put("by", prefs.getString("drive_by", ""));
+            local.put("changes", new JSONArray(prefs.getString("drive_changes", "[]")));
             o.put("local", local);
             return o.toString();
         } catch (Exception e) { return "{}"; }
@@ -154,6 +158,7 @@ public class DriveSync {
         File[] all = stemDir.listFiles();
         if (all != null) for (File x : all) if (!used.contains(x.getName())) x.delete();
         prefs.edit().putLong("drive_version", backup ? 0 : ver).putString("drive_exported", L.optString("exported", ""))
+                .putString("drive_by", L.optString("by", "")).putString("drive_changes", L.optJSONArray("changes") == null ? "[]" : L.optJSONArray("changes").toString())
                 .putBoolean("drive_backup", backup).apply();
         phase = backup ? "backup loaded" : "updated";
         listener.updated(backup);

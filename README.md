@@ -8,7 +8,9 @@ Google Drive: "Morthane Rehearsal" (readable by link)
 ├─ latest.json            what REAPER saved last: order, parts, levels, lyrics, and where every stem is
 ├─ 1 REAPER project/      the REAPER project; its Audio folder holds every stem (Song - LAYER.ext)
 ├─ 2 Backup/              previous.json (the version before) + stems that were replaced
-└─ Morthane text.json     lyrics, cue words, notes
+├─ 3 Inbox/               drop "Song - LAYER.ext" here; REAPER asks once and puts it in the project
+├─ Setlist overview.txt   the set in plain text (tempo, parts, lyrics) for anyone without the app
+└─ Morthane text.json     lyrics, cue words, notes, setlist order (also editable from the app)
 
 REAPER: save the setlist project → the auto sync rewrites latest.json (and fills 2 Backup)
 Apps:   on start, every 10 minutes and with the SONGS badge: read latest.json, download only the stems
@@ -29,6 +31,12 @@ Always the newest version:
 
 First start, once per computer: macOS says it can't check the app → System Settings › Privacy & Security › **Open Anyway**.
 Windows says "Windows protected your PC" → **More info › Run anyway**. Android: allow installing from this source.
+
+## In the app
+
+Everything about songs sits behind **SONGS** at the top: version + UPDATE NOW, what's new, the setlist order,
+REAPER (open the project, ENGINE: APP/REAPER), and at the bottom Check my setup · Invite a bandmate (QR) ·
+Load the backup version. The same three are in the menu.
 
 ## Working on the songs (REAPER)
 

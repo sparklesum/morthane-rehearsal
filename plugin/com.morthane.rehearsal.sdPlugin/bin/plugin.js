@@ -282,7 +282,47 @@ http.createServer((req, res) => {
     return HOST.openReaper({ hidden: false, scripts: REAPER_SCRIPTS }, (err, proj) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: !err, error: err, project: proj })); });
   if (url === '/reaper/info') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ ...HOST.info(), up: rpUp() })); }
   // songs from Google Drive: status, UPDATE now, load the backup
-  if (url === '/sync/status') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify(DRIVE.status())); }
+  if (url === '/sync/status') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ ...DRIVE.status(), canShare: !!HOST.findDriveFolder() })); }
+  // the setlist order from the SONGS panel: shared through Google Drive (Morthane text.json), REAPER's next save takes it
+  if (url === '/setlist/order' && req.method === 'POST') return body(req, b => {
+    const out = r => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(r)); };
+    const names = (b && Array.isArray(b.order)) ? b.order.map(String) : null; if (!names) return out({ ok: false, error: 'no order' });
+    const dir = HOST.findDriveFolder(); if (!dir) return out({ ok: false, error: 'No Google Drive for desktop on this computer – change the order in REAPER' });
+    try {
+      const file = path.join(dir, 'Morthane text.json'); let t = {}; try { t = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) {}
+      t.order = names; fs.writeFileSync(file, JSON.stringify(t, null, 1));
+      // right away on this computer too
+      const sl = path.join(SONGS_DIR, 'setlist.json'), cur = JSON.parse(fs.readFileSync(sl, 'utf8'));
+      const nameOf = f => { try { return JSON.parse(fs.readFileSync(path.join(SONGS_DIR, f, 'song.json'), 'utf8')).name; } catch (e) { return f; } };
+      const rank = f => { const i = names.indexOf(nameOf(f)); return i < 0 ? 1e6 : i; };
+      cur.order = cur.order.slice().sort((x, y) => rank(x) - rank(y)); fs.writeFileSync(sl, JSON.stringify(cur, null, 1));
+      out({ ok: true });
+    } catch (e) { out({ ok: false, error: String(e.message || e) }); }
+  });
+  // CHECK MY SETUP: plain words for what works and what doesn't
+  if (url === '/setup/check') {
+    (async () => {
+      const r = [], add = (name, state, detail) => r.push({ name, state, detail });
+      const st = DRIVE.status();
+      if (!st.configured) add('Google Drive', 'bad', 'no Drive folder set up in this app');
+      else if (await DRIVE.reachable()) add('Google Drive', 'ok', 'the Morthane folder answers');
+      else add('Google Drive', 'bad', 'can\'t reach the Morthane folder – internet? still shared by link?');
+      let missing = [], songs = 0;
+      try {
+        const set = JSON.parse(fs.readFileSync(path.join(SONGS_DIR, 'setlist.json'), 'utf8'));
+        for (const f of set.order) { songs++; const s = JSON.parse(fs.readFileSync(path.join(SONGS_DIR, f, 'song.json'), 'utf8'));
+          for (const t of Object.values(s.tracks || {})) if (!fs.existsSync(path.join(SONGS_DIR, f, t.file))) missing.push(s.name + ' ' + t.file); }
+        add('Songs', missing.length ? 'bad' : 'ok', missing.length ? 'missing: ' + missing.slice(0, 4).join(', ') + ' – click UPDATE NOW' : songs + ' songs, all stems there' + (st.local && st.local.exported ? ' (version of ' + new Date(st.local.exported).toLocaleString() + ')' : ''));
+      } catch (e) { add('Songs', 'bad', 'no songs yet – click UPDATE NOW'); }
+      const h = HOST.info();
+      add('Google Drive on this computer', h.drive ? 'ok' : 'warn', h.drive ? 'found: ' + h.drive : 'not installed – only needed to change songs (REAPER) or the setlist order');
+      add('REAPER', h.reaper ? 'ok' : 'warn', h.reaper ? (h.project ? 'installed, project found' : 'installed, but the setlist project isn\'t on this computer (Google Drive)') : 'not installed – only needed to change songs');
+      if (h.reaper) add('REAPER web remote', rpUp() ? 'ok' : 'warn', rpUp() ? 'REAPER answers (ENGINE: REAPER and the deck work)' : 'off or REAPER closed – only needed for ENGINE: REAPER (REAPER › Settings › Control/OSC/web › Web browser interface, port 8080)');
+      add('Stream Deck', socket ? 'ok' : 'warn', socket ? 'connected' : 'not connected – only needed for the deck (install the Morthane Stream Deck plugin)');
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(r));
+    })();
+    return;
+  }
   if (url === '/sync/now' && req.method === 'POST') { DRIVE.run(true); res.writeHead(202); return res.end(); }
   if (url === '/sync/check' && req.method === 'POST') { DRIVE.run(false); res.writeHead(202); return res.end(); }
   if (url === '/sync/backup' && req.method === 'POST') { DRIVE.run(true, 'backup'); res.writeHead(202); return res.end(); }

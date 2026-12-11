@@ -222,6 +222,17 @@
     if (path === '/sync/status') { let s = {}; try { s = JSON.parse(A.syncStatus()); } catch (e) {} return ok(s); }
     if (/^\/sync\/(now|check|backup)$/.test(path)) { A.syncRun(path.split('/')[2]); return ok(undefined, 202); }
     if (path === '/daw') return ok({ up: false, name: 'REAPER' });
+    if (path === '/setlist/order') return ok({ ok: false, error: 'Change the order on a computer with Google Drive, or in REAPER' });
+    if (path === '/setup/check') {                     // CHECK MY SETUP on the phone
+      let s = {}; try { s = JSON.parse(A.syncStatus()); } catch (e) {}
+      const r = [];
+      r.push(s.error ? { name: 'Google Drive', state: 'bad', detail: s.error } : { name: 'Google Drive', state: s.lastCheck ? 'ok' : 'warn', detail: s.lastCheck ? 'the Morthane folder answers' : 'not checked yet – tap UPDATE NOW' });
+      const src = A.songSource();
+      r.push(src === 'none' ? { name: 'Songs', state: 'bad', detail: 'no songs yet – tap UPDATE NOW (needs internet once)' } : { name: 'Songs', state: 'ok', detail: 'on this phone' + (s.local && s.local.exported ? ' (version of ' + new Date(s.local.exported).toLocaleString() + ')' : '') });
+      const d = A.deckStatus();
+      r.push(/ok|ready|connected/i.test(d) ? { name: 'Stream Deck', state: 'ok', detail: 'connected over USB' } : { name: 'Stream Deck', state: 'warn', detail: 'not connected – only needed for the deck (USB, allow access when asked)' });
+      return ok(r);
+    }
     if (path.startsWith('/reaper/')) return ok({ ok: false, error: 'REAPER runs on a computer' });
     return realFetch(input, opt);
   };
