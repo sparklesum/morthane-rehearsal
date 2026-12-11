@@ -191,6 +191,8 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
 #songspop .in{width:min(760px,100%);gap:16px}
 .badge.big-b{border-color:var(--limeDim);color:var(--lime);font-weight:700;padding:6px 14px;letter-spacing:.14em;background:#0d1409}
 .badge.big-b:hover{background:var(--lime);color:#071000}
+.badge.ver-b{color:var(--sub);font-weight:600}
+.badge.ver-b:hover{color:var(--lime);border-color:var(--limeDim)}
 .badge.upd-b{background:var(--lime);color:#071000;border-color:var(--lime);font-weight:800;padding:6px 14px;letter-spacing:.14em;animation:updglow 2s infinite}
 .badge.upd-b[hidden]{display:none} .badge.upd-b.busy{animation:none;background:#2a3a14;color:var(--lime)}
 @keyframes updglow{50%{box-shadow:0 0 18px #a6e22e88}}
@@ -320,12 +322,12 @@ body.tempo-off .kicker{color:var(--red)} body.tempo-off #time-h::after{content:'
       <span class="badge" id="b-deck"><i></i>STREAM DECK</span>
       <button class="badge big-b" id="b-sync" title="Songs: version, what's new, setlist order, update, invite"><i></i>SONGS</button>
       <button class="badge big-b reaper-only" id="b-reaper-h" title="Open the setlist project in REAPER on this computer">REAPER ▸</button>
-      <button class="badge upd-b" id="b-update" hidden title="A new version of the app is ready: one click updates the app and the Stream Deck plugin">UPDATE</button>
       <span class="badge bad" id="b-split" hidden title="Click + cues only on the LEFT output, the band on the RIGHT">SPLIT L/R</span>
       <span class="badge" id="b-voice"><i></i>VOICE</span>
       <button class="badge ok" id="b-sound" title="No sound? Click to restart the sound engine"><i></i>SOUND</button>
       <span class="badge" id="b-amb" hidden><i></i>AMBIENT</span>
       <button class="badge web-only" id="b-menu" title="Everything else: settings, soundboard, folders, shortcuts">☰ MENU</button>
+      <button class="badge ver-b" id="b-update" hidden title="Click to check for a new version">v–</button>
       <span class="badge" id="b-clock">--:--</span>
     </div>
   </header>
@@ -1870,25 +1872,37 @@ $('b-reaper-h').addEventListener('click', openReaper);
 const UPDATE = (() => {
   const U = window.MORTHANE_UPDATER, b = $('b-update');
   if (!U) return null;
-  let busyPoll = null, lastErr = null;
+  b.hidden = false;
+  let busyPoll = null, lastErr = null, checking = false;
   async function draw() {
-    let s; try { s = await U.status(); } catch (e) { return; }
-    b.hidden = !(s.available || s.busy);
-    b.classList.toggle('busy', !!s.busy);
-    b.textContent = s.busy ? 'UPDATING ' + Math.round(s.progress * 100) + '%' : 'UPDATE ▸ ' + s.latest;
-    b.title = s.busy ? s.step : 'Version ' + s.latest + ' is ready (you have ' + s.current + '). One click: the app and the Stream Deck plugin update, the app restarts.';
+    let s; try { s = await U.status(); } catch (e) { return null; }
+    b.className = 'badge ' + (s.busy ? 'upd-b busy' : s.available ? 'upd-b' : 'ver-b');
+    b.textContent = s.busy ? 'UPDATING ' + Math.round(s.progress * 100) + '%' : s.available ? 'UPDATE ▸ ' + s.latest : checking ? 'CHECKING…' : 'v' + s.current;
+    b.title = s.busy ? s.step : s.available ? 'Version ' + s.latest + ' is ready (you have ' + s.current + '). One click: the app and the Stream Deck plugin update, the app restarts.'
+      : 'You have version ' + s.current + '. Click to check for a new one' + (s.checked ? ' (last checked ' + new Date(s.checked).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ')' : '') + '.';
     if (s.error && s.error !== lastErr) { lastErr = s.error; if (!/Could not check/.test(s.error)) toast(s.error); }
     if (!s.busy && busyPoll) { clearInterval(busyPoll); busyPoll = null; }
+    return s;
+  }
+  async function checkNow() {
+    checking = true; draw();
+    let s; try { s = await U.check(); } catch (e) {}
+    checking = false; s = await draw();
+    if (!s) return;
+    if (s.error && /Could not check/.test(s.error)) toast('Could not reach GitHub to check for updates. Internet?');
+    else if (!s.available) toast('You have the newest version (' + s.current + ')');
+    else toast('Version ' + s.latest + ' is ready: click UPDATE');
   }
   b.addEventListener('click', async () => {
     const s = await U.status(); if (s.busy) return;
+    if (!s.available) return checkNow();
     if (playing) { toast('Stop the song first, then update'); return; }
     if (!confirm('Update to version ' + s.latest + '?\n\nThe new app and the new Stream Deck plugin are downloaded and installed, then the app restarts (about a minute).\nIf the Stream Deck app asks to install the plugin: click Install.')) return;
     await U.install(); toast('Updating… the app restarts by itself');
     clearInterval(busyPoll); busyPoll = setInterval(draw, 500); draw();
   });
-  setTimeout(draw, 7000); setInterval(draw, 60000);
-  return { draw };
+  draw(); setTimeout(draw, 7000); setInterval(draw, 30000);
+  return { draw, checkNow };
 })();
 // after an update: tell once what's new
 setTimeout(async () => {
