@@ -25,7 +25,7 @@ Always the newest version:
 | Windows | [Morthane-Rehearsal-Windows.exe](https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-Rehearsal-Windows.exe) |
 | Linux | [Morthane-Rehearsal-Linux.AppImage](https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-Rehearsal-Linux.AppImage) |
 | Android | [Morthane-Rehearsal-Android.apk](https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-Rehearsal-Android.apk) |
-| Stream Deck + | [Morthane-StreamDeck-Plugin.zip](https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-StreamDeck-Plugin.zip) |
+| Stream Deck + | [Morthane-Rehearsal.streamDeckPlugin](https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-Rehearsal.streamDeckPlugin) (double-click to install) |
 
 First start, once per computer: macOS says it can't check the app → System Settings › Privacy & Security › **Open Anyway**.
 Windows says "Windows protected your PC" → **More info › Run anyway**. Android: allow installing from this source.

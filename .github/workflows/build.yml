@@ -4,7 +4,7 @@
 #   https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-Rehearsal-Windows.exe
 #   https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-Rehearsal-Linux.AppImage
 #   https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-Rehearsal-Android.apk
-#   https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-StreamDeck-Plugin.zip
+#   https://github.com/sparklesum/morthane-rehearsal/releases/latest/download/Morthane-Rehearsal.streamDeckPlugin
 # The Android app is built and signed here when the secret MORTHANE_KEYSTORE_B64 (the band key) is set;
 # otherwise the signed APK in android/release/ is published.
 name: build
@@ -66,8 +66,8 @@ jobs:
         run: node tools/plugin-package.js
       - uses: actions/upload-artifact@v4
         with:
-          name: Morthane-StreamDeck-Plugin.zip
-          path: dist/Morthane-StreamDeck-Plugin.zip
+          name: Morthane-Rehearsal.streamDeckPlugin
+          path: dist/Morthane-Rehearsal.streamDeckPlugin
 
   android:
     runs-on: ubuntu-latest
@@ -120,4 +120,4 @@ jobs:
           VER="v2.0.${{ github.run_number }}"
           gh release create "$VER" files/* --repo "$GITHUB_REPOSITORY" --latest \
             --title "Morthane Rehearsal $VER" \
-            --notes "Download for your computer or phone: Mac (.dmg), Windows (.exe), Linux (.AppImage), Android (.apk). Stream Deck: Morthane-StreamDeck-Plugin.zip. The songs come from the band's Google Drive by themselves."
+            --notes "Download for your computer or phone: Mac (.dmg), Windows (.exe), Linux (.AppImage), Android (.apk). Stream Deck: Morthane-Rehearsal.streamDeckPlugin. The songs come from the band's Google Drive by themselves."
