@@ -64,6 +64,8 @@ button.badge{background:none;cursor:pointer;font:inherit;font-size:12px} button.
 .badge i{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
 
 main{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+/* start-up: the atomic blast plays on its own, then the screen fades in */
+body.intro main,body.intro header{opacity:0;transform:scale(.985)} main,header{transition:opacity 1s ease,transform 1s ease}
 .stage{padding:18px 26px 20px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:16px;min-height:0;overflow:hidden}
 .side{border-left:1px solid var(--line);padding:16px 18px;overflow:auto;display:grid;align-content:start;gap:18px}
 
@@ -1081,12 +1083,48 @@ const AMB = (() => {
     d = Math.min(1.5, devicePixelRatio || 1); W = c.width = Math.round(innerWidth * d); H = c.height = Math.round(innerHeight * d);
     dust = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), v: 0.02 + Math.random() * 0.05, r: 0.6 + Math.random() * 1.6, a: 0.25 + Math.random() * 0.5 }));
     const rnd = s => { let x = Math.sin(s) * 10000; return x - Math.floor(x); };
-    // a city skyline: two rows of buildings (back row lower and lighter), each with a few lit windows
+    // a destroyed, abandoned city: two rows of ruins (back row lower and lighter). Each building is a shape
+    // made once here: broken jagged top, some leaning, some only a bare steel frame, blown-out windows,
+    // a few dying lights, rebar sticking out, rubble at the foot. Smoke rises from a few of them.
+    const hz0 = H * 0.58;
     city = [0, 1].map(row => { const out = []; let x = -10 * d, i = 0;
-      while (x < W) { const w = (row ? 26 : 34) * d * (0.7 + rnd(i * 3.1 + row * 50) * 1.3), tall = rnd(i * 5.7 + row * 90), h = H * (row ? 0.05 + tall * 0.11 : 0.04 + tall * 0.17);
-        const nearC = Math.abs(x + w / 2 - W / 2) < W * 0.12; out.push({ x, w, h: nearC && !row ? h * 0.55 : h, roof: rnd(i * 9.9 + row) > 0.75 ? 1 : rnd(i * 4.4) > 0.8 ? 2 : 0, seed: i * 13 + row * 7 });
-        x += w + (row ? 3 : 6) * d * rnd(i * 2.3 + row); i++; } return out; });
+      while (x < W) {
+        const R = k => rnd(i * 7.31 + row * 97 + k * 3.17);
+        const w = (row ? 26 : 34) * d * (0.7 + R(1) * 1.3), tall = R(2), nearC = Math.abs(x + w / 2 - W / 2) < W * 0.12;
+        let h = H * (row ? 0.05 + tall * 0.11 : 0.04 + tall * 0.17); if (nearC && !row) h *= 0.55;
+        const top = hz0 - h, lean = R(3) > 0.8 ? (R(4) - 0.5) * w * 0.35 : 0;
+        const frame = !row && R(5) > 0.84 && h > H * 0.09;        // only the steel frame is left above a certain floor
+        const solidTop = frame ? top + h * (0.35 + R(6) * 0.3) : top;
+        // the outline: left wall, a broken jagged top, right wall
+        const pts = [[x, hz0], [x + lean * 0.4, solidTop + h * 0.05 * R(7)]];
+        const n = 3 + Math.floor(R(8) * 4);
+        for (let k = 1; k < n; k++) {
+          const px = x + lean * (1 - k / n) * 0.4 + w * k / n, bite = R(10 + k) > 0.72 ? h * (0.15 + R(20 + k) * 0.35) : h * 0.08 * R(30 + k);
+          pts.push([px - w * 0.04, solidTop + bite * 0.4], [px, solidTop + bite]);
+        }
+        pts.push([x + w, solidTop + h * 0.12 * R(9)], [x + w, hz0]);
+        const shape = new Path2D(); shape.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) shape.lineTo(q[0], q[1]); shape.closePath();
+        // blown-out windows (dark holes), a few with a dying light
+        const holes = [], lights = [];
+        for (let wy = solidTop + 10 * d; wy < hz0 - 8 * d; wy += 9 * d) for (let wx = x + 5 * d; wx < x + w - 6 * d; wx += 8 * d) {
+          const v = rnd(wx * 0.37 + wy * 0.71 + row * 11);
+          if (v > 0.55) holes.push([wx, wy, (2.5 + (v > 0.9 ? 3 : 0)) * d, 3.5 * d]);
+          else if (v < 0.025) lights.push([wx, wy, 2.5 * d, 3.5 * d, rnd(wx + wy)]);
+        }
+        // rebar / bent beams sticking out of the broken top
+        const rebar = []; for (let k = 0; k < 2 + Math.floor(R(40) * 3); k++) { const bx = x + w * (0.15 + R(41 + k) * 0.7), by = solidTop + h * 0.1 * R(50 + k);
+          rebar.push([bx, by, bx + (R(60 + k) - 0.5) * 8 * d, by - (4 + R(70 + k) * 10) * d]); }
+        // rubble at the foot
+        const rubble = new Path2D(); let rx = x - w * 0.15; rubble.moveTo(rx, hz0);
+        while (rx < x + w * 1.15) { rx += (3 + R(80 + rx) * 6) * d; rubble.lineTo(rx, hz0 - (1 + rnd(rx * 1.7) * (row ? 3 : 6)) * d); }
+        rubble.lineTo(x + w * 1.15, hz0); rubble.closePath();
+        out.push({ x, w, h, top, solidTop, frame, shape, holes, lights, rebar, rubble, cx: x + w / 2, smoke: !row && R(90) > 0.86 && !nearC });
+        x += w + (row ? 3 : 6) * d * R(99); i++;
+      }
+      return out; });
+    smoke = []; city[0].filter(b => b.smoke).forEach(b => { for (let k = 0; k < 14; k++) smoke.push({ b, t: Math.random() }); });
   }
+  let smoke = [];
   function frame(now) {
     raf = requestAnimationFrame(frame);
     if (document.hidden || now - last < 33) return;
@@ -1097,23 +1135,43 @@ const AMB = (() => {
     const sky = g.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, 'rgba(5,6,5,0)'); sky.addColorStop(1, 'rgba(166,226,46,0.16)');
     g.fillStyle = sky; g.fillRect(0, 0, W, hz);
     // the start-up blast (once, quick), far away behind the city
-    if (!introT) introT = now;
+    // it starts when the app opens (in a browser: once the start screen is gone, so it isn't hidden behind it)
+    if (!introT) { const e = document.getElementById('engage'); if (!e || e.hidden || getComputedStyle(e).display === 'none') { introT = now; document.body.classList.add('intro'); setTimeout(() => document.body.classList.remove('intro'), INTRO_MS - 300); } }
+    if (!introT) { g.clearRect(0, 0, W, H); return; }
     if (now - introT < INTRO_MS) blast(now, hz); else blastGlow = 0;
     const sx = W * 0.5;
-    // the city in front of the blast: dark buildings, lit on the side facing it, a few windows
+    // the ruined city in front of the blast: dark broken shapes, lit on the side facing the blast
     const glowNow = blastGlow;
+    // smoke from a few ruins (behind the front row): slow, dark, rising and spreading
+    for (const p of smoke) {
+      if (!still) { p.t += dt * 0.045; if (p.t > 1) p.t -= 1; }
+      const b = p.b, y = b.solidTop - p.t * H * 0.32, r = (4 + p.t * 34) * d, x = b.cx + Math.sin(p.t * 5 + b.x) * 8 * d + p.t * 40 * d;
+      g.fillStyle = 'rgba(28,34,24,' + (0.5 * (1 - p.t) * Math.min(1, p.t * 6)).toFixed(3) + ')';
+      g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+    }
     city.forEach((row, k) => {
+      const body = k ? '#0c1209' : '#070a06';
       for (const b of row) {
-        const top = hz - b.h, cxB = b.x + b.w / 2, toward = cxB < W / 2 ? 1 : -1;
-        g.fillStyle = k ? '#0c1209' : '#070a06'; g.fillRect(b.x, top, b.w, b.h);
-        if (b.roof === 1) { g.fillRect(b.x + b.w * 0.4, top - b.h * 0.12, b.w * 0.12, b.h * 0.12); }
-        if (b.roof === 2) { g.beginPath(); g.moveTo(b.x, top); g.lineTo(cxB, top - b.w * 0.5); g.lineTo(b.x + b.w, top); g.fill(); }
-        const rim = (0.25 + 0.6 * glowNow) * (k ? 0.6 : 1) * Math.max(0.25, 1 - Math.abs(cxB - W / 2) / (W * 0.6));
-        g.fillStyle = 'rgba(166,226,46,' + rim.toFixed(3) + ')';
-        g.fillRect(toward > 0 ? b.x + b.w - 1.5 * d : b.x, top, 1.5 * d, b.h); g.fillRect(b.x, top, b.w, 1.2 * d);
-        for (let wy = top + 8 * d; wy < hz - 6 * d; wy += 9 * d) for (let wx = b.x + 5 * d; wx < b.x + b.w - 5 * d; wx += 8 * d) {
-          const v = Math.sin(b.seed * 12.9 + wx * 0.37 + wy * 0.71); if (v > 0.93) { g.fillStyle = 'rgba(166,226,46,' + (k ? 0.18 : 0.32) + ')'; g.fillRect(wx, wy, 2.5 * d, 3.5 * d); }
+        g.fillStyle = body; g.fill(b.rubble); g.fill(b.shape);
+        if (b.frame) {                                             // the bare steel frame above the solid part
+          g.strokeStyle = body; g.lineWidth = 2 * d; g.beginPath();
+          for (let fx = b.x; fx <= b.x + b.w + 0.5; fx += b.w / 3) { g.moveTo(fx, b.solidTop); g.lineTo(fx, b.top + (fx - b.x) * 0.15); }
+          for (let fy = b.solidTop; fy > b.top; fy -= 9 * d) { g.moveTo(b.x, fy); g.lineTo(b.x + b.w * (0.4 + 0.6 * ((fy - b.top) / (b.solidTop - b.top))), fy); }
+          g.stroke();
         }
+        g.strokeStyle = body; g.lineWidth = 1.2 * d; g.beginPath();
+        for (const r of b.rebar) { g.moveTo(r[0], r[1]); g.lineTo(r[2], r[3]); } g.stroke();
+        // the side facing the blast catches a little light
+        const rim = (0.18 + 0.6 * glowNow) * (k ? 0.6 : 1) * Math.max(0.25, 1 - Math.abs(b.cx - W / 2) / (W * 0.6));
+        g.save(); g.clip(b.shape);
+        g.fillStyle = 'rgba(166,226,46,' + rim.toFixed(3) + ')';
+        if (b.cx < W / 2) g.fillRect(b.x + b.w - 1.5 * d, b.top, 1.5 * d, b.h); else g.fillRect(b.x, b.top, 1.5 * d, b.h);
+        g.fillStyle = '#020302'; for (const h of b.holes) g.fillRect(h[0], h[1], h[2], h[3]);
+        for (const l of b.lights) {                                // a few lights still on, flickering
+          const fl = still ? 1 : (Math.sin(now / (180 + l[4] * 900) + l[4] * 40) > -0.6 ? 1 : 0.25);
+          g.fillStyle = 'rgba(166,226,46,' + ((k ? 0.16 : 0.3) * fl).toFixed(3) + ')'; g.fillRect(l[0], l[1], l[2], l[3]);
+        }
+        g.restore();
       }
     });
     // floor: perspective grid, one line per beat while playing
