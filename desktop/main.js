@@ -90,7 +90,8 @@ app.whenReady().then(async () => {
   ipcMain.handle('update-check', () => UPD.check());
   ipcMain.handle('update-install', () => { UPD.install(); return UPD.status(); });
   setTimeout(() => UPD.check(), 5000);
-  setInterval(() => UPD.check(), 2 * 3600 * 1000);
+  setInterval(() => UPD.check(), 10 * 60 * 1000);                           // every 10 minutes
+  app.on('browser-window-focus', () => { if (Date.now() - UPD.status().checked > 2 * 60 * 1000) UPD.check(); });   // and when you come back to the app
 });
 // One server for the app and the Stream Deck. The plugin took over (or was updated): load the page from it.
 // The plugin went away (Stream Deck app closed): run our own again.
