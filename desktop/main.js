@@ -5,7 +5,7 @@
    Stream Deck plugin (songs from Google Drive, REAPER, voice, soundboard).
    If the Stream Deck plugin already runs that server on this computer, the app just uses it.
    ===================================================================== */
-const { app, BrowserWindow, shell, Menu, dialog } = require('electron');
+const { app, BrowserWindow, shell, Menu, dialog, ipcMain } = require('electron');
 const path = require('path');
 const http = require('http');
 const fs = require('fs');
@@ -84,6 +84,13 @@ app.whenReady().then(async () => {
   createWindow();
   if (PORT !== 7780) setTimeout(oldPluginWarning, 1500);
   setInterval(followServer, 3000);
+  // one-click update: look for a new version now and then
+  const UPD = require('./updater');
+  ipcMain.handle('update-status', () => UPD.status());
+  ipcMain.handle('update-check', () => UPD.check());
+  ipcMain.handle('update-install', () => { UPD.install(); return UPD.status(); });
+  setTimeout(() => UPD.check(), 5000);
+  setInterval(() => UPD.check(), 2 * 3600 * 1000);
 });
 // One server for the app and the Stream Deck. The plugin took over (or was updated): load the page from it.
 // The plugin went away (Stream Deck app closed): run our own again.
