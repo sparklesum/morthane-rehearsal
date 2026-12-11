@@ -126,12 +126,51 @@ function installScripts(srcDir) {
 }
 
 /* open the project in REAPER. hidden = the app's REAPER engine (Mac only; elsewhere it just opens) */
+/* Keep REAPER's own helper files out of the shared Drive folder (only while REAPER is closed: it rewrites
+   reaper.ini when it quits). Waveform previews (.reapeaks) go to REAPER's own folder on this computer, and REAPER
+   stops writing .rpp-bak / timestamped backups next to the project (the band's backup lives in "2 Backup").
+   Then the old helper files are removed from the project folder in Drive. */
+function reaperRunning() {
+  try {
+    if (WIN) return /reaper\.exe/i.test(require('child_process').execFileSync('tasklist', ['/FI', 'IMAGENAME eq reaper.exe'], { encoding: 'utf8' }));
+    require('child_process').execFileSync('pgrep', ['-x', MAC ? 'REAPER' : 'reaper']); return true;
+  } catch (e) { return false; }
+}
+function tidyReaper(proj) {
+  const done = [];
+  if (reaperRunning()) return done;
+  const ini = path.join(resourceDir(), 'reaper.ini');
+  try {
+    let t = fs.readFileSync(ini, 'utf8');
+    const get = k => { const m = new RegExp('^' + k + '=(.*)$', 'm').exec(t); return m ? m[1] : null; };
+    const set = (k, v) => { t = new RegExp('^' + k + '=', 'm').test(t) ? t.replace(new RegExp('^' + k + '=.*$', 'm'), k + '=' + v) : t.replace(/^\[REAPER\]\s*$/im, m => m + '\n' + k + '=' + v); };
+    const peaks = path.join(resourceDir(), 'Peaks');
+    fs.mkdirSync(peaks, { recursive: true });
+    const alt = (+get('altpeaks') || 0), alt2 = (alt | 1) & ~4;           // &1 all peaks in the alternate path, &4 off (no peaks/ subfolder)
+    if (alt2 !== alt || get('altpeakspath') !== peaks) { set('altpeaks', alt2); set('altpeakspath', peaks); done.push('peaks'); }
+    const so = get('saveopts');
+    if (so != null) { const v = +so, v2 = v & ~(1 | 4 | 16 | 4096); if (v2 !== v) { set('saveopts', v2); done.push('backups'); } }   // no .rpp-bak, no timestamped saves in the project folder
+    if (done.length) { fs.copyFileSync(ini, ini + '.morthane-before'); fs.writeFileSync(ini, t); }
+  } catch (e) { /* no reaper.ini yet: REAPER was never started */ }
+  // the old helper files in the shared project folder
+  if (proj && /Morthane Rehearsal/.test(proj)) {
+    const dir = path.dirname(proj);
+    for (const d of [path.join(dir, 'Audio', 'peaks'), path.join(dir, 'Backups'), path.join(dir, 'peaks')]) {
+      try { if (fs.existsSync(d)) { fs.rmSync(d, { recursive: true, force: true }); done.push('removed ' + path.basename(d)); } } catch (e) {}
+    }
+    try { for (const f of fs.readdirSync(path.join(dir, 'Audio'))) if (f.endsWith('.reapeaks')) { fs.rmSync(path.join(dir, 'Audio', f), { force: true }); } } catch (e) {}
+    try { for (const f of fs.readdirSync(dir)) if (/\.rpp-bak$/i.test(f)) fs.rmSync(path.join(dir, f), { force: true }); } catch (e) {}
+  }
+  return done;
+}
+
 function openReaper(opts, cb) {
   const app = findReaper();
   if (!app) return cb('REAPER is not installed on this computer – get it at reaper.fm');
   const proj = opts.project || findProject();
   if (!proj) return cb('Can\'t find "' + PROJECT + '". Install Google Drive for desktop and make the "Morthane Rehearsal" folder available on this computer.');
   if (opts.scripts) installScripts(opts.scripts);
+  tidyReaper(proj);
   if (MAC) return execFile('open', (opts.hidden ? ['-g', '-j'] : []).concat(['-a', app, proj]), err => cb(err ? String(err.message || err) : null, proj));
   try { spawn(app, [proj], { detached: true, stdio: 'ignore', windowsHide: false }).unref(); cb(null, proj); }
   catch (e) { cb(String(e.message || e)); }
@@ -141,4 +180,4 @@ function info() {
   return { reaper: findReaper(), project: findProject(), drive: findDriveFolder(), resource: resourceDir(), platform: process.platform };
 }
 
-module.exports = { findReaper, findProject, findDriveFolder, installScripts, openReaper, info, resourceDir };
+module.exports = { tidyReaper, reaperRunning, findReaper, findProject, findDriveFolder, installScripts, openReaper, info, resourceDir };
