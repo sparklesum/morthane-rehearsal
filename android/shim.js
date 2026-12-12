@@ -244,6 +244,9 @@
       return ok(r);
     }
     if (path.startsWith('/reaper/')) return ok({ ok: false, error: 'REAPER runs on a computer' });
+    // Drum Hero songs on the phone (Charts.java); list and files come straight from the phone's storage
+    if (path === '/charts/delete') { let b = {}; try { b = JSON.parse(opt.body || '{}'); } catch (e) {} return ok({ ok: A.chartDelete(String(b.id || '')) }); }
+    if (path === '/charts/scan') return ok({ added: [], failed: [] });
     return realFetch(input, opt);
   };
 
@@ -273,6 +276,60 @@
     if (done || /failed/i.test(text)) impEl._t = setTimeout(() => impEl.classList.remove('on'), 6000);
   };
 
+  /* ---------- MIDI: Android reads the drum module (Midi.java) and hands each note here, as Web MIDI for Drum Hero ---------- */
+  (function () {
+    const inputs = new Map(), access = { inputs, outputs: new Map(), onstatechange: null, sysexEnabled: false };
+    function sync() {
+      let list = []; try { list = JSON.parse(A.midiDevices()); } catch (e) {}
+      const ids = new Set(list.map(d => String(d.id)));
+      for (const k of [...inputs.keys()]) if (!ids.has(k)) inputs.delete(k);
+      for (const d of list) if (!inputs.has(String(d.id))) inputs.set(String(d.id), { id: String(d.id), name: d.name, type: 'input', state: 'connected', onmidimessage: null });
+    }
+    window.__midiMsg = (id, st, note, vel) => {
+      const i = inputs.get(String(id)) || (sync(), inputs.get(String(id)));
+      if (i && i.onmidimessage) i.onmidimessage({ data: new Uint8Array([st, note, vel]), timeStamp: performance.now(), target: i });
+    };
+    window.__midiState = () => { sync(); if (access.onstatechange) access.onstatechange({}); if (window.__drumsChanged) window.__drumsChanged(); };
+    try { if (A.midiSupported()) navigator.requestMIDIAccess = async () => { sync(); return access; }; } catch (e) {}
+  })();
+
+  /* ---------- Drum sounds: the phone's own drum engine (DrumEngine.java), for every hit, game or not ---------- */
+  function drumsPanel() {
+    const side = document.querySelector('.side'); if (!side) return;
+    const box = document.createElement('div');
+    box.className = 'songsrc drums';
+    box.innerHTML = '<h2>DRUM SOUNDS</h2>' +
+      '<div class="srcnow" id="dr-mod">…</div>' +
+      '<label class="drrow"><input type="checkbox" id="dr-on"> play drum sounds when I hit the pads</label>' +
+      '<label class="drrow">volume <input type="range" id="dr-vol" min="0" max="1.5" step="0.05"></label>' +
+      '<label class="drrow">kit <select id="dr-kit"></select></label>' +
+      '<div class="srchelp" id="dr-lat"></div>' +
+      '<button class="tbtn" id="dr-test">TEST SOUND</button>' +
+      '<button class="tbtn" id="dr-add">ADD MY OWN KIT (A FOLDER OF WAVS)</button>' +
+      '<div class="srchelp">Own kit: name the files kick, snare, snare_rim, hh_closed, hh_open, hh_pedal, tom1, tom2, tom3, crash, ride, ride_bell, china (.wav). Missing ones stay built-in.</div>';
+    side.appendChild(box);
+    const st = () => { try { return JSON.parse(A.drumState()); } catch (e) { return {}; } };
+    function draw() {
+      const s = st(); const devs = s.devices || [];
+      box.querySelector('#dr-mod').innerHTML = devs.length ? '● Drum module: <b>' + devs.map(d => d.name).join(', ') + '</b>'
+        : '○ No drum module. Plug the TD-02 into the phone with a USB-C (OTG) adapter and switch it on.';
+      box.querySelector('#dr-on').checked = !!s.on;
+      box.querySelector('#dr-vol').value = s.volume;
+      const k = box.querySelector('#dr-kit');
+      k.innerHTML = (s.kits || ['default']).map(n => '<option' + (n === s.kit ? ' selected' : '') + '>' + n + '</option>').join('');
+      box.querySelector('#dr-lat').textContent = (s.error ? s.error + ' · ' : '') +
+        (s.latency != null ? 'Delay last hit: about ' + s.latency + ' ms (pad → sound)' : 'Delay: hit a pad to measure') + ' · audio buffer ' + s.buffer + ' ms';
+    }
+    window.__drumsChanged = draw;
+    box.querySelector('#dr-on').onchange = e => { A.drumOn(e.target.checked); draw(); };
+    box.querySelector('#dr-vol').oninput = e => A.drumVolume(+e.target.value);
+    box.querySelector('#dr-kit').onchange = e => { A.drumKit(e.target.value); setTimeout(draw, 600); };
+    box.querySelector('#dr-add').onclick = () => A.drumImportKit();
+    let ti = 0; const test = [36, 38, 42, 42, 36, 38, 46, 49];
+    box.querySelector('#dr-test').onclick = () => { const n = test[ti++ % test.length]; A.drumHit(n, 110); };
+    draw(); setInterval(() => { if (!document.hidden && box.offsetParent) draw(); }, 1500);
+  }
+
   /* ---------- Start ---------- */
   let readyResolve; const ready = new Promise(r => { readyResolve = r; });
   document.write('<script src="/android/deck-lib.js"><\/script>');
@@ -281,7 +338,7 @@
     const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/android/phone.css';   // the phone layout
     document.head.appendChild(css);
     startDeck(); readyResolve();
-    songsPanel();
+    songsPanel(); drumsPanel();
     await loadSongs(); makeVoice(false);
     window.__deckStatus(A.deckStatus());
     A.findDeck();

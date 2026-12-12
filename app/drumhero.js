@@ -138,6 +138,13 @@
 
   /* ---------- the screen ---------- */
   const css = `
+#dh-touch[hidden]{display:none!important}
+#dh-touch{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:6px;display:flex;flex-direction:column;gap:6px}
+#dh-touch .tp4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#dh-touch button{height:64px;border:1px dashed color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 5%,transparent);color:color-mix(in srgb,var(--c) 70%,transparent);display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;font-size:10px!important;font:700 12px var(--mono,monospace);letter-spacing:.1em;touch-action:none;-webkit-user-select:none;user-select:none}
+#dh-touch button.on{background:color-mix(in srgb,var(--c) 55%,transparent);color:#000}
+#dh-touch .tk{height:44px}
+@media (max-width:900px),(max-height:520px){#dhpop .dh-box.rd,#dhpop .dh-box.lg,#dhpop .dh-box.st{display:none!important}#dhpop .dh-box{transform:scale(.85);transform-origin:top left}}
 #dhpop{position:fixed;inset:0;z-index:70;background:radial-gradient(ellipse at 50% 40%,rgba(10,16,6,.78),rgba(2,3,1,.94) 70%);font-family:var(--mono,monospace);color:#cfe8a8;overflow:hidden}
 #dhpop[hidden]{display:none}
 body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:not(.show){visibility:hidden}
@@ -238,6 +245,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
   const root = document.createElement('div'); root.id = 'dhpop'; root.hidden = true;
   root.innerHTML = `
 <canvas id="dh-cv"></canvas>
+<div id="dh-touch" hidden><div class="tp4"><button data-l="1" style="--c:#ff4d3d">SNARE</button><button data-l="2" style="--c:#ffd23d">HAT</button><button data-l="3" style="--c:#3d9bff">RIDE</button><button data-l="4" style="--c:#4dff6a">CRASH</button></div><button data-l="0" class="tk" style="--c:#ff9a1f">KICK</button></div>
 <div id="dh-hud" hidden>
   <div class="prog"><i id="dh-prog"></i></div>
   <div class="dh-box id"><span class="lbl">MORTHANE://DRUM_HERO</span><b id="dh-title" class="dh-glow"></b><small id="dh-sub"></small></div>
@@ -312,8 +320,22 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     if (!midi) { el.textContent = 'Looking for your drum module…'; return; }
     const ins = [...midi.inputs.values()];
     el.innerHTML = ins.length ? '● Drum module: <b style="color:#a6e22e">' + ins.map(i => esc(i.name)).join(', ') + '</b> — hit a pad to check.'
-      : '○ No drum module found. Plug your TD-02 into the computer with USB (and switch it on). The keyboard works too.';
+      : (window.MORTHANE_ANDROID ? '○ No drum module found. Plug your TD-02 into the phone with a USB-C (OTG) adapter and switch it on. Or tap the pads on screen.' : '○ No drum module found. Plug your TD-02 into the computer with USB (and switch it on). The keyboard works too.');
+    touchPads();
   }
+  // on-screen pads for a phone/tablet without the drum module (they also play the phone's drum sounds)
+  const TOUCH_NOTE = [36, 38, 42, 51, 49];
+  function touchPads() {
+    const coarse = !!window.MORTHANE_ANDROID, hasMod = midi && [...midi.inputs.values()].length;
+    Q('dh-touch').hidden = !(coarse && !hasMod && !Q('dh-hud').hidden);
+  }
+  Q('dh-touch').addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-l]'); if (!b) return; e.preventDefault();
+    const l = +b.dataset.l; b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 90);
+    try { if (window.AndroidDeck && AndroidDeck.drumHit) AndroidDeck.drumHit(TOUCH_NOTE[l], 100); } catch (err) {}
+    hit(l, 0);
+  });
+  setInterval(() => { if (!root.hidden) touchPads(); }, 400);
   function bindMidi() { if (!midi) return; for (const i of midi.inputs.values()) i.onmidimessage = onMidi; midiStatus(); }
   async function startMidi() {
     if (midi || !navigator.requestMIDIAccess) return midiStatus();
@@ -376,6 +398,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     toast('Added: ' + dir); loadLists();
   }
   Q('dh-zip').addEventListener('click', async () => {
+    if (window.MORTHANE_ANDROID && window.AndroidDeck && AndroidDeck.chartPick) return AndroidDeck.chartPick();   // the phone's own file picker
     if (!window.MORTHANE_PICKZIPS) return Q('dh-zipin').click();          // in a browser: the browser's own file window
     const paths = await window.MORTHANE_PICKZIPS(); if (!paths.length) return;
     const added = [], failed = [];
@@ -385,6 +408,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     if (added.length) toast('Added: ' + added.join(', ')); if (failed.length) alert('Could not add:\n' + failed.join('\n'));
     loadLists();
   });
+  window.__chartsChanged = (msg, bad) => { if (bad) alert(msg); else toast(msg); loadLists(); };
   Q('dh-zipin').addEventListener('change', e => { if (e.target.files[0]) addZip(e.target.files[0]); e.target.value = ''; });
   Q('dh-dirin').addEventListener('change', e => { if (e.target.files.length) addFiles(e.target.files); e.target.value = ''; });
   // drag and drop: a zip, .sng, or a folder (read via webkitGetAsEntry)
@@ -562,10 +586,10 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
      Like the old media-player visualizers: it reacts to the music (an analyser on the song) and to the
      beat, picks a random new scene at every new part, and now and then something unexpected happens. */
   const VIS = (() => {
-    const SCENES = ['squares', 'bars', 'scope', 'tunnel', 'rain', 'rings', 'floor', 'stars', 'plasma', 'lasers', 'hex', 'spiral', 'eqring', 'terrain'];
+    const SCENES = ['squares', 'bars', 'scope', 'tunnel', 'rain', 'rings', 'floor', 'stars', 'plasma', 'lasers', 'hex', 'eqring', 'terrain'];
     // which scenes fit which part of the song
-    const POOLS = { calm: ['floor', 'scope', 'stars', 'terrain', 'plasma', 'spiral'], mid: ['squares', 'rain', 'tunnel', 'plasma', 'hex', 'eqring', 'terrain', 'scope'],
-      high: ['bars', 'rings', 'tunnel', 'lasers', 'squares', 'eqring', 'stars', 'hex'], heavy: ['rings', 'lasers', 'bars', 'tunnel', 'hex'], glitch: ['rain', 'scope', 'spiral', 'plasma', 'squares'] };
+    const POOLS = { calm: ['floor', 'scope', 'stars', 'terrain', 'plasma'], mid: ['squares', 'rain', 'tunnel', 'plasma', 'hex', 'eqring', 'terrain', 'scope'],
+      high: ['bars', 'rings', 'tunnel', 'lasers', 'squares', 'eqring', 'stars', 'hex'], heavy: ['rings', 'lasers', 'bars', 'tunnel', 'hex'], glitch: ['rain', 'scope', 'plasma', 'squares'] };
     function moodOf(name) { const n = String(name || '').toUpperCase();
       if (/INTRO|OUTRO|START|END|AMBIENT/.test(n)) return { m: 'calm', lvl: 0.25 };
       if (/BREAK ?DOWN|HEAVY|DROP/.test(n)) return { m: 'heavy', lvl: 1 };
@@ -587,7 +611,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     // a new part: its mood decides the scenes and the big moments
     function onSection(name) {
       const was = mood.m; mood = moodOf(name); newScene();
-      if (mood.m === 'high' && was !== 'high') { shock.push({ t: performance.now(), big: true }); G.crashFlash = 1.4; flashMsg('== ' + name + ' =='); }
+      if (mood.m === 'high' && was !== 'high') { if (Math.random() < 0.25) ENV.nuke(); shock.push({ t: performance.now(), big: true }); G.crashFlash = 1.4; flashMsg('== ' + name + ' =='); }
       else if (mood.m === 'heavy') { flashMsg('!! ' + name + ' !!'); G.crashFlash = 1; }
       else if (mood.m === 'glitch') ev = { k: 'tear', t: performance.now(), dur: 380 };
     }
@@ -685,12 +709,37 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
         const cx = W / 2, cy = H * 0.42, arms = 3 + Math.round((P.dens || 1) * 3);
         for (let a = 0; a < arms; a++) { g.strokeStyle = lime(0.35 + 0.3 * pulse); g.lineWidth = (2 + bass * 6) * D; g.beginPath();
           for (let k = 0; k < 120; k++) { const r = k * Math.max(W, H) / 160, an = a / arms * 6.283 + k * 0.09 + h * 0.8 * sp * dir; const x = cx + Math.cos(an) * r, y = cy + Math.sin(an) * r * 0.75; k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
-      } else if (name === 'eqring') {                             // the spectrum bent into a circle, breathing on the beat
-        const cx = W / 2, cy = H * 0.45, R0 = Math.min(W, H) * (0.16 + 0.05 * pulse), n = 96;
-        g.save(); g.translate(cx, cy); g.rotate(h * 0.3 * dir);
-        for (let i = 0; i < n; i++) { const f = freq[Math.floor((i < n / 2 ? i : n - i) * 1.4)] / 255, an = i / n * 6.283, len = f * Math.min(W, H) * 0.32 + 4 * D;
-          g.strokeStyle = lime(0.3 + f * 0.6); g.lineWidth = 6 * D; g.beginPath(); g.moveTo(Math.cos(an) * R0, Math.sin(an) * R0); g.lineTo(Math.cos(an) * (R0 + len), Math.sin(an) * (R0 + len)); g.stroke(); }
-        g.strokeStyle = lime(0.6); g.lineWidth = 2 * D; g.beginPath(); g.arc(0, 0, R0 * 0.85, 0, 6.283); g.stroke(); g.restore();
+      } else if (name === 'eqring') {                             // a worn radar/scope dial: broken phosphor blocks, a shaky trace, a sweep
+        const cx = W / 2, cy = H * 0.45, R0 = Math.min(W, H) * (0.15 + 0.03 * pulse), n = 48, seg = 7 * D, gap = 3 * D, jit = () => (Math.random() - 0.5) * 2 * D;
+        g.save(); g.translate(cx + jit(), cy + jit());
+        // the dial: rough tick marks and a few dim rings, like a scratched gauge face
+        g.strokeStyle = lime(0.22); g.lineWidth = 1 * D;
+        for (const rr of [0.7, 1, 1.9]) { g.setLineDash([2 * D, 5 * D]); g.beginPath(); g.arc(0, 0, R0 * rr, 0, 6.283); g.stroke(); }
+        g.setLineDash([]);
+        for (let i = 0; i < 72; i++) { const an = i / 72 * 6.283, l = i % 6 ? 4 * D : 10 * D; g.strokeStyle = lime(i % 6 ? 0.18 : 0.45);
+          g.beginPath(); g.moveTo(Math.cos(an) * (R0 * 1.9 - l), Math.sin(an) * (R0 * 1.9 - l)); g.lineTo(Math.cos(an) * R0 * 1.9, Math.sin(an) * R0 * 1.9); g.stroke(); }
+        g.font = (9 * D) + 'px "JetBrains Mono", monospace'; g.fillStyle = lime(0.35); g.textAlign = 'center';
+        for (let i = 0; i < 12; i++) { const an = i / 12 * 6.283 - 1.5708; g.fillText(String(i * 30).padStart(3, '0'), Math.cos(an) * R0 * 2.05, Math.sin(an) * R0 * 2.05 + 3 * D); }
+        // the spectrum as chunky blocks (stepped, some dead), not smooth bars
+        g.rotate(Math.floor(h * 2 * dir) * 6.283 / n);              // turns in steps, like a stepper motor
+        for (let i = 0; i < n; i++) { const f = freq[Math.floor((i < n / 2 ? i : n - i) * 2.6)] / 255, an = i / n * 6.283, blocks = Math.round(f * 7);
+          if ((i * 7 + Math.floor(h * 3)) % 23 === 0) continue;       // a dead channel now and then
+          for (let k = 0; k < blocks; k++) { const r = R0 + k * (seg + gap), hot = k >= 5;
+            g.fillStyle = hot ? 'rgba(255,77,61,' + (0.5 + 0.4 * Math.random()).toFixed(2) + ')' : lime(0.25 + 0.5 * f * (Math.random() * 0.4 + 0.6));
+            g.save(); g.rotate(an); g.fillRect(r, -2.6 * D, seg, 5.2 * D); g.restore(); } }
+        g.rotate(-Math.floor(h * 2 * dir) * 6.283 / n);
+        // the song's waveform bent round into a shaky phosphor trace, with a dim ghost of itself
+        for (const [off, al, lw] of [[3 * D, 0.15, 3], [0, 0.7, 1.4]]) { g.strokeStyle = lime(al); g.lineWidth = lw * D; g.beginPath();
+          for (let i = 0; i <= 128; i++) { const v = (wave[(i * 4) % wave.length] - 128) / 128, an = i / 128 * 6.283, r = R0 * 0.7 + v * R0 * 0.45 + off + jit() * 0.5;
+            i ? g.lineTo(Math.cos(an) * r, Math.sin(an) * r) : g.moveTo(Math.cos(an) * r, Math.sin(an) * r); } g.stroke(); }
+        // radar sweep with a fading wedge
+        const sw = (h * 1.2 * dir) % 6.283;
+        for (let k = 0; k < 14; k++) { g.strokeStyle = lime(0.4 * (1 - k / 14)); g.lineWidth = 2 * D; const an = sw - k * 0.035 * dir;
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(an) * R0 * 1.9, Math.sin(an) * R0 * 1.9); g.stroke(); }
+        // the centre: a tiny readout
+        g.fillStyle = lime(0.75); g.font = 'bold ' + (11 * D) + 'px "JetBrains Mono", monospace';
+        g.fillText('SIG ' + String(Math.round(e.all * 99)).padStart(2, '0'), 0, 4 * D);
+        g.restore();
       } else if (name === 'terrain') {                            // a wireframe landscape scrolling at you, shaped by the music
         const hz = H * 0.45, rows = 22, cols = 32, off = (h * 0.6 * sp) % 1;
         for (let r = rows; r >= 0; r--) { const z = (r - off) / rows; if (z <= 0) continue; const y0 = hz + (H - hz) * (1 - z) ** 2, sc = 1 - z * 0.85;
@@ -712,6 +761,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
       const e = { bass, all };
       G.energy = (G.energy || 0) * 0.92 + all * 0.08 * 1.6;
       const base = (over ? 0.75 : 0.32 + 0.38 * I);
+      ENV.draw(g, W, H, D, h, e, mood.m, I);
       if (trans > 0 && prev) drawScene(prev, g, W, H, D, h, b, e, base * trans);
       drawScene(scene, g, W, H, D, h, b, e, base * (1 - trans * 0.6));
       if (scene !== 'floor' && Math.random() < 1) drawScene('floor', g, W, H, D, h, b, e, 0.18);   // the floor always faintly there
@@ -729,6 +779,128 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
       if (ev.k === 'static') { g.globalAlpha = 0.25; for (let i = 0; i < 40; i++) { g.fillStyle = Math.random() < 0.5 ? '#fff' : '#a6e22e'; g.fillRect(Math.random() * W, Math.random() * H, Math.random() * 120 * D, 2 * D); } g.globalAlpha = 1; }
       if (ev.k === 'roll') { const y = (k * 1.3 % 1) * H; const gr = g.createLinearGradient(0, y - 80 * D, 0, y + 80 * D); gr.addColorStop(0, 'rgba(166,226,46,0)'); gr.addColorStop(0.5, 'rgba(166,226,46,.13)'); gr.addColorStop(1, 'rgba(166,226,46,0)'); g.fillStyle = gr; g.fillRect(0, y - 80 * D, W, 160 * D); }
     }
+
+    /* ---------- the wasteland behind it all: ruined city, ash, fires, now and then a nuke or the masked soldier walking past ---------- */
+    const ENV = (() => {
+      let key = '', far = null, near = null, wins = [], fires = [], ash = [], nuke = null, walker = null;
+      let nextNuke = performance.now() + 45000 + Math.random() * 60000, nextWalk = performance.now() + 20000 + Math.random() * 30000;
+      const rnd = (() => { let x = 7; return () => (x = (x * 16807) % 2147483647) / 2147483647; })();
+      function ruinLayer(W, H, D, hz, count, hMax, fill, edge, collect) {
+        const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+        let x = -20 * D;
+        while (x < W) {
+          const w = (24 + rnd() * 70) * D, h = (0.25 + rnd() * 0.75) * hMax, lean = (rnd() - 0.5) * 0.12, top = hz - h;
+          // a broken outline: jagged top, a bite taken out of one side, sometimes a stump
+          const pts = [[x, hz], [x + lean * h * 0.3, top + rnd() * 20 * D]];
+          const steps = 3 + Math.floor(rnd() * 5);
+          for (let k = 1; k < steps; k++) pts.push([x + w * k / steps + lean * h * 0.3, top + (rnd() < 0.5 ? rnd() * h * 0.35 : rnd() * 8 * D)]);
+          if (rnd() < 0.5) { const by = top + h * (0.2 + rnd() * 0.3); pts.push([x + w + lean * h * 0.2, by], [x + w * (0.6 + rnd() * 0.2), by + h * 0.12], [x + w, by + h * 0.25]); }
+          pts.push([x + w, top + rnd() * 30 * D], [x + w, hz]);
+          g.fillStyle = fill; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill();
+          g.strokeStyle = edge; g.lineWidth = 1 * D; g.stroke();
+          // exposed rebar sticking out of the break
+          g.strokeStyle = edge; for (let k = 0; k < 2 + rnd() * 4; k++) { const px = x + rnd() * w, py = top + rnd() * 25 * D; g.beginPath(); g.moveTo(px, py + 6 * D); g.lineTo(px + (rnd() - 0.5) * 10 * D, py - (4 + rnd() * 12) * D); g.stroke(); }
+          // window holes; a few will flicker with light
+          const cols = Math.max(1, Math.floor(w / (11 * D))), rows = Math.floor(h / (14 * D));
+          for (let r = 1; r < rows; r++) for (let q = 0; q < cols; q++) {
+            if (rnd() < 0.45) continue;
+            const wx = x + 5 * D + q * (w - 8 * D) / cols, wy = hz - r * 14 * D;
+            if (wy < top + h * 0.3) continue;
+            g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(wx, wy, 4 * D, 6 * D);
+            if (collect && rnd() < 0.05) wins.push({ x: wx, y: wy, w: 4 * D, h: 6 * D, ph: rnd() * 9, sp: 0.5 + rnd() * 3 });
+          }
+          if (collect && rnd() < 0.22) fires.push({ x: x + w * rnd(), y: hz - rnd() * h * 0.4, r: (14 + rnd() * 30) * D, ph: rnd() * 9 });
+          x += w + (rnd() < 0.3 ? rnd() * 40 * D : -4 * D);
+        }
+        // rubble along the ground
+        g.fillStyle = fill; for (let k = 0; k < W / (6 * D); k++) { const rx = rnd() * W, rw = (3 + rnd() * 14) * D; g.beginPath(); g.moveTo(rx, hz + 1); g.lineTo(rx + rw / 2, hz - rnd() * 7 * D); g.lineTo(rx + rw, hz + 1); g.fill(); }
+        return c;
+      }
+      function build(W, H, D) {
+        key = W + 'x' + H; wins = []; fires = []; const hz = H * 0.55;
+        far = ruinLayer(W, H, D, hz, 0, H * 0.22, 'rgba(14,22,10,.9)', 'rgba(166,226,46,.10)', false);
+        near = ruinLayer(W, H, D, hz + 2 * D, 0, H * 0.32, 'rgba(4,7,3,.97)', 'rgba(166,226,46,.22)', true);
+        ash = Array.from({ length: 140 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: (0.6 + Math.random() * 1.8) * D, v: 8 + Math.random() * 26, w: Math.random() * 6 }));
+      }
+      // the masked soldier from War Inside Me: hood, military faceplate, two filters, long coat; a silhouette with lime rim light
+      function soldier(g, x, y, s, step, dir) {
+        g.save(); g.translate(x, y); g.scale(s * dir, s);
+        const leg = Math.sin(step) * 0.38, arm = Math.sin(step + Math.PI) * 0.22, bob = Math.abs(Math.cos(step)) * 1.2;
+        g.translate(0, -bob);
+        g.fillStyle = '#010201'; g.strokeStyle = 'rgba(166,226,46,.32)'; g.lineWidth = 1 / s; g.lineJoin = 'round';
+        const limb = (px, py, a, len, wd) => { g.save(); g.translate(px, py); g.rotate(a); g.beginPath(); g.moveTo(-wd / 2, 0); g.lineTo(wd / 2, 0); g.lineTo(wd * 0.4, len); g.lineTo(-wd * 0.6, len); g.closePath(); g.fill(); g.stroke(); g.restore(); };
+        limb(-2, -30, leg, 30, 7); limb(2, -30, -leg, 30, 7);                                 // legs
+        limb(-6, -57, arm, 25, 5);                                                             // back arm
+        g.beginPath(); g.moveTo(-9, -56); g.lineTo(-14, -48); g.lineTo(-14, -34); g.lineTo(-8, -32); g.closePath(); g.fill(); g.stroke();        // pack
+        g.beginPath(); g.moveTo(-8, -60); g.lineTo(8, -60); g.lineTo(10, -40); g.lineTo(7, -22); g.lineTo(-1, -25); g.lineTo(-8, -21); g.lineTo(-10, -40); g.closePath(); g.fill(); g.stroke();   // trench coat, torn hem
+        g.beginPath(); g.moveTo(-7, -64); g.quadraticCurveTo(-7, -79, 2, -79); g.quadraticCurveTo(9, -78, 8, -68); g.lineTo(7, -60); g.lineTo(-6, -60); g.closePath(); g.fill(); g.stroke();     // hood
+        g.beginPath(); g.moveTo(3, -75); g.lineTo(9, -72); g.lineTo(9, -63); g.lineTo(4, -61); g.closePath(); g.fill(); g.stroke();             // faceplate
+        g.beginPath(); g.ellipse(9.5, -61, 2.4, 3.4, 0.6, 0, 6.283); g.fill(); g.stroke();                                                 // filters
+        g.beginPath(); g.ellipse(4.5, -59.5, 2.4, 3.4, -0.2, 0, 6.283); g.fill(); g.stroke();
+        limb(6, -57, -arm, 25, 5);                                                             // front arm
+        g.restore();
+      }
+      function drawNuke(g, W, H, D, hz, now) {
+        const t = (now - nuke.t) / 1000, x = nuke.x;
+        if (t > 9) { nuke = null; return; }
+        const fade = t < 7 ? 1 : 1 - (t - 7) / 2;
+        if (t < 0.5) { g.fillStyle = 'rgba(235,255,215,' + (0.55 * (1 - t / 0.5)) + ')'; g.fillRect(0, 0, W, H); }          // the flash
+        // shockwave racing along the ground
+        const sr = t * W * 0.25; g.strokeStyle = 'rgba(255,200,140,' + Math.max(0, 0.5 - t * 0.1) * fade + ')'; g.lineWidth = 3 * D;
+        g.beginPath(); g.ellipse(x, hz, sr, sr * 0.06, 0, Math.PI, 2 * Math.PI); g.stroke();
+        // stem and cap rising: hundreds of small smoke blobs, hot orange inside early, then dirty grey-green
+        if (!nuke.bl) { nuke.bl = Array.from({ length: 320 }, (_, i) => ({ a: Math.random() * 6.283, r: Math.sqrt(Math.random()), s: 0.5 + Math.random(), z: Math.random(), stem: i < 110, u: Math.random() })); }
+        const rise = 1 - Math.pow(1 - Math.min(1, t / 4), 2), capY = hz - rise * H * 0.36, capR = (25 + rise * 85) * D, heat = Math.max(0, 1 - t / 4.5);
+        g.save(); g.globalAlpha = fade;
+        for (const p of nuke.bl) {
+          let px, py, sz, shade;
+          if (p.stem) { const v = p.u; py = hz - v * (hz - capY - capR * 0.15); px = x + (p.r - 0.5) * capR * (0.22 + 0.25 * (1 - v)) + Math.sin(v * 9 + t * 1.5) * 4 * D; sz = capR * 0.06 * p.s; shade = 0.35 + 0.3 * v; }
+          else { const an = p.a + t * 0.25 * (p.z - 0.5); px = x + Math.cos(an) * p.r * capR; py = capY + Math.sin(an) * p.r * capR * 0.38 - (1 - p.r) * capR * 0.12 + (p.z - 0.5) * 6 * D; sz = capR * (0.07 + 0.06 * (1 - p.r)) * p.s; shade = 0.45 + 0.4 * (0.5 - Math.sin(an) * 0.5) * (1 - p.r * 0.5); }
+          const hot = heat * (p.stem ? 0.8 : (1 - p.r)) * (0.7 + 0.3 * p.z);
+          const rr = Math.round(40 + 70 * shade + 200 * hot), gg = Math.round(46 + 70 * shade + 110 * hot), bb = Math.round(34 + 40 * shade + 30 * hot);
+          g.fillStyle = 'rgba(' + rr + ',' + gg + ',' + bb + ',' + (0.22 + 0.2 * p.z) + ')';
+          g.fillRect(px - sz / 2 + (Math.random() - 0.5) * D, py - sz / 2, sz, sz * 0.8);         // squarish blobs: reads as pixel smoke, not cartoon puffs
+        }
+        // condensation ring around the stem
+        if (rise > 0.4) { g.strokeStyle = 'rgba(190,205,170,' + 0.18 * fade + ')'; g.lineWidth = 2 * D; g.beginPath(); g.ellipse(x, capY + capR * 0.9, capR * 0.75, capR * 0.12, 0, 0, 6.283); g.stroke(); }
+        if (heat > 0) { const rg = g.createRadialGradient(x, capY, 0, x, capY, capR * 2.6); rg.addColorStop(0, 'rgba(255,170,90,' + 0.3 * heat + ')'); rg.addColorStop(1, 'rgba(255,120,60,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H); }
+        g.restore();
+      }
+      function draw(g, W, H, D, h, e, mood, I) {
+        if (key !== W + 'x' + H) build(W, H, D);
+        const now = performance.now(), hz = H * 0.55, t = now / 1000;
+        // events
+        if (!G.paused && !nuke && now > nextNuke) { nuke = { t: now, x: W * (Math.random() < 0.5 ? 0.25 + Math.random() * 0.08 : 0.67 + Math.random() * 0.08) }; nextNuke = now + 70000 + Math.random() * 90000; shake = Math.min(18, shake + 14); log('!! DETONATION DETECTED // SECTOR ' + (1 + Math.floor(Math.random() * 9)) + ' !!', 'm'); }
+        if (!G.paused && !walker && now > nextWalk) { const dir = Math.random() < 0.5 ? 1 : -1; walker = { t: now, dir, dur: 16000 + Math.random() * 8000 }; nextWalk = now + 35000 + Math.random() * 50000; }
+        // smoky sky glow behind the city, redder when it's heavy
+        const sky = g.createLinearGradient(0, hz - H * 0.4, 0, hz);
+        sky.addColorStop(0, 'rgba(0,0,0,0)'); sky.addColorStop(1, mood === 'heavy' ? 'rgba(120,30,10,' + (0.12 + 0.15 * I) + ')' : 'rgba(80,110,30,' + (0.06 + 0.08 * I) + ')');
+        g.fillStyle = sky; g.fillRect(0, hz - H * 0.4, W, H * 0.4);
+        if (nuke) drawNuke(g, W, H, D, hz, now);
+        // the city: far layer drifts slower than the near one
+        const dx = (t * 3) % W;
+        g.globalAlpha = 0.9; g.drawImage(far, -dx * 0.5, 0); g.drawImage(far, W - dx * 0.5, 0);
+        // fires among the ruins: flicker, much stronger when it's heavy
+        for (const f of fires) { const fl = 0.5 + 0.5 * Math.sin(t * 9 + f.ph) * Math.sin(t * 13.7 + f.ph * 2), a = (mood === 'heavy' ? 0.35 : 0.12) * (0.6 + 0.4 * fl) + e.bass * 0.15;
+          const fx = ((f.x - dx) % W + W) % W, rg = g.createRadialGradient(fx, f.y, 0, fx, f.y, f.r * (1 + 0.2 * fl)); rg.addColorStop(0, 'rgba(255,140,50,' + a + ')'); rg.addColorStop(1, 'rgba(255,60,20,0)');
+          g.fillStyle = rg; g.fillRect(fx - f.r * 1.3, f.y - f.r * 1.3, f.r * 2.6, f.r * 2.6); }
+        g.globalAlpha = 1; g.drawImage(near, -dx, 0); g.drawImage(near, W - dx, 0);
+        // a few windows still have light, flickering like a failing generator
+        for (const w of wins) { const on = Math.sin(t * w.sp + w.ph) > 0.2 && Math.random() > 0.04;
+          if (on) { const wx = ((w.x - dx) % W + W) % W; g.fillStyle = Math.sin(w.ph * 7) > 0.6 ? 'rgba(255,170,80,.55)' : 'rgba(166,226,46,.45)'; g.fillRect(wx, w.y, w.w, w.h); } }
+        // the soldier walking along the ridge of rubble
+        if (walker) { const k = (now - walker.t) / walker.dur; if (k > 1) walker = null; else {
+          const x = walker.dir > 0 ? -40 * D + k * (W + 80 * D) : W + 40 * D - k * (W + 80 * D);
+          g.globalAlpha = Math.min(1, k * 8, (1 - k) * 8); soldier(g, x, hz + 3 * D, H / 900 * 0.62, now / 300, walker.dir); g.globalAlpha = 1; } }
+        // ash falling (embers rising too when it's heavy)
+        const wind = 10 + 30 * I;
+        for (const p of ash) { p.y += p.v * (0.6 + I) / 60 * D; p.x += (Math.sin(t + p.w) * 6 + wind) / 60 * D;
+          if (p.y > H) { p.y = -5; p.x = Math.random() * W; } if (p.x > W) p.x = 0;
+          g.fillStyle = 'rgba(200,210,180,' + (0.12 + 0.2 * (p.s / D / 2.4)) + ')'; g.fillRect(p.x, p.y, p.s, p.s); }
+        if (mood === 'heavy') for (let k = 0; k < 10; k++) { g.fillStyle = 'rgba(255,' + (90 + Math.random() * 90) + ',40,' + (0.3 + Math.random() * 0.4) + ')'; g.fillRect(Math.random() * W, hz - Math.random() * H * 0.3, 2 * D, 2 * D); }
+      }
+      return { draw, nuke: () => { nextNuke = 0; }, walker: () => { nextWalk = 0; } };
+    })();
     // the RAD meter: a Geiger needle that rises with your streak
     const rm = Q('dh-rad'), rx = rm.getContext('2d');
     function meter(h) {
@@ -746,7 +918,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
       Q('dh-radv').textContent = over ? '!! OVERDRIVE !!' : Math.round(rads * 100) + ' RADS';
       Q('dh-radv').style.color = over ? '#ff6a5a' : '';
     }
-    return { reset, update, draw, after, meter, newScene, onHit, onMiss, flashMsg, onSection, mood: () => mood, intensity: () => I, set: n => { prev = scene; scene = n; trans = 1; }, event: k => { ev = { k, t: performance.now(), dur: k === 'roll' ? 1400 : 320 }; } };
+    return { reset, update, draw, after, meter, newScene, onHit, onMiss, flashMsg, onSection, mood: () => mood, intensity: () => I, set: n => { prev = scene; scene = n; trans = 1; }, event: k => { if (k === 'nuke') return ENV.nuke(); if (k === 'walker') return ENV.walker(); ev = { k, t: performance.now(), dur: k === 'roll' ? 1400 : 320 }; } };
   })();
 
   let lastFrame = performance.now();

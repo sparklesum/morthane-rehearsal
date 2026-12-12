@@ -54,7 +54,11 @@ public class MainActivity extends Activity implements Deck.Listener {
     private DriveSync drive;
     private long lastSync = 0;
     private Updater updater;
-    static final int PICK_ZIP = 11, PICK_FOLDER = 12;
+    static final int PICK_ZIP = 11, PICK_FOLDER = 12, PICK_KIT = 13;
+    private DrumEngine drums;
+    private Charts charts;
+    static final int PICK_CHART = 14;
+    private Midi midi;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -64,6 +68,7 @@ public class MainActivity extends Activity implements Deck.Listener {
         voiceDir = new File(getFilesDir(), "voice");
         songsDir.mkdirs();
         importer = new Importer(getFilesDir(), am, getContentResolver());
+        charts = new Charts(getFilesDir());
         try { DriveSync.BuildConfigLite.VERSION = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) {}
         drive = new DriveSync(getFilesDir(), importer, getSharedPreferences("morthane", Context.MODE_PRIVATE), new DriveSync.Listener() {
             @Override public void changed() { }
@@ -87,6 +92,9 @@ public class MainActivity extends Activity implements Deck.Listener {
         setContentView(web);
         immersive();
         web.loadUrl(ORIGIN + "/");
+
+        drums = new DrumEngine(this); drums.start();                         // drum sounds for every hit, game or not
+        midi = new Midi(this, web, drums); midi.start();                     // the drum module over USB (OTG)
 
         deck = new Deck(this, this);
         deck.find();
@@ -137,7 +145,47 @@ public class MainActivity extends Activity implements Deck.Listener {
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (res != RESULT_OK || data == null || data.getData() == null) return;
+        if (req == PICK_KIT) { importKit(data.getData()); return; }
+        if (req == PICK_CHART) { addChart(data.getData()); return; }
         startImport(data.getData(), req == PICK_FOLDER);
+    }
+    /* your own drum kit: a folder of WAVs named like the built-in ones (kick.wav, snare.wav, ...) */
+    private void importKit(Uri tree) {
+        new Thread(() -> {
+            try {
+                String docId = android.provider.DocumentsContract.getTreeDocumentId(tree);
+                String name = docId.substring(docId.lastIndexOf('/') + 1).replaceAll("^.*:", "").replaceAll("[^A-Za-z0-9 _-]", "").trim();
+                if (name.isEmpty() || name.equals("default")) name = "my kit";
+                Uri kids = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
+                File dir = new File(drums.kitsDir(), name); dir.mkdirs();
+                int n = 0;
+                try (android.database.Cursor c = getContentResolver().query(kids, new String[]{"document_id", "_display_name"}, null, null, null)) {
+                    while (c != null && c.moveToNext()) {
+                        String fn = c.getString(1).toLowerCase(java.util.Locale.ROOT);
+                        if (!fn.endsWith(".wav") || !java.util.Arrays.asList(DrumEngine.SOUNDS).contains(fn.substring(0, fn.length() - 4))) continue;
+                        Uri f = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0));
+                        try (InputStream in = getContentResolver().openInputStream(f); FileOutputStream o = new FileOutputStream(new File(dir, fn))) {
+                            byte[] b = new byte[65536]; int k; while ((k = in.read(b)) > 0) o.write(b, 0, k);
+                        }
+                        n++;
+                    }
+                }
+                if (n == 0) { dir.delete(); status("No drum sounds found. Name the files kick.wav, snare.wav, hh_closed.wav ...", true); return; }
+                drums.loadKit(name);
+                status("Kit \"" + name + "\" loaded: " + n + " of " + DrumEngine.SOUNDS.length + " sounds (the rest stay built-in)", true);
+                js("window.__drumsChanged && __drumsChanged()");
+            } catch (Exception e) { status("Kit import failed: " + e.getMessage(), true); }
+        }).start();
+    }
+    private void addChart(Uri uri) {
+        new Thread(() -> {
+            String nm = "song";
+            try (android.database.Cursor c = getContentResolver().query(uri, new String[]{"_display_name"}, null, null, null)) { if (c != null && c.moveToFirst()) nm = c.getString(0).replaceAll("(?i)\\.zip$", ""); } catch (Exception e) {}
+            try {
+                java.util.List<String> a = charts.importZip(getContentResolver(), uri, nm);
+                js("window.__chartsChanged && __chartsChanged(" + JSONObject.quote("Added: " + android.text.TextUtils.join(", ", a)) + ")");
+            } catch (Exception e) { js("window.__chartsChanged && __chartsChanged(" + JSONObject.quote("Could not add this song: " + e.getMessage()) + ", true)"); }
+        }).start();
     }
     @Override protected void onResume() {
         super.onResume(); immersive(); if (deck != null) deck.find();
@@ -145,7 +193,7 @@ public class MainActivity extends Activity implements Deck.Listener {
         if (updater != null) { updater.onResume(); if (System.currentTimeMillis() - updater.checked > 10 * 60 * 1000) updater.check(); }
     }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); }
-    @Override protected void onDestroy() { if (deck != null) deck.close("none"); if (voice != null) voice.shutdown(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (deck != null) deck.close("none"); if (voice != null) voice.shutdown(); if (drums != null) drums.stop(); super.onDestroy(); }
     @Override public void onBackPressed() { /* no accidental exit mid-song */ }
 
     private void immersive() {
@@ -188,6 +236,8 @@ public class MainActivity extends Activity implements Deck.Listener {
             if (path.startsWith("/android/")) return resp(path, am.open("android/" + path.substring(9)));
             if (path.startsWith("/funwav/")) return resp(path, am.open("fun/" + path.substring(8)));
             if (path.startsWith("/voice/")) { File f = new File(voiceDir, path.substring(7)); return f.isFile() ? resp(path, new FileInputStream(f)) : missing(); }
+            if (path.equals("/charts/list")) return resp("x.json", new ByteArrayInputStream(charts.listJson().getBytes(StandardCharsets.UTF_8)));
+            if (path.startsWith("/charts/f/")) { File f = charts.file(path.substring(10)); return f != null ? resp(path, new FileInputStream(f)) : missing(); }
             if (path.startsWith("/songs/")) {
                 String rel = path.substring(7);
                 File f = new File(songsDir, rel);
@@ -250,6 +300,22 @@ public class MainActivity extends Activity implements Deck.Listener {
         @JavascriptInterface public void updCheck() { if (updater != null) updater.check(); }
         @JavascriptInterface public void updInstall() { if (updater != null) updater.install(); }
         @JavascriptInterface public void syncRun(String mode) { lastSync = System.currentTimeMillis(); drive.start(mode); }
+        // the drum sound engine + MIDI
+        @JavascriptInterface public String drumState() { return drums.stateJson(midi.devicesJson()); }
+        @JavascriptInterface public String midiDevices() { return midi.devicesJson(); }
+        @JavascriptInterface public boolean midiSupported() { return midi.supported(); }
+        @JavascriptInterface public void drumOn(boolean on) { drums.setOn(on); }
+        @JavascriptInterface public void drumVolume(float v) { drums.setVolume(v); }
+        @JavascriptInterface public void drumKit(String name) { if (!name.contains("/") && !name.contains("..")) new Thread(() -> drums.loadKit(name)).start(); }
+        @JavascriptInterface public void drumHit(int note, int vel) { drums.hit(note, vel, 0); }        // tapping the screen
+        @JavascriptInterface public void drumImportKit() { runOnUiThread(() -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_KIT)); }
+        // Drum Hero's Clone Hero songs
+        @JavascriptInterface public void chartPick() {
+            runOnUiThread(() -> { Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*"); i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/zip", "application/x-zip-compressed", "application/octet-stream"});
+                startActivityForResult(i, PICK_CHART); });
+        }
+        @JavascriptInterface public boolean chartDelete(String id) { return charts.remove(id); }
         @JavascriptInterface public String stats() { int[] b = battery(); return "{\"battery\":" + (b[0] < 0 ? "null" : b[0]) + ",\"charging\":" + (b[1] == 1) + ",\"cpu\":0}"; }
     }
 

@@ -52,4 +52,4 @@ body.android .songsrc .srchelp { font-size: 11px; line-height: 1.5; color: #7f96
   color: #d8eec0; font: 600 14px/1.4 'JetBrains Mono', monospace; box-shadow: 0 10px 30px #000c; transform: translateY(-140%); transition: transform .25s; }
 .impstatus.on { transform: none; }
 .impstatus.done { background: #a6e22e; color: #071000; }
-body.android #b-dh, body.android [data-menu="drumhero"] { display: none; }  /* Drum Hero needs the drum module over MIDI: computer only for now */
+/* Drum Hero runs on the phone too (MIDI via Midi.java, touch pads without a module) */
