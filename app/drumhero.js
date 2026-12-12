@@ -836,6 +836,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     if (G.flashBad > 0.05) { g.fillStyle = 'rgba(255,77,61,' + (0.1 * G.flashBad) + ')'; g.fillRect(0, 0, W, H); G.flashBad *= 0.85; }
     if (Q('dh-radar').offsetParent) radar(h);
     VIS.meter(h);
+    if (nowF - (G.deckAt || 0) > 140) { G.deckAt = nowF; told(); }
     hud(h);
     if (G.loop) { if (!G.paused && h >= G.loop.to) loopPass(); }
     else if (!G.paused && h > G.end) finish();
@@ -864,11 +865,11 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
   function pause() {
     if (!G || G.paused) return; G.pauseAt = heard(); G.paused = true; stopAudio();
     Q('dh-parts-pick').innerHTML = G.chart.sections.map((s, i) => '<button data-sec="' + i + '">' + esc(s.name) + '</button>').join('') || '<span class="dh-note">This song has no parts marked.</span>';
-    Q('dh-pause').hidden = false;
+    Q('dh-pause').hidden = false; told();
   }
   function resume(from) { Q('dh-pause').hidden = true; if (!G) return; const at = from != null ? from : Math.max(0, G.pauseAt - 1);
     for (const n of G.notes) { if (n.t >= at - 0.05 && n.st !== 1 && n.st !== 2) n.st = 0; else if (n.t < at - 0.05 && n.st === 0) n.st = 3; }
-    G.paused = false; play(at); }
+    G.paused = false; play(at); told(); }
   Q('dh-resume').addEventListener('click', () => resume());
   Q('dh-restart').addEventListener('click', () => { Q('dh-pause').hidden = true; const o = G; stopAudio(); G = null; o.loop ? begin(o, o.loop.from, Object.assign({}, o.loop, { pass: 1, last: null })) : o.again(); });
   Q('dh-quit').addEventListener('click', () => { Q('dh-pause').hidden = true; toMenu(); });
@@ -925,6 +926,8 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     const avg = o.errs.length ? o.errs.reduce((a, b) => a + b, 0) / o.errs.length * 1000 : 0;
     Q('dh-r-title').textContent = '> TARGET: ' + o.title.toUpperCase() + (o.rate < 1 ? ' @ ' + Math.round(o.rate * 100) + '% SPEED' : '') + '  // STATUS: ' + (acc >= 70 ? 'ZONE CLEARED' : 'MORE TRAINING REQUIRED');
     const rank = acc >= 97 ? 'S' : acc >= 90 ? 'A' : acc >= 80 ? 'B' : acc >= 65 ? 'C' : 'D';
+    lastResult = { rank, acc, score: o.score, best: o.maxCombo, avg: Math.abs(avg) < 3 ? 'SPOT ON' : (avg > 0 ? '+' : '-') + Math.round(Math.abs(avg)) + 'MS ' + (avg > 0 ? 'LATE' : 'EARLY') };
+    setTimeout(told, 50);
     Q('dh-r-rank').textContent = rank; Q('dh-r-rank').className = 'stamp' + (rank === 'D' ? ' bad' : '');
     Q('dh-r-big').innerHTML = [[acc + '%', 'HIT RATE'], [String(o.score).padStart(7, '0'), 'SCORE'], [o.maxCombo, 'BEST STREAK'], [(Math.abs(avg) < 3 ? 'SPOT ON' : (avg > 0 ? '+' : '-') + Math.round(Math.abs(avg)) + 'MS ' + (avg > 0 ? 'LATE' : 'EARLY')), 'AVERAGE TIMING']]
       .map(([b, s]) => '<div><b>' + b + '</b><small>' + s + '</small></div>').join('');
@@ -983,6 +986,45 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
   Q('dh-cal-start').addEventListener('click', () => CAL.start());
   Q('dh-cal-back').addEventListener('click', () => { CAL.stop(); Q('dh-cal').hidden = true; Q('dh-settings').hidden = false; drawSettings(); });
 
+  /* ---------- the Stream Deck: what it shows (deckState) and what it asks (deck) ---------- */
+  let deckSel = 0, deckPart = 0, lastResult = null;
+  function deckList() { return [...WARM.map(w => ({ k: 'w', o: w, name: w.name, info: w.artist })), ...MOR.filter(m => m.notes).map(m => ({ k: 'm', o: m, name: m.name, info: m.bpm + ' BPM' })), ...CH.map(c => ({ k: 'c', o: c, name: c.name, info: c.artist || '' }))]; }
+  function deckState() {
+    const list = deckList(); deckSel = Math.max(0, Math.min(list.length - 1, deckSel));
+    if (!G) { const it = list[deckSel] || {}; return { mode: 'menu', sel: deckSel, count: list.length, selName: it.name || 'No songs', selInfo: it.info || '' }; }
+    if (G.done && lastResult) return Object.assign({ mode: 'results' }, lastResult);
+    const h = G.paused ? G.pauseAt : heard(), look = 1.6 / (CFG.ns || 1) * G.rate, span = look * 1.6 + 1;
+    const notes = []; for (const n of G.notes) { if (n.t < h - 0.3) continue; if (n.t > h + span) break; if (n.st === 1 || n.st === 3) continue; notes.push([+n.t.toFixed(3), n.lane, n.cym ? 1 : 0, n.st === 2 ? 1 : 0]); if (notes.length > 90) break; }
+    const judged = G.notes.filter(n => n.st === 1 || n.st === 2).length, hitNow = G.notes.filter(n => n.st === 1).length, secs = G.chart.sections;
+    deckPart = Math.max(0, Math.min(secs.length - 1, deckPart));
+    return { mode: G.paused ? 'pause' : 'play', h: +h.toFixed(3), at: Date.now(), rate: G.rate, look: 1.6 / (CFG.ns || 1), ns: CFG.ns || 1, drums: !!CFG.drumsAudio, notes,
+      beats: G.chart.beats.filter(b => b > h - 0.2 && b < h + span).map(b => +b.toFixed(3)), sections: secs.filter(x => x.t > h && x.t < h + span).map(x => ({ t: x.t, name: x.name })),
+      sect: h > 0 ? sectAt(h) : '', combo: G.combo, mult: Math.min(4, 1 + Math.floor(G.combo / 10)), over: root.classList.contains('overdrive'), score: G.score,
+      acc: judged ? Math.round(100 * hitNow / judged) : 0, err: G.lastErr != null ? Math.round(G.lastErr * 1000) : null, errAt: Date.now() - (performance.now() - G.lastJudge),
+      partName: secs[deckPart] ? secs[deckPart].name : '', loop: G.loop ? { pass: G.loop.pass } : null };
+  }
+  function deck(a, v) {
+    const list = deckList();
+    if (a === 'exit') return close();
+    if (a === 'sel') { deckSel = Math.max(0, Math.min(list.length - 1, deckSel + v)); return; }
+    if (a === 'start') { const it = list[deckSel]; if (!it) return; Q('dh-settings').hidden = true; Q('dh-cal').hidden = true; if (it.k === 'w') startClone(it.o, '/app/warmups/'); else if (it.k === 'm') startMorthane(it.o); else startClone(it.o); return; }
+    if (a === 'ns') { CFG.ns = Math.max(0.6, Math.min(2.5, Math.round(((CFG.ns || 1) + v) * 10) / 10)); saveCfg(); drawSettings(); return; }
+    if (a === 'drums') { CFG.drumsAudio = !CFG.drumsAudio; saveCfg(); drawSettings(); if (G && !G.paused && !G.done) { G.pauseAt = heard(); G.paused = true; stopAudio(); resume(); } toast('Drums in the mix: ' + (CFG.drumsAudio ? 'ON' : 'OFF')); return; }
+    if (a === 'speed') {
+      CFG.speed = Math.max(0.5, Math.min(1, Math.round((CFG.speed + v) * 100) / 100)); saveCfg(); drawSettings();
+      if (G && !G.done) { const r = G.loop ? Math.max(0.5, Math.min(1, Math.round((G.rate + v) * 100) / 100)) : CFG.speed; if (G.loop) G.loop.rate = r;
+        if (G.paused) G.rate = r; else { G.pauseAt = heard(); G.paused = true; stopAudio(); G.rate = r; resume(); } }
+      toast('Speed ' + Math.round((G ? G.rate : CFG.speed) * 100) + '%'); return; }
+    if (!G) return;
+    if (a === 'pause') return pause();
+    if (a === 'resume') return resume();
+    if (a === 'restart') return Q('dh-restart').click();
+    if (a === 'part') { deckPart = Math.max(0, Math.min(G.chart.sections.length - 1, deckPart + v)); return; }
+    if (a === 'loop') { if (G.chart.sections.length) { Q('dh-pause').hidden = true; startLoop(deckPart); } return; }
+    if (a === 'again') return Q('dh-again').click();
+    if (a === 'back') return Q('dh-back').click();
+  }
+
   /* ---------- open / close, keys ---------- */
   const told = () => { try { if (typeof post === 'function') post(true); } catch (e) {} };   // the Stream Deck key lights up / goes dark
   function open() { root.hidden = false; document.body.classList.add('dh-open'); size(); startMidi(); drawSettings(); drawPads(); toMenu(); told(); fromFolder(); }
@@ -1006,5 +1048,5 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     if (e.repeat) return;
     if (KEYS[e.code] != null) { e.preventDefault(); hit(KEYS[e.code], 0); }
   }, true);
-  window.DRUMHERO = { open, close, isOpen: () => !root.hidden, _cal: CAL, _vis: VIS, _cfg: () => CFG, parseMidi, chartFromMid, chartFromText, chartFromSong, _state: () => G, _heard: () => (G ? heard() : 0), _hit: hit };
+  window.DRUMHERO = { open, close, deckState, deck, isOpen: () => !root.hidden, _cal: CAL, _vis: VIS, _cfg: () => CFG, parseMidi, chartFromMid, chartFromText, chartFromSong, _state: () => G, _heard: () => (G ? heard() : 0), _hit: hit };
 })();

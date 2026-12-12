@@ -74,7 +74,10 @@ const FUNX = createFun({
 });
 setTimeout(() => { lyricCache = null; }, 30000);   // songs may arrive just after start-up
 
+// Drum Hero on the deck (dhdeck.js): reads what the app reports through CORE
+const DHD = require('./dhdeck').createDhDeck({ app: () => CORE.S.app, online: () => CORE.online(), command: c => command(c) });
 const CORE = createCore(CFG, R, {
+  dh: DHD,
   command, stats: sys.stats, readStats: sys.readStats, fun: FUNX,
   openApp: alreadyOpen => sys.openApp(URL_APP, alreadyOpen),
 });
@@ -485,4 +488,5 @@ sys.readStats(); setInterval(sys.readStats, 5000);
 // Awake while you rehearse: a song playing, or the deck being used, keeps the Mac up for 20 more minutes.
 const awake = () => { if (CFG.keepMacAwake !== false) sys.stayAwake(true, CFG.awakeMinutes || 20); };
 setInterval(draw, 100);
+setInterval(() => { if (DHD.active()) draw(); }, 55);   // Drum Hero's mini highway: smoother
 module.exports = { CORE, command, PORT };

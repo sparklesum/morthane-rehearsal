@@ -35,7 +35,9 @@ function createCore(CFG, R, deps) {
   const TOP = ['play', 'restart', 'stop', 'nextpart'];
   const BOTTOM = ['time', 'again', 'app', 'more'];
   const MORE = ['fun', 'mac', 'drumhero', 'back'];          // MORE swaps the bottom row
-  const FUN = deps.fun;                  // the fun page (fun.js): when it's on, it gets every key and dial
+  const FUN = deps.fun;
+  const DH = deps.dh;                    // Drum Hero (dhdeck.js): while it is open in the app, it gets every key and dial
+  const dhOn = () => DH && DH.active();                  // the fun page (fun.js): when it's on, it gets every key and dial
   const DIALS = ['song', 'part', 'layer', 'level'];
   const PEDAL = ['restart', 'play', 'again'];
 
@@ -59,6 +61,7 @@ function createCore(CFG, R, deps) {
   /* ---------- Keys ---------- */
   function keyDown(ctx) {
     const k = KEYS.get(ctx); if (!k || k.dial) return;
+    if (dhOn() && !k.pedal) return DH.keyDown(k.index);
     if (FUN && FUN.F.active && !k.pedal) return FUN.keyDown(k.index);
     const id = keyId(k); S.glitch[ctx] = now() + 160;
     if (id === 'more') { S.page = 'more'; if (deps.readStats) deps.readStats(); return; }
@@ -77,7 +80,8 @@ function createCore(CFG, R, deps) {
     if (id === 'again') { if (k.pedal) cmd({ cmd: 'again' }); else S.againDown = { ctx, at: now() }; }   // decided on release: tap = again, hold = loop
   }
   function keyUp(ctx) {
-    const k = KEYS.get(ctx); if (k && !k.dial && !k.pedal && FUN && FUN.F.active) return FUN.keyUp(k.index);
+    const k = KEYS.get(ctx); if (k && !k.dial && !k.pedal && dhOn()) return;
+    if (k && !k.dial && !k.pedal && FUN && FUN.F.active) return FUN.keyUp(k.index);
     const d = S.againDown; if (!d || d.ctx !== ctx) return; S.againDown = null;
     const a = A();
     if (now() - d.at >= 600) cmd({ cmd: 'loop', on: !(a.loop >= 0) }); else if (a.loop >= 0) cmd({ cmd: 'loop', on: false }); else cmd({ cmd: 'again' });
@@ -94,6 +98,7 @@ function createCore(CFG, R, deps) {
   function dialRotate(ctx, ticks) {
     const k = KEYS.get(ctx); if (!k || !k.dial) return;
     if (S.dialDown && S.dialDown.ctx === ctx) S.dialDown.turned = true;
+    if (dhOn()) return DH.dialRotate(k.index, ticks);
     if (FUN && FUN.F.active) return FUN.dialRotate(k.index, ticks);
     const id = keyId(k), a = A(); S.glitch[ctx] = now() + 120;
     if (!online()) return notAllowed(ctx);
@@ -122,6 +127,7 @@ function createCore(CFG, R, deps) {
   function touchTap(ctx) { push(ctx); }
   function push(ctx) {
     const k = KEYS.get(ctx); if (!k || !k.dial) return;
+    if (dhOn()) return DH.dialPush(k.index);
     if (FUN && FUN.F.active) return FUN.dialPush(k.index);
     const id = keyId(k), a = A(); S.glitch[ctx] = now() + 220;
     if (!online()) { notAllowed(ctx); deps.openApp(false); return; }
@@ -147,6 +153,7 @@ function createCore(CFG, R, deps) {
     const glitch = S.glitch[ctx] > t ? (Math.floor(t / 40) % 97) + k.index * 7 + 1 : 0;
     const alert = S.alert[ctx] > t;
     const base = { glitch, rollY: k.pedal ? null : rollPos - Math.floor(k.index / 4) * 150 };
+    if (dhOn() && !k.pedal) return k.dial ? DH.describeDial(k.index, t) : DH.describeKey(k.index, t);
     if (FUN && FUN.F.active && !k.pedal) return k.dial ? FUN.describeDial(k.index, t, {}) : FUN.describeKey(k.index, t, base);
     if (k.dial) return describeDial(id, a, on, t, glitch, alert);
     if (id === 'more') return R.gridKey({ ...base, label: 'MORE' });

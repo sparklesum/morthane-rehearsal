@@ -1995,6 +1995,7 @@ function post(force) {
     layers: ORDER.filter(n => L[n].available && !isHidden(n)).map(n => ({ name: n, label: labelOf(n), on: L[n].on, db: L[n].userDb, alone: !!(song && song.tracks[n] && song.tracks[n].alone) })),
     played: [...played] };
   if (song && sentPeaksFor !== song.folder) { st.peaks = stripPeaks; sentPeaksFor = song.folder; }
+  if (st.drumhero) try { st.dh = DRUMHERO.deckState(); } catch (e) {}     // Drum Hero takes over the deck while it is open
   fetch('/state', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(st), keepalive: true }).catch(() => {});
 }
 setInterval(() => post(true), 1000);                         // heartbeat: the deck knows the app is open
@@ -2027,6 +2028,7 @@ function connect() {
       case 'layer': if (listen) setListen(false); setLayer(m.name, m.on); break;
       case 'gain': setGain(m.name, m.db); break;
       case 'listen': setListen(m.on); break;
+      case 'dh': if (window.DRUMHERO && DRUMHERO.isOpen()) { DRUMHERO.deck(m.a, m.v); post(true); } break;
       case 'drumhero': if (window.DRUMHERO) { DRUMHERO.isOpen() ? DRUMHERO.close() : DRUMHERO.open(); post(true); } break;
       case 'hello': sentPeaksFor = ''; post(true); break;
       case 'reload': SYNC.arrived(m.info); break;
