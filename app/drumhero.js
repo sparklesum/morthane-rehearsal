@@ -559,20 +559,41 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
      Like the old media-player visualizers: it reacts to the music (an analyser on the song) and to the
      beat, picks a random new scene at every new part, and now and then something unexpected happens. */
   const VIS = (() => {
-    const SCENES = ['squares', 'bars', 'scope', 'tunnel', 'rain', 'rings', 'floor'];
+    const SCENES = ['squares', 'bars', 'scope', 'tunnel', 'rain', 'rings', 'floor', 'stars', 'plasma', 'lasers', 'hex', 'spiral', 'eqring', 'terrain'];
+    // which scenes fit which part of the song
+    const POOLS = { calm: ['floor', 'scope', 'stars', 'terrain', 'plasma', 'spiral'], mid: ['squares', 'rain', 'tunnel', 'plasma', 'hex', 'eqring', 'terrain', 'scope'],
+      high: ['bars', 'rings', 'tunnel', 'lasers', 'squares', 'eqring', 'stars', 'hex'], heavy: ['rings', 'lasers', 'bars', 'tunnel', 'hex'], glitch: ['rain', 'scope', 'spiral', 'plasma', 'squares'] };
+    function moodOf(name) { const n = String(name || '').toUpperCase();
+      if (/INTRO|OUTRO|START|END|AMBIENT/.test(n)) return { m: 'calm', lvl: 0.25 };
+      if (/BREAK ?DOWN|HEAVY|DROP/.test(n)) return { m: 'heavy', lvl: 1 };
+      if (/CHORUS|REFRAIN|HOOK|CLIMAX/.test(n)) return { m: 'high', lvl: 0.9 };
+      if (/FILL|BRIDGE|SOLO|SPEED|BURST|FULL SPEED/.test(n)) return { m: 'glitch', lvl: 0.7 };
+      return { m: 'mid', lvl: 0.55 }; }
+    let mood = { m: 'mid', lvl: 0.55 }, I = 0.5, lastBar = -1, shake = 0, P = {};
+    const TINTS = [[166, 226, 46], [166, 226, 46], [166, 226, 46], [166, 226, 46], [62, 230, 230], [255, 190, 60]];
+    function rollP() { P = { dir: Math.random() < 0.5 ? -1 : 1, spd: 0.6 + Math.random() * 1.1, dens: 0.6 + Math.random() * 0.8, tint: TINTS[Math.floor(Math.random() * TINTS.length)], seed: Math.random() * 100 }; }
+    rollP();
     let scene = 'floor', prev = null, sceneT = 0, trans = 0, nextEvent = 0, ev = null, rads = 0, over = false, shock = [], rain = null, spark = [];
     const freq = new Uint8Array(128), wave = new Uint8Array(512);
     const MSGS = ['SIGNAL ACQUIRED', 'RADIATION SPIKE DETECTED', 'KEEP THE BEAT, OPERATOR', 'MORTHANE TRANSMISSION 0x3F', 'SECTOR STABLE', 'GEIGER COUNTER CALIBRATED',
       'DO NOT TOUCH THE GREEN GLOW', 'HARBINGER ONLINE', 'EXCLUSION ZONE: HOLD THE LINE', 'TEMPO LOCK ENGAGED', 'WARNING: GROOVE LEVELS RISING', 'COOLANT LOW. PLAY HARDER.'];
     const LOGS = ['RAD LEVEL NOMINAL', 'SCANNING FREQUENCIES…', 'MORTHANE-NET UPLINK 99.2%', 'FILTER INTEGRITY 87%', 'CORE TEMP 312 K', 'PACKET LOSS 0.0%', 'GEIGER: 14 CPM', 'BACKUP POWER STANDBY'];
     const pick = a => a[Math.floor(Math.random() * a.length)];
-    function newScene() { prev = scene; let s; do s = pick(SCENES); while (s === scene); scene = s; trans = 1; sceneT = 0; }
-    function reset() { scene = pick(SCENES); prev = null; trans = 1; rads = 0; over = false; shock = []; nextEvent = performance.now() + 12000 + Math.random() * 15000; ev = null; }
+    function newScene() { prev = scene; const pool = POOLS[mood.m] || SCENES; let s, k = 0; do s = pick(pool); while (s === scene && k++ < 9); scene = s; trans = 1; sceneT = 0; rollP(); }
+    function reset() { mood = { m: 'calm', lvl: 0.3 }; scene = pick(POOLS.calm); prev = null; trans = 1; rads = 0; over = false; shock = []; lastBar = -1; rollP(); nextEvent = performance.now() + 12000 + Math.random() * 15000; ev = null; }
+    // a new part: its mood decides the scenes and the big moments
+    function onSection(name) {
+      const was = mood.m; mood = moodOf(name); newScene();
+      if (mood.m === 'high' && was !== 'high') { shock.push({ t: performance.now(), big: true }); G.crashFlash = 1.4; flashMsg('== ' + name + ' =='); }
+      else if (mood.m === 'heavy') { flashMsg('!! ' + name + ' !!'); G.crashFlash = 1; }
+      else if (mood.m === 'glitch') ev = { k: 'tear', t: performance.now(), dur: 380 };
+    }
     function beatInfo(h) { const B = G.chart.beats; if (B.length < 2) return { i: 0, ph: 0, len: 0.5 };
       let lo = 0, hi = B.length - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (B[m] <= h) lo = m; else hi = m - 1; }
       const len = B[lo + 1] - B[lo] || 0.5; return { i: lo, ph: Math.max(0, Math.min(1, (h - B[lo]) / len)), len }; }
     // a kick or a crash makes a shockwave; the streak fills the RAD meter
-    function onHit(lane, cym) { if (lane === 0 || (lane === 4 && cym)) shock.push({ t: performance.now(), big: lane === 4 }); if (lane === 4 && cym) G.crashFlash = 1; }
+    function onHit(lane, cym) { if (lane === 0 || (lane === 4 && cym)) shock.push({ t: performance.now(), big: lane === 4 }); if (lane === 4 && cym) G.crashFlash = 0.6 + I * 0.6;
+      if (lane === 0 && mood.m === 'heavy') shake = Math.min(14, shake + 7); }
     function onMiss() { if (over) { over = false; log('!! OVERDRIVE LOST !!', 'm'); root.classList.remove('overdrive'); } }
     function update(h, dt) {
       const target = Math.min(1, G.combo / 40); rads += (target - rads) * Math.min(1, dt * 3);
@@ -584,6 +605,11 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
         nextEvent = now + 15000 + Math.random() * 30000; }
       if (ev && now - ev.t > ev.dur) ev = null;
       sceneT += dt; trans = Math.max(0, trans - dt * 2.5);
+      const tI = Math.min(1, mood.lvl * 0.7 + Math.min(1, G.energy || 0) * 0.3 + (over ? 0.15 : 0)); I += (tI - I) * Math.min(1, dt * 2);
+      const b = beatInfo(h), bar = Math.floor(b.i / 4);
+      if (bar !== lastBar) { if (lastBar >= 0 && bar % 8 === 0 && sceneT > 6) newScene(); lastBar = bar; }
+      shake *= Math.pow(0.02, dt);
+      cv.style.transform = shake > 0.3 ? 'translate(' + ((Math.random() - 0.5) * shake).toFixed(1) + 'px,' + ((Math.random() - 0.5) * shake).toFixed(1) + 'px)' : '';
     }
     let msgT = 0;
     function flashMsg(text) { const el = Q('dh-flash'); el.textContent = ''; el.classList.add('show'); let i = 0; clearInterval(msgT);
@@ -592,8 +618,9 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     // ---- the scenes (drawn behind the highway, faint enough to keep the notes readable) ----
     const lime = a => 'rgba(166,226,46,' + a.toFixed(3) + ')';
     function drawScene(name, g, W, H, D, h, b, e, alpha) {
+      const T = P.tint || TINTS[0], lime = a => 'rgba(' + T[0] + ',' + T[1] + ',' + T[2] + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
       g.save(); g.globalAlpha = alpha;
-      const pulse = 1 - b.ph, bass = e.bass, sp = over ? 2 : 1;
+      const pulse = 1 - b.ph, bass = e.bass, sp = (over ? 2 : 1) * (P.spd || 1) * (0.7 + I * 0.6), dir = P.dir || 1;
       if (name === 'squares') {                                   // the green squares: a matrix lit by the music
         const c = 26 * D, cols = Math.ceil(W / c), rows = Math.ceil(H / c);
         for (let x = 0; x < cols; x++) { const f = freq[Math.floor(x / cols * 80)] / 255, col = Math.floor(f * rows * 0.7 + bass * 4);
@@ -627,6 +654,46 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
         g.fillStyle = lime(0.12 + 0.3 * pulse); const RR = (110 + bass * 60) * D;
         g.save(); g.translate(cx, cy); g.rotate(h * 0.3);
         for (let k = 0; k < 3; k++) { const a0 = -1.571 + k * 2.094 - 0.52; g.beginPath(); g.arc(0, 0, RR, a0, a0 + 1.047); g.arc(0, 0, RR * 0.3, a0 + 1.047, a0, true); g.closePath(); g.fill(); } g.restore();
+      } else if (name === 'stars') {                              // warp: stars flying at you, faster when it's loud
+        if (!P.stars) P.stars = Array.from({ length: Math.round(260 * (P.dens || 1)) }, () => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random() }));
+        const cx = W / 2, cy = H * 0.42;
+        for (const st of P.stars) { const z0 = st.z; st.z -= (0.004 + bass * 0.03 + I * 0.01) * sp; if (st.z <= 0.02) { st.z = 1; st.x = Math.random() * 2 - 1; st.y = Math.random() * 2 - 1; }
+          const x = cx + st.x / st.z * W * 0.3, y = cy + st.y / st.z * H * 0.3, x0 = cx + st.x / z0 * W * 0.3, y0 = cy + st.y / z0 * H * 0.3;
+          g.strokeStyle = lime(0.25 + (1 - st.z) * 0.7); g.lineWidth = (1 + (1 - st.z) * 2.5) * D; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke(); }
+      } else if (name === 'plasma') {                             // the old media player's liquid plasma, in blocks
+        const c = 30 * D, cols = Math.ceil(W / c), rows = Math.ceil(H / c), t = h * 0.8 * sp + (P.seed || 0);
+        for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++) {
+          const v = Math.sin(x * 0.21 + t) + Math.sin(y * 0.17 - t * 1.3) + Math.sin((x + y) * 0.13 + t * 0.7) + Math.sin(Math.hypot(x - cols / 2, y - rows / 2) * 0.3 - t * 2 * dir);
+          const a = Math.max(0, v / 4 + 0.5) ** 2 * (0.2 + bass * 0.3 + pulse * 0.06); if (a > 0.04) { g.fillStyle = lime(a); g.fillRect(x * c, y * c, c - 2 * D, c - 2 * D); } }
+      } else if (name === 'lasers') {                             // laser beams sweeping from the bottom corners
+        const n = Math.round(6 + 6 * I);
+        for (const side of [0, 1]) { const ox = side ? W : 0, oy = H;
+          for (let k = 0; k < n; k++) { const a = -Math.PI / 2 + (side ? -1 : 1) * (0.25 + 0.9 * ((k / n + Math.sin(h * 0.9 * sp * dir + k) * 0.15 + 1) % 1));
+            g.strokeStyle = lime((0.15 + 0.5 * pulse) * (0.5 + I * 0.5)); g.lineWidth = (2 + 3 * pulse) * D; g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox + Math.cos(a) * W * 1.4, oy + Math.sin(a) * W * 1.4); g.stroke(); } }
+      } else if (name === 'hex') {                                // honeycomb lighting up in ripples from every kick
+        const r = 26 * D, w = r * Math.sqrt(3), cx = W / 2, cy = H * 0.5, now = performance.now();
+        for (let row = -1; row * r * 1.5 < H + r; row++) for (let col = -1; col * w < W + w; col++) {
+          const x = col * w + (row % 2 ? w / 2 : 0), y = row * r * 1.5, d = Math.hypot(x - cx, y - cy) / (Math.max(W, H) * 0.7);
+          let a = 0.06 + 0.1 * Math.sin(d * 12 - h * 3 * sp * dir) ** 2;
+          for (const sh of shock) { const k = (now - sh.t) / 1200; a += Math.max(0, 0.6 - Math.abs(d - k) * 6) * (1 - k); }
+          if (a > 0.05) { g.strokeStyle = lime(Math.min(0.8, a)); g.lineWidth = 1.5 * D; g.beginPath(); for (let i = 0; i < 6; i++) { const an = Math.PI / 6 + i * Math.PI / 3; g.lineTo(x + Math.cos(an) * r * 0.9, y + Math.sin(an) * r * 0.9); } g.closePath(); g.stroke(); } }
+        shock = shock.filter(sh => now - sh.t < 1200);
+      } else if (name === 'spiral') {                             // spiral arms turning with the bass
+        const cx = W / 2, cy = H * 0.42, arms = 3 + Math.round((P.dens || 1) * 3);
+        for (let a = 0; a < arms; a++) { g.strokeStyle = lime(0.35 + 0.3 * pulse); g.lineWidth = (2 + bass * 6) * D; g.beginPath();
+          for (let k = 0; k < 120; k++) { const r = k * Math.max(W, H) / 160, an = a / arms * 6.283 + k * 0.09 + h * 0.8 * sp * dir; const x = cx + Math.cos(an) * r, y = cy + Math.sin(an) * r * 0.75; k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+      } else if (name === 'eqring') {                             // the spectrum bent into a circle, breathing on the beat
+        const cx = W / 2, cy = H * 0.45, R0 = Math.min(W, H) * (0.16 + 0.05 * pulse), n = 96;
+        g.save(); g.translate(cx, cy); g.rotate(h * 0.3 * dir);
+        for (let i = 0; i < n; i++) { const f = freq[Math.floor((i < n / 2 ? i : n - i) * 1.4)] / 255, an = i / n * 6.283, len = f * Math.min(W, H) * 0.32 + 4 * D;
+          g.strokeStyle = lime(0.3 + f * 0.6); g.lineWidth = 6 * D; g.beginPath(); g.moveTo(Math.cos(an) * R0, Math.sin(an) * R0); g.lineTo(Math.cos(an) * (R0 + len), Math.sin(an) * (R0 + len)); g.stroke(); }
+        g.strokeStyle = lime(0.6); g.lineWidth = 2 * D; g.beginPath(); g.arc(0, 0, R0 * 0.85, 0, 6.283); g.stroke(); g.restore();
+      } else if (name === 'terrain') {                            // a wireframe landscape scrolling at you, shaped by the music
+        const hz = H * 0.45, rows = 22, cols = 32, off = (h * 0.6 * sp) % 1;
+        for (let r = rows; r >= 0; r--) { const z = (r - off) / rows; if (z <= 0) continue; const y0 = hz + (H - hz) * (1 - z) ** 2, sc = 1 - z * 0.85;
+          g.strokeStyle = lime(0.12 + 0.5 * (1 - z)); g.lineWidth = (1 + (1 - z) * 1.5) * D; g.beginPath();
+          for (let c = 0; c <= cols; c++) { const u = c / cols - 0.5, f = freq[Math.floor(Math.abs(u) * 2 * 60)] / 255, hgt = (Math.sin(c * 0.7 + r * 0.9 + (P.seed || 0) + Math.floor(h * 0.6 * sp)) * 0.5 + 0.5) * f * 160 * D * (1 - z);
+            const x = W / 2 + u * W * 2.2 * sc, y = y0 - hgt; c ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
       } else if (name === 'floor') {                              // the main screen's world: mountains and a grid floor
         const hz = H * 0.55;
         g.fillStyle = lime(0.08); g.beginPath(); g.moveTo(0, hz); for (let x = 0; x <= W; x += 20 * D) g.lineTo(x, hz - (Math.sin(x * 0.004) * 0.5 + Math.sin(x * 0.013 + 2) * 0.3 + 0.6) * 90 * D); g.lineTo(W, hz); g.fill();
@@ -640,12 +707,14 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
       const b = beatInfo(h); let bass = 0, all = 0;
       if (G.an) { G.an.getByteFrequencyData(freq); G.an.getByteTimeDomainData(wave); for (let i = 0; i < 8; i++) bass += freq[i]; bass /= 8 * 255; for (let i = 0; i < 128; i++) all += freq[i]; all /= 128 * 255; }
       const e = { bass, all };
-      const base = over ? 0.75 : 0.5;
+      G.energy = (G.energy || 0) * 0.92 + all * 0.08 * 1.6;
+      const base = (over ? 0.75 : 0.32 + 0.38 * I);
       if (trans > 0 && prev) drawScene(prev, g, W, H, D, h, b, e, base * trans);
       drawScene(scene, g, W, H, D, h, b, e, base * (1 - trans * 0.6));
       if (scene !== 'floor' && Math.random() < 1) drawScene('floor', g, W, H, D, h, b, e, 0.18);   // the floor always faintly there
       // a flash of white-green on every bar's one, stronger in overdrive
-      if (b.i % 4 === 0 && b.ph < 0.15) { g.fillStyle = lime((over ? 0.12 : 0.05) * (1 - b.ph / 0.15)); g.fillRect(0, 0, W, H); }
+      if (b.i % 4 === 0 && b.ph < 0.15) { g.fillStyle = lime((over ? 0.12 : 0.03 + 0.06 * I) * (1 - b.ph / 0.15)); g.fillRect(0, 0, W, H); }
+      if ((mood.m === 'heavy' || mood.m === 'glitch') && b.ph < 0.07) { g.fillStyle = mood.m === 'heavy' ? 'rgba(230,255,200,' + (0.07 * I) + ')' : lime(0.06); g.fillRect(0, 0, W, H); }
       if (G.crashFlash > 0.02) { const rg2 = g.createRadialGradient(W / 2, H * 0.84, 0, W / 2, H * 0.84, W * 0.6); rg2.addColorStop(0, lime(0.35 * G.crashFlash)); rg2.addColorStop(1, lime(0)); g.fillStyle = rg2; g.fillRect(0, 0, W, H); G.crashFlash *= 0.86; }
     }
     // after the highway: the random disturbances
@@ -674,7 +743,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
       Q('dh-radv').textContent = over ? '!! OVERDRIVE !!' : Math.round(rads * 100) + ' RADS';
       Q('dh-radv').style.color = over ? '#ff6a5a' : '';
     }
-    return { reset, update, draw, after, meter, newScene, onHit, onMiss, flashMsg, set: n => { prev = scene; scene = n; trans = 1; }, event: k => { ev = { k, t: performance.now(), dur: k === 'roll' ? 1400 : 320 }; } };
+    return { reset, update, draw, after, meter, newScene, onHit, onMiss, flashMsg, onSection, mood: () => mood, intensity: () => I, set: n => { prev = scene; scene = n; trans = 1; }, event: k => { ev = { k, t: performance.now(), dur: k === 'roll' ? 1400 : 320 }; } };
   })();
 
   let lastFrame = performance.now();
@@ -692,7 +761,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
       if (n.st !== 3 && !n.counted && n.t < h - WIN * rate) { n.counted = true; stat(n.t).notes++; }
       if (n.t > h) break;
     }
-    const sec = h > 0 ? sectAt(h) : ''; if (sec !== G.lastSect) { if (G.lastSect != null && sec) VIS.newScene(); G.lastSect = sec; if (sec) log('== ENTERING: ' + sec + ' ==', 's'); }
+    const sec = h > 0 ? sectAt(h) : ''; if (sec !== G.lastSect) { if (sec) VIS.onSection(sec); G.lastSect = sec; if (sec) log('== ENTERING: ' + sec + ' ==', 's'); }
     // highway geometry (perspective)
     const cx = W / 2, sy = H * 0.84, hy = H * 0.12, K = 3.2, laneW = Math.min(W * 0.1, H * 0.12, 160 * D);
     const look = (1.6 / (CFG.ns || 1)) * rate;
