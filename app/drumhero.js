@@ -168,6 +168,18 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
 #dh-log{font-size:11.5px;line-height:1.55;white-space:pre;color:#a6e22e}
 #dh-log .m{color:#ff6a5a} #dh-log .s{color:#e8ffc8} #dh-log .d{color:#5d7640} #dh-log .y{color:#ffd23d}
 #dh-hud .st{left:22px;bottom:22px;width:250px}
+#dh-rad{width:226px;height:125px;display:block}
+#dh-hud .radv{font-size:12px;letter-spacing:.2em;color:#a6e22e;text-align:center;margin-top:-4px}
+#dh-hud .flash{position:absolute;left:50%;top:28%;transform:translateX(-50%);font:800 30px var(--mono,monospace);letter-spacing:.18em;color:#e8ffc8;white-space:nowrap;
+  text-shadow:0 0 18px #a6e22e,3px 0 #ff4d3d88,-3px 0 #3ee6e688;opacity:0;transition:opacity .3s;background:rgba(4,7,2,.55);padding:6px 18px;border:1px solid rgba(166,226,46,.4)}
+#dh-hud .flash.show{opacity:1}
+#dhpop.poweron #dh-cv,#dhpop.poweron #dh-hud{animation:dhpowon .7s ease-out}
+@keyframes dhpowon{0%{transform:scale(1,.004);filter:brightness(6)}40%{transform:scale(1,.004);filter:brightness(4)}70%{transform:scale(1,1.04);filter:brightness(1.6)}100%{transform:scale(1,1);filter:none}}
+#dhpop.poweroff #dh-cv,#dhpop.poweroff #dh-hud{animation:dhpowoff .6s ease-in forwards}
+@keyframes dhpowoff{0%{transform:scale(1,1)}50%{transform:scale(1,.004);filter:brightness(5)}100%{transform:scale(0,.004);filter:brightness(8)}}
+#dhpop.overdrive #dh-vig{box-shadow:inset 0 0 160px rgba(255,210,61,.18);animation:dhod 0.5s infinite alternate}
+@keyframes dhod{from{opacity:.7}to{opacity:1}}
+#dhpop.overdrive .dh-box{border-color:rgba(255,210,61,.6)}
 #dh-hud .st .sect{font-size:18px;color:#e8ffc8;letter-spacing:.14em}
 #dh-hud .cb{right:22px;bottom:22px;width:290px;text-align:right}
 #dh-hud .cb b{font:800 40px var(--mono,monospace);color:#a6e22e} #dh-hud .cb .mult{font:800 22px var(--mono,monospace);color:#ffd23d;margin-right:10px}
@@ -232,7 +244,8 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
   <div class="dh-box sc"><span class="lbl">SCORE</span><span class="score dh-glow" id="dh-score">0</span><span class="acc" id="dh-acc"></span></div>
   <div class="dh-box rd"><span class="lbl">PROXIMITY SCAN</span><canvas id="dh-radar" width="452" height="452"></canvas></div>
   <div class="dh-box lg"><span class="lbl">COMBAT LOG</span><div id="dh-log"></div></div>
-  <div class="dh-box st"><span class="lbl">SECTOR</span><span class="sect dh-glow" id="dh-sect">—</span></div>
+  <div class="dh-box st"><span class="lbl">RAD METER</span><canvas id="dh-rad" width="452" height="250"></canvas><div class="radv" id="dh-radv">0 RADS</div><span class="lbl" style="margin-top:8px">SECTOR</span><span class="sect dh-glow" id="dh-sect">—</span></div>
+  <div class="flash" id="dh-flash"></div>
   <div class="dh-box cb"><span class="lbl">STREAK</span><span class="mult" id="dh-mult"></span><b id="dh-combo" class="dh-glow">0</b></div>
   <div class="timing" id="dh-timing"></div><div class="loop" id="dh-loop"></div>
   <div class="count" id="dh-count"></div><div class="armed" id="dh-armed"></div>
@@ -427,7 +440,8 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     const end = Math.max(chart.notes[chart.notes.length - 1].t + 2.5, o.length || 0);
     G = Object.assign({}, o, { rate: loop ? loop.rate : CFG.speed, loop: loop || null, end, sources: [], notes: chart.notes.map(n => Object.assign({}, n, { st: 0 })), score: 0, combo: 0, maxCombo: 0, hits: 0, great: 0, misses: 0, over: 0,
       errs: [], bySect: {}, lastJudge: 0, from: from || 0, paused: false, particles: [], lastSect: null, hitLog: [] });
-    logLines = []; Q('dh-log').innerHTML = '';
+    logLines = []; Q('dh-log').innerHTML = ''; VIS.reset();
+    root.classList.remove('poweron', 'overdrive'); void root.offsetWidth; root.classList.add('poweron');
     // notes before the start point don't count
     for (const n of G.notes) if (n.t < G.from - 0.05 || (loop && n.t >= loop.to - 0.02)) n.st = 3;
     play(G.from);
@@ -440,6 +454,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     const startAt = from - lead * G.rate, when = ctx.currentTime + 0.1;
     G.t0 = when - startAt / G.rate;
     const out = ctx.createGain(); out.connect(ctx.destination); G.out = out;
+    const an = ctx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0.75; out.connect(an); G.an = an;
     for (const s of G.stems) {
       if (s.skip || (s.drums && !CFG.drumsAudio)) continue;
       const src = ctx.createBufferSource(); src.buffer = s.buf; src.playbackRate.value = G.rate;
@@ -483,7 +498,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     const mult = Math.min(4, 1 + Math.floor(G.combo / 10));
     G.score += (Math.abs(err) <= GREAT ? 60 : 40) * mult;
     G.errs.push(err); G.hitLog.push({ lane: best.lane, cym: best.cym, err, t: best.t }); const st = stat(best.t); st.hits++; st.err += err;
-    G.lastErr = err; G.lastJudge = performance.now();
+    G.lastErr = err; G.lastJudge = performance.now(); VIS.onHit(best.lane, best.cym);
     const CH = '#*+/\\%=x';
     G.particles.push({ lane, t: performance.now(), cym: best.cym, chars: Array.from({ length: 6 }, (_, i) => ({ ch: CH[Math.floor(Math.random() * CH.length)], vx: Math.cos(i * 1.05 + Math.random()) * (lane ? 0.7 : 1.6), vy: -0.4 - Math.random() * 0.9 })) });
     const ms = Math.round(err * 1000);
@@ -540,19 +555,144 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     rg.restore();
   }
 
+  /* ---------- VISUALIZER: changing scenes behind the highway, random events, the RAD meter ----------
+     Like the old media-player visualizers: it reacts to the music (an analyser on the song) and to the
+     beat, picks a random new scene at every new part, and now and then something unexpected happens. */
+  const VIS = (() => {
+    const SCENES = ['squares', 'bars', 'scope', 'tunnel', 'rain', 'rings', 'floor'];
+    let scene = 'floor', prev = null, sceneT = 0, trans = 0, nextEvent = 0, ev = null, rads = 0, over = false, shock = [], rain = null, spark = [];
+    const freq = new Uint8Array(128), wave = new Uint8Array(512);
+    const MSGS = ['SIGNAL ACQUIRED', 'RADIATION SPIKE DETECTED', 'KEEP THE BEAT, OPERATOR', 'MORTHANE TRANSMISSION 0x3F', 'SECTOR STABLE', 'GEIGER COUNTER CALIBRATED',
+      'DO NOT TOUCH THE GREEN GLOW', 'HARBINGER ONLINE', 'EXCLUSION ZONE: HOLD THE LINE', 'TEMPO LOCK ENGAGED', 'WARNING: GROOVE LEVELS RISING', 'COOLANT LOW. PLAY HARDER.'];
+    const LOGS = ['RAD LEVEL NOMINAL', 'SCANNING FREQUENCIES…', 'MORTHANE-NET UPLINK 99.2%', 'FILTER INTEGRITY 87%', 'CORE TEMP 312 K', 'PACKET LOSS 0.0%', 'GEIGER: 14 CPM', 'BACKUP POWER STANDBY'];
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    function newScene() { prev = scene; let s; do s = pick(SCENES); while (s === scene); scene = s; trans = 1; sceneT = 0; }
+    function reset() { scene = pick(SCENES); prev = null; trans = 1; rads = 0; over = false; shock = []; nextEvent = performance.now() + 12000 + Math.random() * 15000; ev = null; }
+    function beatInfo(h) { const B = G.chart.beats; if (B.length < 2) return { i: 0, ph: 0, len: 0.5 };
+      let lo = 0, hi = B.length - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (B[m] <= h) lo = m; else hi = m - 1; }
+      const len = B[lo + 1] - B[lo] || 0.5; return { i: lo, ph: Math.max(0, Math.min(1, (h - B[lo]) / len)), len }; }
+    // a kick or a crash makes a shockwave; the streak fills the RAD meter
+    function onHit(lane, cym) { if (lane === 0 || (lane === 4 && cym)) shock.push({ t: performance.now(), big: lane === 4 }); if (lane === 4 && cym) G.crashFlash = 1; }
+    function onMiss() { if (over) { over = false; log('!! OVERDRIVE LOST !!', 'm'); root.classList.remove('overdrive'); } }
+    function update(h, dt) {
+      const target = Math.min(1, G.combo / 40); rads += (target - rads) * Math.min(1, dt * 3);
+      if (!over && G.combo >= 40) { over = true; log('!! OVERDRIVE ENGAGED !!', 's'); root.classList.add('overdrive'); flashMsg('>>> OVERDRIVE <<<'); }
+      const now = performance.now();
+      if (!G.paused && now > nextEvent) { const k = pick(['tear', 'static', 'roll', 'msg', 'msg', 'log', 'tear']);
+        ev = { k, t: now, dur: k === 'roll' ? 1400 : k === 'msg' ? 2200 : k === 'log' ? 0 : 320 };
+        if (k === 'msg') flashMsg(pick(MSGS)); if (k === 'log') log(pick(LOGS), 'd');
+        nextEvent = now + 15000 + Math.random() * 30000; }
+      if (ev && now - ev.t > ev.dur) ev = null;
+      sceneT += dt; trans = Math.max(0, trans - dt * 2.5);
+    }
+    let msgT = 0;
+    function flashMsg(text) { const el = Q('dh-flash'); el.textContent = ''; el.classList.add('show'); let i = 0; clearInterval(msgT);
+      msgT = setInterval(() => { el.textContent = text.slice(0, ++i) + (i < text.length ? '█' : ''); if (i >= text.length) { clearInterval(msgT); setTimeout(() => el.classList.remove('show'), 1500); } }, 35); }
+
+    // ---- the scenes (drawn behind the highway, faint enough to keep the notes readable) ----
+    const lime = a => 'rgba(166,226,46,' + a.toFixed(3) + ')';
+    function drawScene(name, g, W, H, D, h, b, e, alpha) {
+      g.save(); g.globalAlpha = alpha;
+      const pulse = 1 - b.ph, bass = e.bass, sp = over ? 2 : 1;
+      if (name === 'squares') {                                   // the green squares: a matrix lit by the music
+        const c = 26 * D, cols = Math.ceil(W / c), rows = Math.ceil(H / c);
+        for (let x = 0; x < cols; x++) { const f = freq[Math.floor(x / cols * 80)] / 255, col = Math.floor(f * rows * 0.7 + bass * 4);
+          for (let y = 0; y < rows; y++) { const fromBottom = rows - y; let a = fromBottom <= col ? 0.12 + 0.5 * (fromBottom / Math.max(1, col)) : 0;
+            const r = Math.sin(x * 12.9 + y * 78.2 + Math.floor(h * 4 * sp) * 3.1); if (r > 0.985) a = Math.max(a, 0.6 * pulse + 0.2);
+            if (a > 0.01) { g.fillStyle = lime(a); g.fillRect(x * c + 2 * D, y * c + 2 * D, c - 4 * D, c - 4 * D); } } }
+      } else if (name === 'bars') {                               // the old stereo: chunky LED bars, mirrored
+        const n = 48, bw = W / n, seg = 10 * D;
+        for (let i = 0; i < n; i++) { const f = freq[Math.floor(i * 1.6)] / 255, hgt = f * H * 0.42 + bass * 30 * D;
+          for (let y = 0; y < hgt; y += seg) { const k = y / (H * 0.42); g.fillStyle = k > 0.8 ? 'rgba(255,77,61,.7)' : k > 0.6 ? 'rgba(255,210,61,.6)' : lime(0.55);
+            g.fillRect(i * bw + 2 * D, H - y - seg, bw - 4 * D, seg - 3 * D); g.globalAlpha = alpha * 0.35; g.fillRect(i * bw + 2 * D, y, bw - 4 * D, seg - 3 * D); g.globalAlpha = alpha; } }
+      } else if (name === 'scope') {                              // the radio's oscilloscope, with afterglow
+        for (let k = 3; k >= 0; k--) { g.strokeStyle = lime(k ? 0.12 : 0.85); g.lineWidth = (k ? 6 : 2.5) * D; g.beginPath();
+          for (let i = 0; i < wave.length; i++) { const x = i / (wave.length - 1) * W, y = H * 0.5 + ((wave[i] - 128) / 128) * H * (0.28 + bass * 0.2) + Math.sin(i * 0.05 + h * 3 + k) * k * 6 * D; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+        g.strokeStyle = lime(0.12); g.lineWidth = 1 * D; for (let x = 0; x < W; x += 60 * D) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+        for (let y = 0; y < H; y += 60 * D) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+      } else if (name === 'tunnel') {                             // squares rushing at you, a flash on every beat
+        const cx = W / 2, cy = H * 0.42;
+        for (let k = 0; k < 14; k++) { const z = ((k / 14 + h * 0.35 * sp) % 1), s = Math.pow(z, 2.2) * Math.max(W, H) * 1.2;
+          g.save(); g.translate(cx, cy); g.rotate(h * 0.2 + z * 0.8); g.strokeStyle = lime((0.1 + 0.6 * z) * (0.6 + 0.4 * pulse)); g.lineWidth = (1 + 4 * z) * D; g.strokeRect(-s / 2, -s / 2, s, s); g.restore(); }
+      } else if (name === 'rain') {                               // terminal rain: falling code
+        const c = 16 * D, cols = Math.ceil(W / c);
+        if (!rain || rain.length !== cols) rain = Array.from({ length: cols }, () => ({ y: Math.random() * H, v: 0.4 + Math.random() }));
+        g.font = 'bold ' + (13 * D) + 'px monospace'; g.textAlign = 'center';
+        for (let i = 0; i < cols; i++) { const r = rain[i]; r.y += r.v * (2 + bass * 8) * D * sp; if (r.y > H + 200 * D) { r.y = -Math.random() * 300 * D; r.v = 0.4 + Math.random(); }
+          for (let k = 0; k < 12; k++) { const ch = '01ABCDEF#$%M>'[(i * 7 + k * 3 + Math.floor(h * 8)) % 13]; g.fillStyle = k === 0 ? 'rgba(230,255,200,.9)' : lime(0.6 * (1 - k / 12)); g.fillText(ch, i * c + c / 2, r.y - k * c); } }
+      } else if (name === 'rings') {                              // shockwaves from the kicks and crashes
+        const cx = W / 2, cy = H * 0.5, now = performance.now();
+        shock = shock.filter(s => now - s.t < 1200);
+        for (const s of shock) { const k = (now - s.t) / 1200, r = k * Math.max(W, H) * (s.big ? 0.9 : 0.6); g.strokeStyle = lime((1 - k) * (s.big ? 0.8 : 0.5)); g.lineWidth = (s.big ? 10 : 5) * (1 - k) * D + 1; g.beginPath(); g.arc(cx, cy, r, 0, 6.283); g.stroke(); }
+        g.fillStyle = lime(0.12 + 0.3 * pulse); const RR = (110 + bass * 60) * D;
+        g.save(); g.translate(cx, cy); g.rotate(h * 0.3);
+        for (let k = 0; k < 3; k++) { const a0 = -1.571 + k * 2.094 - 0.52; g.beginPath(); g.arc(0, 0, RR, a0, a0 + 1.047); g.arc(0, 0, RR * 0.3, a0 + 1.047, a0, true); g.closePath(); g.fill(); } g.restore();
+      } else if (name === 'floor') {                              // the main screen's world: mountains and a grid floor
+        const hz = H * 0.55;
+        g.fillStyle = lime(0.08); g.beginPath(); g.moveTo(0, hz); for (let x = 0; x <= W; x += 20 * D) g.lineTo(x, hz - (Math.sin(x * 0.004) * 0.5 + Math.sin(x * 0.013 + 2) * 0.3 + 0.6) * 90 * D); g.lineTo(W, hz); g.fill();
+        g.strokeStyle = lime(0.35 + 0.3 * pulse); g.lineWidth = 1.3 * D;
+        for (let k = 0; k < 16; k++) { const z = (k + (h * sp / b.len) % 1) / 16, y = hz + (H - hz) * z * z; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+        for (let k = -16; k <= 16; k++) { g.beginPath(); g.moveTo(W / 2 + k * W * 0.02, hz); g.lineTo(W / 2 + k * W * 0.18, H); g.stroke(); }
+      }
+      g.restore();
+    }
+    function draw(g, W, H, D, h) {
+      const b = beatInfo(h); let bass = 0, all = 0;
+      if (G.an) { G.an.getByteFrequencyData(freq); G.an.getByteTimeDomainData(wave); for (let i = 0; i < 8; i++) bass += freq[i]; bass /= 8 * 255; for (let i = 0; i < 128; i++) all += freq[i]; all /= 128 * 255; }
+      const e = { bass, all };
+      const base = over ? 0.75 : 0.5;
+      if (trans > 0 && prev) drawScene(prev, g, W, H, D, h, b, e, base * trans);
+      drawScene(scene, g, W, H, D, h, b, e, base * (1 - trans * 0.6));
+      if (scene !== 'floor' && Math.random() < 1) drawScene('floor', g, W, H, D, h, b, e, 0.18);   // the floor always faintly there
+      // a flash of white-green on every bar's one, stronger in overdrive
+      if (b.i % 4 === 0 && b.ph < 0.15) { g.fillStyle = lime((over ? 0.12 : 0.05) * (1 - b.ph / 0.15)); g.fillRect(0, 0, W, H); }
+      if (G.crashFlash > 0.02) { const rg2 = g.createRadialGradient(W / 2, H * 0.84, 0, W / 2, H * 0.84, W * 0.6); rg2.addColorStop(0, lime(0.35 * G.crashFlash)); rg2.addColorStop(1, lime(0)); g.fillStyle = rg2; g.fillRect(0, 0, W, H); G.crashFlash *= 0.86; }
+    }
+    // after the highway: the random disturbances
+    function after(g, W, H, D) {
+      if (trans > 0.05) { for (let k = 0; k < 18; k++) { g.fillStyle = 'rgba(200,255,170,' + (Math.random() * 0.25 * trans) + ')'; g.fillRect(0, Math.random() * H, W, Math.random() * 4 * D + 1); } }
+      if (!ev) return; const k = (performance.now() - ev.t) / ev.dur;
+      if (ev.k === 'tear') { for (let i = 0; i < 6; i++) { const y = Math.random() * H, hh = (10 + Math.random() * 50) * D, dx = (Math.random() - 0.5) * 80 * D; g.drawImage(cv, 0, y, W, hh, dx, y, W, hh); }
+        g.fillStyle = 'rgba(255,77,61,.08)'; g.fillRect(4 * D, 0, W, H); g.fillStyle = 'rgba(62,230,230,.06)'; g.fillRect(-4 * D, 0, W, H); }
+      if (ev.k === 'static') { g.globalAlpha = 0.25; for (let i = 0; i < 40; i++) { g.fillStyle = Math.random() < 0.5 ? '#fff' : '#a6e22e'; g.fillRect(Math.random() * W, Math.random() * H, Math.random() * 120 * D, 2 * D); } g.globalAlpha = 1; }
+      if (ev.k === 'roll') { const y = (k * 1.3 % 1) * H; const gr = g.createLinearGradient(0, y - 80 * D, 0, y + 80 * D); gr.addColorStop(0, 'rgba(166,226,46,0)'); gr.addColorStop(0.5, 'rgba(166,226,46,.13)'); gr.addColorStop(1, 'rgba(166,226,46,0)'); g.fillStyle = gr; g.fillRect(0, y - 80 * D, W, 160 * D); }
+    }
+    // the RAD meter: a Geiger needle that rises with your streak
+    const rm = Q('dh-rad'), rx = rm.getContext('2d');
+    function meter(h) {
+      const w = rm.width, hh = rm.height; rx.clearRect(0, 0, w, hh);
+      const cx = w / 2, cy = hh * 0.92, R = w * 0.42, a0 = Math.PI * 1.1, a1 = Math.PI * 1.9;
+      rx.lineWidth = 14; rx.strokeStyle = 'rgba(166,226,46,.15)'; rx.beginPath(); rx.arc(cx, cy, R, a0, a1); rx.stroke();
+      rx.strokeStyle = 'rgba(166,226,46,.75)'; rx.beginPath(); rx.arc(cx, cy, R, a0, a0 + (a1 - a0) * 0.6); rx.stroke();
+      rx.strokeStyle = 'rgba(255,210,61,.8)'; rx.beginPath(); rx.arc(cx, cy, R, a0 + (a1 - a0) * 0.6, a0 + (a1 - a0) * 0.85); rx.stroke();
+      rx.strokeStyle = 'rgba(255,77,61,.85)'; rx.beginPath(); rx.arc(cx, cy, R, a0 + (a1 - a0) * 0.85, a1); rx.stroke();
+      rx.fillStyle = 'rgba(207,232,168,.7)'; rx.font = '18px monospace'; rx.textAlign = 'center';
+      for (let k = 0; k <= 4; k++) { const a = a0 + (a1 - a0) * k / 4; rx.fillText(String(k * 25), cx + Math.cos(a) * (R - 30), cy + Math.sin(a) * (R - 30) + 6); }
+      const jitter = (Math.random() - 0.5) * 0.04 * (0.3 + rads), a = a0 + (a1 - a0) * Math.min(1, rads + jitter);
+      rx.strokeStyle = over ? '#ff4d3d' : '#e8ffc8'; rx.lineWidth = 5; rx.beginPath(); rx.moveTo(cx, cy); rx.lineTo(cx + Math.cos(a) * R * 1.05, cy + Math.sin(a) * R * 1.05); rx.stroke();
+      rx.fillStyle = '#a6e22e'; rx.beginPath(); rx.arc(cx, cy, 10, 0, 6.283); rx.fill();
+      Q('dh-radv').textContent = over ? '!! OVERDRIVE !!' : Math.round(rads * 100) + ' RADS';
+      Q('dh-radv').style.color = over ? '#ff6a5a' : '';
+    }
+    return { reset, update, draw, after, meter, newScene, onHit, onMiss, flashMsg, set: n => { prev = scene; scene = n; trans = 1; }, event: k => { ev = { k, t: performance.now(), dur: k === 'roll' ? 1400 : 320 }; } };
+  })();
+
+  let lastFrame = performance.now();
   function frame() {
     raf = requestAnimationFrame(frame);
     for (let i = 0; i < 5; i++) padFlash[i] *= 0.88;
     const W = cv.width, H = cv.height, D = W / innerWidth; g.clearRect(0, 0, W, H);
     if (!G) return;
     const h = G.paused ? G.pauseAt : heard(), rate = G.rate;
+    const nowF = performance.now(), dt = Math.min(0.1, (nowF - lastFrame) / 1000); lastFrame = nowF;
+    VIS.update(h, dt); VIS.draw(g, W, H, D, h);
     // misses and section counts
     if (!G.paused) for (const n of G.notes) {
-      if (n.st === 0 && n.t < h - WIN * rate) { n.st = 2; G.misses++; if (G.combo >= 10) log('STREAK LOST (' + G.combo + ')', 'm'); G.combo = 0; stat(n.t); log('MISS   ' + LNAME(n.lane, n.cym), 'm'); }
+      if (n.st === 0 && n.t < h - WIN * rate) { n.st = 2; G.misses++; VIS.onMiss(); if (G.combo >= 10) log('STREAK LOST (' + G.combo + ')', 'm'); G.combo = 0; stat(n.t); log('MISS   ' + LNAME(n.lane, n.cym), 'm'); }
       if (n.st !== 3 && !n.counted && n.t < h - WIN * rate) { n.counted = true; stat(n.t).notes++; }
       if (n.t > h) break;
     }
-    const sec = h > 0 ? sectAt(h) : ''; if (sec !== G.lastSect) { G.lastSect = sec; if (sec) log('== ENTERING: ' + sec + ' ==', 's'); }
+    const sec = h > 0 ? sectAt(h) : ''; if (sec !== G.lastSect) { if (G.lastSect != null && sec) VIS.newScene(); G.lastSect = sec; if (sec) log('== ENTERING: ' + sec + ' ==', 's'); }
     // highway geometry (perspective)
     const cx = W / 2, sy = H * 0.84, hy = H * 0.12, K = 3.2, laneW = Math.min(W * 0.1, H * 0.12, 160 * D);
     const look = (1.6 / (CFG.ns || 1)) * rate;
@@ -571,7 +711,8 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     // lane lines (thin) and the two glowing rails
     g.strokeStyle = 'rgba(166,226,46,0.16)'; g.lineWidth = 1 * D;
     for (let l = 1.5; l <= 3.5; l++) { g.beginPath(); g.moveTo(xOf(l, far.s), far.y); g.lineTo(xOf(l, near.s), near.y); g.stroke(); }
-    g.save(); g.shadowColor = '#a6e22e'; g.shadowBlur = 14 * D; g.strokeStyle = 'rgba(166,226,46,0.85)'; g.lineWidth = 2.5 * D;
+    const od = root.classList.contains('overdrive'), railCol = od ? '#ffd23d' : '#a6e22e';
+    g.save(); g.shadowColor = railCol; g.shadowBlur = (od ? 26 : 14) * D; g.strokeStyle = od ? 'rgba(255,210,61,0.95)' : 'rgba(166,226,46,0.85)'; g.lineWidth = (od ? 4 : 2.5) * D;
     for (const l of [0.5, 4.5]) { g.beginPath(); g.moveTo(xOf(l, far.s), far.y); g.lineTo(xOf(l, near.s), near.y); g.stroke(); }
     g.restore();
     // beat lines: dashed, bar lines brighter; little ruler numbers on the left rail
@@ -622,8 +763,10 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
         g.beginPath(); g.ellipse(x, sy, pt.lane ? r : laneW * 2.2 * (0.5 + kk), (pt.lane ? r : laneW * 0.6) * 0.42, 0, 0, 6.283); g.stroke(); }
       g.fillStyle = col + al; g.font = 'bold ' + (14 * D) + 'px monospace';
       for (const c of pt.chars) g.fillText(c.ch, x + c.vx * k * 120 * D, sy + c.vy * k * 120 * D + k * k * 60 * D); }
+    VIS.after(g, W, H, D);
     if (G.flashBad > 0.05) { g.fillStyle = 'rgba(255,77,61,' + (0.1 * G.flashBad) + ')'; g.fillRect(0, 0, W, H); G.flashBad *= 0.85; }
     if (Q('dh-radar').offsetParent) radar(h);
+    VIS.meter(h);
     hud(h);
     if (G.loop) { if (!G.paused && h >= G.loop.to) loopPass(); }
     else if (!G.paused && h > G.end) finish();
@@ -708,6 +851,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
   }
   function finish() {
     stopAudio(); const o = G; G.paused = true; G.pauseAt = G.end;
+    root.classList.remove('overdrive'); root.classList.add('poweroff'); setTimeout(() => root.classList.remove('poweroff'), 700);
     const judged = o.notes.filter(n => n.st === 1 || n.st === 2).length, acc = judged ? Math.round(100 * o.hits / judged) : 0;
     const avg = o.errs.length ? o.errs.reduce((a, b) => a + b, 0) / o.errs.length * 1000 : 0;
     Q('dh-r-title').textContent = '> TARGET: ' + o.title.toUpperCase() + (o.rate < 1 ? ' @ ' + Math.round(o.rate * 100) + '% SPEED' : '') + '  // STATUS: ' + (acc >= 70 ? 'ZONE CLEARED' : 'MORE TRAINING REQUIRED');
@@ -793,5 +937,5 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     if (e.repeat) return;
     if (KEYS[e.code] != null) { e.preventDefault(); hit(KEYS[e.code], 0); }
   }, true);
-  window.DRUMHERO = { open, close, isOpen: () => !root.hidden, _cal: CAL, _cfg: () => CFG, parseMidi, chartFromMid, chartFromText, chartFromSong, _state: () => G, _heard: () => (G ? heard() : 0), _hit: hit };
+  window.DRUMHERO = { open, close, isOpen: () => !root.hidden, _cal: CAL, _vis: VIS, _cfg: () => CFG, parseMidi, chartFromMid, chartFromText, chartFromSong, _state: () => G, _heard: () => (G ? heard() : 0), _hit: hit };
 })();
