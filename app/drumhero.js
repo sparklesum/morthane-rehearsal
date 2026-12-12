@@ -809,44 +809,30 @@ body.android #dh-hud .tempo{bottom:auto;top:62px}
 
     /* ---------- the wasteland behind it all: ruined city, ash, fires, now and then a nuke or the masked soldier walking past ---------- */
     const ENV = (() => {
-      let key = '', far = null, near = null, wins = [], fires = [], ash = [], nuke = null, walker = null;
+      let key = '', sprites = [], ash = [], nuke = null, walker = null, bld = [], lastT = 0, nextSpawn = 0;
+      let city = { on: false, until: performance.now() + 8000 };                                    // ruins come in stretches, then open wasteland
       let nextNuke = performance.now() + 45000 + Math.random() * 60000, nextWalk = performance.now() + 20000 + Math.random() * 30000;
-      const rnd = (() => { let x = 7; return () => (x = (x * 16807) % 2147483647) / 2147483647; })();
-      function ruinLayer(W, H, D, hz, count, hMax, fill, edge, collect) {
-        const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-        let x = -20 * D;
-        while (x < W) {
-          const w = (24 + rnd() * 70) * D, h = (0.25 + rnd() * 0.75) * hMax, lean = (rnd() - 0.5) * 0.12, top = hz - h;
-          // a broken outline: jagged top, a bite taken out of one side, sometimes a stump
-          const pts = [[x, hz], [x + lean * h * 0.3, top + rnd() * 20 * D]];
-          const steps = 3 + Math.floor(rnd() * 5);
-          for (let k = 1; k < steps; k++) pts.push([x + w * k / steps + lean * h * 0.3, top + (rnd() < 0.5 ? rnd() * h * 0.35 : rnd() * 8 * D)]);
-          if (rnd() < 0.5) { const by = top + h * (0.2 + rnd() * 0.3); pts.push([x + w + lean * h * 0.2, by], [x + w * (0.6 + rnd() * 0.2), by + h * 0.12], [x + w, by + h * 0.25]); }
-          pts.push([x + w, top + rnd() * 30 * D], [x + w, hz]);
-          g.fillStyle = fill; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill();
-          g.strokeStyle = edge; g.lineWidth = 1 * D; g.stroke();
-          // exposed rebar sticking out of the break
-          g.strokeStyle = edge; for (let k = 0; k < 2 + rnd() * 4; k++) { const px = x + rnd() * w, py = top + rnd() * 25 * D; g.beginPath(); g.moveTo(px, py + 6 * D); g.lineTo(px + (rnd() - 0.5) * 10 * D, py - (4 + rnd() * 12) * D); g.stroke(); }
-          // window holes; a few will flicker with light
-          const cols = Math.max(1, Math.floor(w / (11 * D))), rows = Math.floor(h / (14 * D));
-          for (let r = 1; r < rows; r++) for (let q = 0; q < cols; q++) {
-            if (rnd() < 0.45) continue;
-            const wx = x + 5 * D + q * (w - 8 * D) / cols, wy = hz - r * 14 * D;
-            if (wy < top + h * 0.3) continue;
-            g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(wx, wy, 4 * D, 6 * D);
-            if (collect && rnd() < 0.05) wins.push({ x: wx, y: wy, w: 4 * D, h: 6 * D, ph: rnd() * 9, sp: 0.5 + rnd() * 3 });
-          }
-          if (collect && rnd() < 0.22) fires.push({ x: x + w * rnd(), y: hz - rnd() * h * 0.4, r: (14 + rnd() * 30) * D, ph: rnd() * 9 });
-          x += w + (rnd() < 0.3 ? rnd() * 40 * D : -4 * D);
-        }
-        // rubble along the ground
-        g.fillStyle = fill; for (let k = 0; k < W / (6 * D); k++) { const rx = rnd() * W, rw = (3 + rnd() * 14) * D; g.beginPath(); g.moveTo(rx, hz + 1); g.lineTo(rx + rw / 2, hz - rnd() * 7 * D); g.lineTo(rx + rw, hz + 1); g.fill(); }
-        return c;
+      const rnd = Math.random;
+      // one ruined building, drawn once into its own little canvas; scaled as it comes closer
+      function sprite(D) {
+        const Wc = Math.round(90 * D), Hc = Math.round(260 * D), c = document.createElement('canvas'); c.width = Wc; c.height = Hc; const g = c.getContext('2d');
+        const w = Wc * (0.55 + rnd() * 0.4), x = (Wc - w) / 2, h = Hc * (0.35 + rnd() * 0.62), top = Hc - h, lean = (rnd() - 0.5) * 0.08;
+        const pts = [[x, Hc], [x + lean * h, top + rnd() * 14 * D]], steps = 3 + Math.floor(rnd() * 4);
+        for (let k = 1; k < steps; k++) pts.push([x + w * k / steps + lean * h, top + (rnd() < 0.5 ? rnd() * h * 0.3 : rnd() * 6 * D)]);
+        if (rnd() < 0.5) { const by = top + h * (0.15 + rnd() * 0.3); pts.push([x + w + lean * h * 0.6, by], [x + w * (0.65 + rnd() * 0.15), by + h * 0.1], [x + w, by + h * 0.22]); }
+        pts.push([x + w, top + rnd() * 24 * D], [x + w, Hc]);
+        g.fillStyle = '#040703'; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(166,226,46,.3)'; g.lineWidth = 1.2 * D; g.stroke();
+        for (let k = 0; k < 2 + rnd() * 4; k++) { const px = x + rnd() * w, py = top + rnd() * 20 * D; g.beginPath(); g.moveTo(px, py + 5 * D); g.lineTo(px + (rnd() - 0.5) * 8 * D, py - (3 + rnd() * 10) * D); g.stroke(); }   // rebar
+        const lit = [], cols = Math.max(1, Math.floor(w / (12 * D))), rows = Math.floor(h / (15 * D));
+        for (let r = 1; r < rows; r++) for (let q = 0; q < cols; q++) { if (rnd() < 0.4) continue;
+          const wx = x + 5 * D + q * (w - 9 * D) / cols, wy = Hc - r * 15 * D; if (wy < top + h * 0.25) continue;
+          g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(wx, wy, 5 * D, 7 * D);
+          if (rnd() < 0.06) lit.push({ x: wx / Wc, y: wy / Hc, w: 5 * D / Wc, h: 7 * D / Hc, ph: rnd() * 9, sp: 0.5 + rnd() * 3, amber: rnd() < 0.4 }); }
+        return { c, lit, fire: rnd() < 0.3 ? { x: (x + w * rnd()) / Wc, r: 0.5 + rnd() * 0.5 } : null };
       }
       function build(W, H, D) {
-        key = W + 'x' + H; wins = []; fires = []; const hz = H * 0.55;
-        far = ruinLayer(W, H, D, hz, 0, H * 0.22, 'rgba(14,22,10,.9)', 'rgba(166,226,46,.10)', false);
-        near = ruinLayer(W, H, D, hz + 2 * D, 0, H * 0.32, 'rgba(4,7,3,.97)', 'rgba(166,226,46,.22)', true);
+        key = W + 'x' + H; sprites = Array.from({ length: 16 }, () => sprite(D)); bld = [];
         ash = Array.from({ length: 140 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: (0.6 + Math.random() * 1.8) * D, v: 8 + Math.random() * 26, w: Math.random() * 6 }));
       }
       // the masked soldier from War Inside Me: hood, military faceplate, two filters, long coat; a silhouette with lime rim light
@@ -904,17 +890,33 @@ body.android #dh-hud .tempo{bottom:auto;top:62px}
         sky.addColorStop(0, 'rgba(0,0,0,0)'); sky.addColorStop(1, mood === 'heavy' ? 'rgba(120,30,10,' + (0.12 + 0.15 * I) + ')' : 'rgba(80,110,30,' + (0.06 + 0.08 * I) + ')');
         g.fillStyle = sky; g.fillRect(0, hz - H * 0.4, W, H * 0.4);
         if (nuke) drawNuke(g, W, H, D, hz, now);
-        // the city: far layer drifts slower than the near one
-        const dx = (t * 3) % W;
-        g.globalAlpha = 0.9; g.drawImage(far, -dx * 0.5, 0); g.drawImage(far, W - dx * 0.5, 0);
-        // fires among the ruins: flicker, much stronger when it's heavy
-        for (const f of fires) { const fl = 0.5 + 0.5 * Math.sin(t * 9 + f.ph) * Math.sin(t * 13.7 + f.ph * 2), a = (mood === 'heavy' ? 0.35 : 0.12) * (0.6 + 0.4 * fl) + e.bass * 0.15;
-          const fx = ((f.x - dx) % W + W) % W, rg = g.createRadialGradient(fx, f.y, 0, fx, f.y, f.r * (1 + 0.2 * fl)); rg.addColorStop(0, 'rgba(255,140,50,' + a + ')'); rg.addColorStop(1, 'rgba(255,60,20,0)');
-          g.fillStyle = rg; g.fillRect(fx - f.r * 1.3, f.y - f.r * 1.3, f.r * 2.6, f.r * 2.6); }
-        g.globalAlpha = 1; g.drawImage(near, -dx, 0); g.drawImage(near, W - dx, 0);
-        // a few windows still have light, flickering like a failing generator
-        for (const w of wins) { const on = Math.sin(t * w.sp + w.ph) > 0.2 && Math.random() > 0.04;
-          if (on) { const wx = ((w.x - dx) % W + W) % W; g.fillStyle = Math.sin(w.ph * 7) > 0.6 ? 'rgba(255,170,80,.55)' : 'rgba(166,226,46,.45)'; g.fillRect(wx, w.y, w.w, w.h); } }
+        // the ruins along the highway: same perspective as the road, coming at you while you play
+        const dt = Math.min(0.1, lastT ? (now - lastT) / 1000 : 0); lastT = now;
+        if (now > city.until) { city.on = !city.on; city.until = now + (city.on ? 18000 + Math.random() * 17000 : 15000 + Math.random() * 25000); }
+        const moving = !G.paused && !G.done;
+        if (moving && city.on && now > nextSpawn) {
+          bld.push({ z: 1.05, side: Math.random() < 0.5 ? -1 : 1, off: 2.6 + Math.random() * 3.5, sc: 0.8 + Math.random() * 0.7, sp: sprites[Math.floor(Math.random() * sprites.length)], flip: Math.random() < 0.5 });
+          if (Math.random() < 0.35) bld.push({ z: 1.08, side: -bld[bld.length - 1].side, off: 2.6 + Math.random() * 3.5, sc: 0.8 + Math.random() * 0.7, sp: sprites[Math.floor(Math.random() * sprites.length)], flip: Math.random() < 0.5 });
+          nextSpawn = now + 500 + Math.random() * 1100;
+        }
+        const vx = W / 2, sy = H * 0.84, hy = H * 0.12, K = 3.2, lw = Math.min(W * 0.1, H * 0.12, 160 * D), s1 = 1 / (1 + K);
+        if (moving) for (const o of bld) o.z -= dt * 0.16 * (G.rate || 1);
+        bld = bld.filter(o => o.z > -0.22);
+        bld.sort((p, q) => q.z - p.z);
+        for (const o of bld) {
+          const sc = 1 / (1 + o.z * K), n = (sc - s1) / (1 - s1), y = hz + (H * 1.02 - hz) * n;   // feet on the ground grid
+          const bw = o.sp.c.width / D * lw / 18 * n * o.sc, bh = o.sp.c.height / D * lw / 18 * n * o.sc, x = vx + o.side * (o.off * lw * n * 1.6) - (o.side < 0 ? bw : 0);
+          const a = Math.min(1, (1.05 - o.z) * 5) * Math.min(1, (o.z + 0.22) * 6);         // fade in out of the haze, out at the bottom
+          if (a <= 0 || bw < 1) continue;
+          g.globalAlpha = a * (0.8 + 0.2 * n);
+          if (o.sp.fire) { const fl = 0.5 + 0.5 * Math.sin(t * 9 + o.z * 40) * Math.sin(t * 13.7), fx = x + (o.flip ? 1 - o.sp.fire.x : o.sp.fire.x) * bw, fr = bh * 0.35 * o.sp.fire.r;
+            const rg = g.createRadialGradient(fx, y, 0, fx, y, fr); rg.addColorStop(0, 'rgba(255,140,50,' + ((mood === 'heavy' ? 0.4 : 0.18) * (0.6 + 0.4 * fl) + e.bass * 0.15) + ')'); rg.addColorStop(1, 'rgba(255,60,20,0)');
+            g.fillStyle = rg; g.fillRect(fx - fr, y - fr, fr * 2, fr * 2); }
+          g.save(); if (o.flip) { g.translate(x + bw, 0); g.scale(-1, 1); g.drawImage(o.sp.c, 0, y - bh, bw, bh); } else g.drawImage(o.sp.c, x, y - bh, bw, bh); g.restore();
+          for (const w of o.sp.lit) if (Math.sin(t * w.sp + w.ph) > 0.2 && Math.random() > 0.04) {
+            const wx = x + (o.flip ? 1 - w.x - w.w : w.x) * bw; g.fillStyle = w.amber ? 'rgba(255,170,80,.6)' : 'rgba(166,226,46,.5)'; g.fillRect(wx, y - bh + w.y * bh, w.w * bw, w.h * bh); }
+        }
+        g.globalAlpha = 1;
         // the soldier walking along the ridge of rubble
         if (walker) { const k = (now - walker.t) / walker.dur; if (k > 1) walker = null; else {
           const x = walker.dir > 0 ? -40 * D + k * (W + 80 * D) : W + 40 * D - k * (W + 80 * D);
@@ -926,7 +928,7 @@ body.android #dh-hud .tempo{bottom:auto;top:62px}
           g.fillStyle = 'rgba(200,210,180,' + (0.12 + 0.2 * (p.s / D / 2.4)) + ')'; g.fillRect(p.x, p.y, p.s, p.s); }
         if (mood === 'heavy') for (let k = 0; k < 10; k++) { g.fillStyle = 'rgba(255,' + (90 + Math.random() * 90) + ',40,' + (0.3 + Math.random() * 0.4) + ')'; g.fillRect(Math.random() * W, hz - Math.random() * H * 0.3, 2 * D, 2 * D); }
       }
-      return { draw, nuke: () => { nextNuke = 0; }, walker: () => { nextWalk = 0; } };
+      return { draw, nuke: () => { nextNuke = 0; }, walker: () => { nextWalk = 0; }, city: () => { city = { on: true, until: performance.now() + 25000 }; } };
     })();
     // the RAD meter: a Geiger needle that rises with your streak
     const rm = Q('dh-rad'), rx = rm.getContext('2d');
@@ -945,7 +947,7 @@ body.android #dh-hud .tempo{bottom:auto;top:62px}
       Q('dh-radv').textContent = over ? '!! OVERDRIVE !!' : Math.round(rads * 100) + ' RADS';
       Q('dh-radv').style.color = over ? '#ff6a5a' : '';
     }
-    return { reset, update, draw, after, meter, newScene, onHit, onMiss, flashMsg, onSection, mood: () => mood, intensity: () => I, set: n => { prev = scene; scene = n; trans = 1; }, event: k => { if (k === 'nuke') return ENV.nuke(); if (k === 'walker') return ENV.walker(); ev = { k, t: performance.now(), dur: k === 'roll' ? 1400 : 320 }; } };
+    return { reset, update, draw, after, meter, newScene, onHit, onMiss, flashMsg, onSection, mood: () => mood, intensity: () => I, set: n => { prev = scene; scene = n; trans = 1; }, event: k => { if (k === 'nuke') return ENV.nuke(); if (k === 'walker') return ENV.walker(); if (k === 'city') return ENV.city(); ev = { k, t: performance.now(), dur: k === 'roll' ? 1400 : 320 }; } };
   })();
 
   let lastFrame = performance.now();
