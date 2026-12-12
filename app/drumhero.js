@@ -305,6 +305,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
 
   /* ---------- MIDI (the drum module) ---------- */
   let midi = null, padFlash = [0, 0, 0, 0, 0], learn = null;
+  const padFx = [null, null, null, null, null];        // per pad: { kind: perfect|good|miss|ghost, err, t } for the feedback on the pads
   function midiStatus() {
     const el = Q('dh-midi'); if (!el) return;
     if (!navigator.requestMIDIAccess) { el.textContent = 'MIDI is not available here: use the Morthane app on your computer (or the keyboard).'; return; }
@@ -491,7 +492,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     const t = heard() - (ago || 0) * G.rate, win = WIN * G.rate;
     let best = null;
     for (const n of G.notes) { if (n.st || n.lane !== lane) continue; const d = Math.abs(n.t - t); if (d <= win && (!best || d < Math.abs(best.t - t))) best = n; if (n.t > t + win) break; }
-    if (!best) { G.over++; G.flashBad = 1; log('GHOST  ' + LNAME(lane, null) + ' (no note)', 'd'); return; }
+    if (!best) { G.over++; G.flashBad = 0.5; padFx[lane] = { kind: 'ghost', t: performance.now() }; log('GHOST  ' + LNAME(lane, null) + ' (no note)', 'd'); return; }
     best.st = 1; const err = (t - best.t) / G.rate;       // + = late, in real seconds
     G.hits++; if (Math.abs(err) <= GREAT) G.great++;
     G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo);
@@ -499,6 +500,8 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     G.score += (Math.abs(err) <= GREAT ? 60 : 40) * mult;
     G.errs.push(err); G.hitLog.push({ lane: best.lane, cym: best.cym, err, t: best.t }); const st = stat(best.t); st.hits++; st.err += err;
     G.lastErr = err; G.lastJudge = performance.now(); VIS.onHit(best.lane, best.cym);
+    padFx[best.lane] = { kind: Math.abs(err) <= GREAT ? 'perfect' : 'good', err, t: performance.now() };
+    (G.errBar = G.errBar || []).push({ err, lane: best.lane, t: performance.now() }); if (G.errBar.length > 40) G.errBar.shift();
     const CH = '#*+/\\%=x';
     G.particles.push({ lane, t: performance.now(), cym: best.cym, chars: Array.from({ length: 6 }, (_, i) => ({ ch: CH[Math.floor(Math.random() * CH.length)], vx: Math.cos(i * 1.05 + Math.random()) * (lane ? 0.7 : 1.6), vy: -0.4 - Math.random() * 0.9 })) });
     const ms = Math.round(err * 1000);
@@ -757,7 +760,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     VIS.update(h, dt); VIS.draw(g, W, H, D, h);
     // misses and section counts
     if (!G.paused) for (const n of G.notes) {
-      if (n.st === 0 && n.t < h - WIN * rate) { n.st = 2; G.misses++; VIS.onMiss(); if (G.combo >= 10) log('STREAK LOST (' + G.combo + ')', 'm'); G.combo = 0; stat(n.t); log('MISS   ' + LNAME(n.lane, n.cym), 'm'); }
+      if (n.st === 0 && n.t < h - WIN * rate) { n.st = 2; G.misses++; VIS.onMiss(); padFx[n.lane] = { kind: 'miss', t: performance.now() }; if (G.combo >= 10) log('STREAK LOST (' + G.combo + ')', 'm'); G.combo = 0; stat(n.t); log('MISS   ' + LNAME(n.lane, n.cym), 'm'); }
       if (n.st !== 3 && !n.counted && n.t < h - WIN * rate) { n.counted = true; stat(n.t).notes++; }
       if (n.t > h) break;
     }
@@ -796,15 +799,44 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     g.beginPath(); g.moveTo(xOf(0.5, 1), sy); g.lineTo(xOf(4.5, 1), sy); g.stroke(); g.restore();
     if (padFlash[0] > 0.05) { g.fillStyle = 'rgba(255,154,46,' + (0.55 * padFlash[0]) + ')'; g.fillRect(xOf(0.5, 1), sy - 9 * D, laneW * 4, 18 * D); }
     // the pads: crosshair targets (the Morthane logo)
-    for (let l = 1; l <= 4; l++) { const x = xOf(l, 1), r = laneW * 0.34, L = LANES[l], f = padFlash[l];
+    const nowP = performance.now();
+    // the kick: the whole strike line answers
+    { const fx = padFx[0], age = fx ? nowP - fx.t : 1e9;
+      if (age < 450) { const k = 1 - age / 450, col = fx.kind === 'perfect' ? '230,255,200' : fx.kind === 'good' ? '255,210,61' : '255,77,61';
+        g.fillStyle = 'rgba(' + col + ',' + (0.55 * k) + ')'; g.fillRect(xOf(0.5, 1), sy - 10 * D, laneW * 4, 20 * D); } }
+    for (let l = 1; l <= 4; l++) { const fx = padFx[l], age = fx ? nowP - fx.t : 1e9, k = Math.max(0, 1 - age / 450);
+      const shakeX = fx && fx.kind === 'miss' && age < 250 ? Math.sin(age * 0.12) * 6 * D * (1 - age / 250) : 0;
+      const x = xOf(l, 1) + shakeX, r = laneW * 0.34 * (fx && fx.kind === 'perfect' ? 1 + 0.25 * k : 1), L = LANES[l], f = padFlash[l];
       g.save(); g.translate(x, sy); g.scale(1, 0.45);
       g.fillStyle = L.dark + 'cc'; g.beginPath(); g.arc(0, 0, r, 0, 6.283); g.fill();
       g.strokeStyle = L.col; g.lineWidth = 3 * D; g.beginPath(); g.arc(0, 0, r, 0, 6.283); g.stroke();
       g.lineWidth = 1.5 * D; g.beginPath(); g.arc(0, 0, r * 0.55, 0, 6.283); g.stroke();
       g.beginPath(); for (const [a, b] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { g.moveTo(a * r * 0.75, b * r * 0.75); g.lineTo(a * r * 1.25, b * r * 1.25); } g.stroke();
       if (f > 0.05) { g.fillStyle = L.col + Math.round(f * 220).toString(16).padStart(2, '0'); g.beginPath(); g.arc(0, 0, r, 0, 6.283); g.fill(); }
+      if (k > 0) {
+        if (fx.kind === 'perfect') { g.fillStyle = 'rgba(240,255,220,' + (0.85 * k) + ')'; g.beginPath(); g.arc(0, 0, r * 0.7, 0, 6.283); g.fill();
+          g.strokeStyle = 'rgba(166,226,46,' + k + ')'; g.lineWidth = 5 * D; g.beginPath(); g.arc(0, 0, r * (1 + (1 - k) * 0.9), 0, 6.283); g.stroke(); }
+        else if (fx.kind === 'good') { g.strokeStyle = 'rgba(255,210,61,' + k + ')'; g.lineWidth = 6 * D; g.beginPath(); g.arc(0, 0, r * 1.05, 0, 6.283); g.stroke(); }
+        else if (fx.kind === 'miss') { g.fillStyle = 'rgba(255,77,61,' + (0.7 * k) + ')'; g.beginPath(); g.arc(0, 0, r, 0, 6.283); g.fill();
+          g.strokeStyle = 'rgba(255,230,225,' + k + ')'; g.lineWidth = 6 * D; g.beginPath(); g.moveTo(-r * 0.5, -r * 0.5); g.lineTo(r * 0.5, r * 0.5); g.moveTo(r * 0.5, -r * 0.5); g.lineTo(-r * 0.5, r * 0.5); g.stroke(); }
+        else if (fx.kind === 'ghost' && Math.floor(age / 60) % 2 === 0) { g.strokeStyle = 'rgba(255,77,61,' + k + ')'; g.lineWidth = 4 * D; g.beginPath(); g.arc(0, 0, r * 0.9, 0, 6.283); g.stroke(); }
+      }
       g.restore();
+      // the word above the pad, floating up
+      if (fx && age < 700) { const kk = 1 - age / 700, ms = fx.err != null ? Math.round(Math.abs(fx.err) * 1000) : 0;
+        const txt = fx.kind === 'perfect' ? 'PERFECT' : fx.kind === 'good' ? (fx.err < 0 ? '◂ EARLY ' + ms : 'LATE ' + ms + ' ▸') : fx.kind === 'miss' ? 'MISS' : '✕';
+        g.fillStyle = (fx.kind === 'perfect' ? 'rgba(220,255,180,' : fx.kind === 'good' ? 'rgba(255,210,61,' : 'rgba(255,90,70,') + kk + ')';
+        g.font = 'bold ' + (13 * D) + 'px monospace'; g.textAlign = 'center'; g.fillText(txt, x, sy - laneW * 0.32 - (1 - kk) * 26 * D); }
       g.fillStyle = 'rgba(207,232,168,0.55)'; g.font = (10 * D) + 'px monospace'; g.textAlign = 'center'; g.fillText(['', 'SNR', 'HH/T1', 'RD/T2', 'CR/FT'][l], x, sy + r * 0.45 + 18 * D); }
+    // the timing bar: every hit a tick (left early, right late), the green zone is perfect
+    { const bw = laneW * 3.2, bx = cx - bw / 2, by = H - 40 * D, win = WIN * 1000, px = ms => bx + bw / 2 + Math.max(-1, Math.min(1, ms / win)) * bw / 2;
+      g.fillStyle = 'rgba(255,210,61,0.12)'; g.fillRect(bx, by - 5 * D, bw, 10 * D);
+      g.fillStyle = 'rgba(166,226,46,0.22)'; g.fillRect(px(-GREAT * 1000), by - 5 * D, px(GREAT * 1000) - px(-GREAT * 1000), 10 * D);
+      g.fillStyle = 'rgba(232,255,200,0.8)'; g.fillRect(bx + bw / 2 - 1 * D, by - 9 * D, 2 * D, 18 * D);
+      for (const e of G.errBar || []) { const a = Math.max(0.15, 1 - (nowP - e.t) / 8000); g.fillStyle = LANES[e.lane].col + Math.round(a * 255).toString(16).padStart(2, '0'); g.fillRect(px(e.err * 1000) - 1.5 * D, by - 7 * D, 3 * D, 14 * D); }
+      const rec = (G.errBar || []).slice(-12); if (rec.length) { const avg = rec.reduce((a, b) => a + b.err, 0) / rec.length * 1000;
+        g.fillStyle = '#e8ffc8'; g.beginPath(); g.moveTo(px(avg), by - 10 * D); g.lineTo(px(avg) - 6 * D, by - 18 * D); g.lineTo(px(avg) + 6 * D, by - 18 * D); g.closePath(); g.fill(); }
+      g.fillStyle = 'rgba(207,232,168,0.5)'; g.font = (9 * D) + 'px monospace'; g.textAlign = 'right'; g.fillText('EARLY', bx - 8 * D, by + 3 * D); g.textAlign = 'left'; g.fillText('LATE', bx + bw + 8 * D, by + 3 * D); }
     // gems (far ones first), glowing as they come close
     const vis = [];
     for (const n of G.notes) { if (n.st === 1 || n.st === 3) continue; const dt = n.t - h; if (dt > look) break; if (dt < -0.12 * look) continue; vis.push(n); }
