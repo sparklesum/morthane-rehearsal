@@ -145,7 +145,7 @@
 #dh-touch button.on{background:color-mix(in srgb,var(--c) 55%,transparent);color:#000}
 #dh-touch .tk{height:44px}
 @media (max-width:900px),(max-height:520px){#dhpop .dh-box.rd,#dhpop .dh-box.lg,#dhpop .dh-box.st{display:none!important}#dhpop .dh-box{transform:scale(.85);transform-origin:top left}}
-#dhpop{position:fixed;inset:0;z-index:70;background:radial-gradient(ellipse at 50% 40%,rgba(10,16,6,.78),rgba(2,3,1,.94) 70%);font-family:var(--mono,monospace);color:#cfe8a8;overflow:hidden}
+#dhpop{position:fixed;inset:0;z-index:70;background:radial-gradient(ellipse at 50% 40%,rgba(10,16,6,.78),rgba(2,3,1,.94) 70%);font-family:var(--mono,monospace);color:#cfe8a8;overflow:hidden;overflow:clip}
 #dhpop[hidden]{display:none}
 body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:not(.show){visibility:hidden}
 #dh-cv{position:absolute;inset:0;width:100%;height:100%}
@@ -225,6 +225,14 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
 .calbig{font:800 90px var(--mono,monospace);color:#a6e22e;text-align:center;text-shadow:0 0 24px #a6e22e88;padding:10px 0}
 .dh-tips{display:grid;gap:4px;font-size:12.5px;white-space:pre-wrap} .dh-tips div{padding:6px 10px;border-left:2px solid #a6e22e;background:rgba(166,226,46,.05)}
 .dh-tips .t{color:#8fae62;font-size:11px}
+#dh-hud .tempo{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid rgba(166,226,46,.25);background:rgba(4,8,3,.75);font:11px var(--mono,monospace);letter-spacing:.12em;color:#a6e22e;z-index:6;pointer-events:auto}
+#dh-hud .tempo .lbl{opacity:.6;font-size:10px}
+#dh-hud .tempo button{width:26px;height:22px;border:1px solid rgba(166,226,46,.4);background:transparent;color:#a6e22e;font:700 13px var(--mono,monospace);cursor:pointer;padding:0}
+#dh-hud .tempo button:hover{background:rgba(166,226,46,.15)}
+#dh-hud .tempo input{width:150px;accent-color:#a6e22e}
+#dh-hud .tempo b{min-width:42px;text-align:right}
+#dh-hud .tempo.off1 b{color:#ffd23d;text-shadow:0 0 8px #ffd23d88}
+body.android #dh-hud .tempo{bottom:auto;top:62px}
 #dh-hud .loop{position:absolute;left:50%;top:9%;transform:translateX(-50%);font-size:13px;letter-spacing:.2em;color:#ffd23d;white-space:nowrap;text-shadow:0 0 10px #ffd23d88}
 .dh-pads{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .dh-pads button{display:grid;gap:5px;padding:10px 6px!important;font-size:10px!important}
@@ -256,6 +264,8 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
   <div class="flash" id="dh-flash"></div>
   <div class="dh-box cb"><span class="lbl">STREAK</span><span class="mult" id="dh-mult"></span><b id="dh-combo" class="dh-glow">0</b></div>
   <div class="timing" id="dh-timing"></div><div class="loop" id="dh-loop"></div>
+  <div class="tempo" id="dh-tempo"><span class="lbl">TEMPO</span><button id="dh-tempo-m" title="Slower ( - )">−</button><input type="range" id="dh-tempo-r" min="0.5" max="1.5" step="0.05" list="dh-tempo-ticks"><button id="dh-tempo-p" title="Faster ( + )">+</button><b id="dh-tempo-v">100%</b><button id="dh-tempo-0" title="Back to 100%">1×</button></div>
+  <datalist id="dh-tempo-ticks"><option value="1"></option></datalist>
   <div class="count" id="dh-count"></div><div class="armed" id="dh-armed"></div>
   <div class="esc">[ESC] PAUSE</div>
 </div>
@@ -272,7 +282,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
 <div class="dh-panel" id="dh-settings" hidden>
   <div class="row" style="justify-content:space-between"><h1>// SETTINGS<span class="cur"></span></h1><button class="go" id="dh-set-done">DONE</button></div>
   <div class="dh-set">
-    <span>Speed</span><input type="range" id="dh-speed" min="0.5" max="1" step="0.05"><span id="dh-speed-v"></span>
+    <span>Speed</span><input type="range" id="dh-speed" min="0.5" max="1.5" step="0.05"><span id="dh-speed-v"></span>
     <span>Note speed</span><input type="range" id="dh-look" min="0.6" max="2.5" step="0.1"><span id="dh-look-v"></span>
     <span>Drums in the mix</span><span class="dh-note">On: play along with the recorded drums.</span><button id="dh-drums"></button>
     <span>Click (Morthane)</span><span class="dh-note">The metronome under the song.</span><button id="dh-click"></button>
@@ -408,6 +418,12 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     if (added.length) toast('Added: ' + added.join(', ')); if (failed.length) alert('Could not add:\n' + failed.join('\n'));
     loadLists();
   });
+  Q('dh-tempo-r').addEventListener('input', e => { Q('dh-tempo-v').textContent = Math.round(e.target.value * 100) + '%'; });
+  Q('dh-tempo-r').addEventListener('change', e => setTempo(+e.target.value));          // applied on release: no stutter while dragging
+  Q('dh-tempo-m').addEventListener('click', () => setTempo((G && !G.done ? G.rate : CFG.speed) - 0.05));
+  Q('dh-tempo-p').addEventListener('click', () => setTempo((G && !G.done ? G.rate : CFG.speed) + 0.05));
+  Q('dh-tempo-0').addEventListener('click', () => setTempo(1));
+  Q('dh-tempo').addEventListener('pointerup', () => setTimeout(() => { document.activeElement && document.activeElement.blur(); root.scrollTop = 0; }, 0));
   window.__chartsChanged = (msg, bad) => { if (bad) alert(msg); else toast(msg); loadLists(); };
   Q('dh-zipin').addEventListener('change', e => { if (e.target.files[0]) addZip(e.target.files[0]); e.target.value = ''; });
   Q('dh-dirin').addEventListener('change', e => { if (e.target.files.length) addFiles(e.target.files); e.target.value = ''; });
@@ -470,9 +486,20 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     // notes before the start point don't count
     for (const n of G.notes) if (n.t < G.from - 0.05 || (loop && n.t >= loop.to - 0.02)) n.st = 3;
     play(G.from);
-    Q('dh-hud').hidden = false; Q('dh-title').textContent = o.title; Q('dh-sub').textContent = (o.sub || '') + (CFG.speed < 1 ? ' · ' + Math.round(CFG.speed * 100) + '% SPEED' : '');
+    Q('dh-hud').hidden = false; setTimeout(drawTempo, 0); Q('dh-title').textContent = o.title; Q('dh-sub').textContent = (o.sub || '') + (CFG.speed !== 1 ? ' · ' + Math.round(CFG.speed * 100) + '% TEMPO' : '');
     cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
   }
+  /* tempo: 50% to 150%, changed live while playing (HUD slider, − / + keys, Stream Deck dial, settings) */
+  const TMIN = 0.5, TMAX = 1.5;
+  function setTempo(r) {
+    r = Math.max(TMIN, Math.min(TMAX, Math.round(r * 100) / 100));
+    CFG.speed = r; saveCfg(); drawSettings();
+    if (G && !G.done) { if (G.loop) G.loop.rate = r;
+      if (G.paused) G.rate = r; else if (G.rate !== r) { G.pauseAt = heard(); G.paused = true; stopAudio(); G.rate = r; resume(); } }
+    drawTempo();
+  }
+  function drawTempo() { const r = G && !G.done ? G.rate : CFG.speed, el = Q('dh-tempo'); if (!el) return;
+    Q('dh-tempo-r').value = r; Q('dh-tempo-v').textContent = Math.round(r * 100) + '%'; el.classList.toggle('off1', Math.abs(r - 1) > 0.001); }
   function play(from) {
     stopAudio();
     const lead = 2.2;                                      // seconds before the first beat you play: a count-in
@@ -1094,7 +1121,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     else log('PASS ' + L.pass + ': ' + L.last + '% :: SAME SPEED, AGAIN', 'y');
     L.pass++;
     for (const n of inside) { n.st = 0; n.counted = false; n.auto = 0; }
-    G.rate = L.rate; play(L.from);
+    G.rate = L.rate; play(L.from); drawTempo();
   }
 
   // the analysis: per pad how early/late and how steady, offbeats vs the beat, where the misses are
@@ -1154,7 +1181,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     Q('dh-off-v').textContent = CFG.calibrated ? 'Calibrated: ' + (CFG.offset > 0 ? '+' : '') + CFG.offset + ' ms delay is taken off every hit.' : 'Not calibrated yet: do it once, it takes 20 seconds.';
     Q('dh-drums').textContent = CFG.drumsAudio ? 'ON' : 'OFF'; Q('dh-click').textContent = CFG.click ? 'ON' : 'OFF';
   }
-  Q('dh-speed').addEventListener('input', e => { CFG.speed = +e.target.value; saveCfg(); drawSettings(); });
+  Q('dh-speed').addEventListener('input', e => { CFG.speed = +e.target.value; saveCfg(); drawSettings(); drawTempo(); });
   Q('dh-look').addEventListener('input', e => { CFG.ns = +e.target.value; saveCfg(); drawSettings(); });
   Q('dh-set-open').addEventListener('click', () => { Q('dh-menu').hidden = true; Q('dh-settings').hidden = false; drawSettings(); drawPads(); });
   Q('dh-set-done').addEventListener('click', () => { Q('dh-settings').hidden = true; learn = null; Q('dh-menu').hidden = false; });
@@ -1214,11 +1241,7 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
     if (a === 'start') { const it = list[deckSel]; if (!it) return; Q('dh-settings').hidden = true; Q('dh-cal').hidden = true; if (it.k === 'w') startClone(it.o, '/app/warmups/'); else if (it.k === 'm') startMorthane(it.o); else startClone(it.o); return; }
     if (a === 'ns') { CFG.ns = Math.max(0.6, Math.min(2.5, Math.round(((CFG.ns || 1) + v) * 10) / 10)); saveCfg(); drawSettings(); return; }
     if (a === 'drums') { CFG.drumsAudio = !CFG.drumsAudio; saveCfg(); drawSettings(); if (G && !G.paused && !G.done) { G.pauseAt = heard(); G.paused = true; stopAudio(); resume(); } toast('Drums in the mix: ' + (CFG.drumsAudio ? 'ON' : 'OFF')); return; }
-    if (a === 'speed') {
-      CFG.speed = Math.max(0.5, Math.min(1, Math.round((CFG.speed + v) * 100) / 100)); saveCfg(); drawSettings();
-      if (G && !G.done) { const r = G.loop ? Math.max(0.5, Math.min(1, Math.round((G.rate + v) * 100) / 100)) : CFG.speed; if (G.loop) G.loop.rate = r;
-        if (G.paused) G.rate = r; else { G.pauseAt = heard(); G.paused = true; stopAudio(); G.rate = r; resume(); } }
-      toast('Speed ' + Math.round((G ? G.rate : CFG.speed) * 100) + '%'); return; }
+    if (a === 'speed') { setTempo((G && !G.done ? G.rate : CFG.speed) + v); toast('Tempo ' + Math.round((G ? G.rate : CFG.speed) * 100) + '%'); return; }
     if (!G) return;
     if (a === 'pause') return pause();
     if (a === 'resume') return resume();
@@ -1250,6 +1273,8 @@ body.dh-open main,body.dh-open header,body.dh-open #syncbar,body.dh-open .toast:
       else if (!Q('dh-settings').hidden) { Q('dh-settings').hidden = true; learn = null; Q('dh-menu').hidden = false; }
       else if (G && !G.paused) pause(); else if (G && !Q('dh-pause').hidden) resume(); else if (!G) close(); return; }
     if (e.repeat) return;
+    if (G && !G.done && (e.code === 'Minus' || e.code === 'NumpadSubtract')) { e.preventDefault(); return setTempo(G.rate - 0.05); }
+    if (G && !G.done && (e.code === 'Equal' || e.code === 'NumpadAdd')) { e.preventDefault(); return setTempo(G.rate + 0.05); }
     if (KEYS[e.code] != null) { e.preventDefault(); hit(KEYS[e.code], 0); }
   }, true);
   window.DRUMHERO = { open, close, deckState, deck, isOpen: () => !root.hidden, _cal: CAL, _vis: VIS, _cfg: () => CFG, parseMidi, chartFromMid, chartFromText, chartFromSong, _state: () => G, _heard: () => (G ? heard() : 0), _hit: hit };
