@@ -255,17 +255,18 @@ async function steamGames() {
       .filter(id => names[id] && !skip.test(names[id]) && Number((played[id] || {}).lastplayed) > 0)
       .sort((a, b) => Number(played[b].lastplayed) - Number(played[a].lastplayed))
       .slice(0, 8)
-      .map(id => ({ id, name: names[id], cover: cover(steam, id) }));
+      .map(id => ({ id, name: names[id], cover: cover(steam, id), web: 'https://cdn.cloudflare.steamstatic.com/steam/apps/' + id + '/header.jpg' }));
   } catch (e) { console.error('steam', e.message); }
   return steamCache.games;
 }
 function cover(steam, id) {
   const lib = path.join(steam, 'appcache', 'librarycache');
-  const tries = [path.join(lib, id, 'header.jpg'), path.join(lib, id + '_header.jpg'), path.join(lib, id, 'library_600x900.jpg'), path.join(lib, id + '_library_600x900.jpg')];
-  try { for (const d of fs.readdirSync(path.join(lib, id), { withFileTypes: true })) if (d.isDirectory()) tries.push(path.join(lib, id, d.name, 'header.jpg')); } catch (e) {}
+  const names = ['header.jpg', 'library_header.jpg', 'library_hero.jpg', 'library_capsule.jpg', 'library_600x900.jpg'];
+  const tries = [...names.map(n => path.join(lib, id, n)), ...names.map(n => path.join(lib, id + '_' + n))];
+  try { for (const d of fs.readdirSync(path.join(lib, id), { withFileTypes: true })) if (d.isDirectory()) tries.push(...names.map(n => path.join(lib, id, d.name, n))); } catch (e) {}
   const f = tries.find(x => fs.existsSync(x));
   if (!f) return null;
-  try { const b = fs.readFileSync(f); return b.length < 400000 ? 'data:image/jpeg;base64,' + b.toString('base64') : null; } catch (e) { return null; }
+  try { const b = fs.readFileSync(f); return b.length < 600000 ? 'data:image/jpeg;base64,' + b.toString('base64') : null; } catch (e) { return null; }
 }
 
 /* ---------- 5. Opening things ---------- */
@@ -297,7 +298,7 @@ function startFake() {
   const emit = () => ev.emit('audio', { t: 'audio', mv: fake.mv, mm: fake.mm, mon: true, iv: fake.iv, im: fake.im, ion: true, pk: Math.random() * fake.mv, apps: fake.apps.map(a => ({ ...a, pk: Math.random() * a.v })) });
   setInterval(emit, 250);
   setInterval(() => ev.emit('fg', { t: 'fg', pid: 1, exe: 'C:\\Windows\\explorer.exe', title: '', full: false }), 1000);
-  setTimeout(() => { fakeCmd('devices'); fakeCmd('screens'); fakeCmd('bright'); ev.emit('pad', { t: 'pad', on: true, type: 2, level: 2 }); ev.emit('media', { t: 'media', title: 'Duality', artist: 'Slipknot', app: 'Spotify.exe', playing: true, pos: 40, len: 252, art: 1 }); }, 50);
+  setTimeout(() => { fakeCmd('devices'); fakeCmd('screens'); fakeCmd('bright'); ev.emit('pad', { t: 'pad', on: true, type: 2, level: 2 }); ev.emit('pads', { t: 'pads', list: [{ slot: 0, type: 2, level: 2 }, { slot: 1, type: 1, level: 3 }] }); ev.emit('media', { t: 'media', title: 'Duality', artist: 'Slipknot', app: 'Spotify.exe', playing: true, pos: 40, len: 252, art: 1 }); }, 50);
   ev.emit('helper', { ok: true });
 }
 function fakeCmd(cmd) {

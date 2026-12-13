@@ -169,10 +169,21 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
     // never the same film twice: same TMDB film, or the same name where one copy has no year
     const seen = new Map(), movies = [];
     for (const m of d.movies.map(withMeta)) {
-      const keys = [m.mid, 't:' + m.title.toLowerCase() + '|' + m.year, m.year ? null : 't:' + m.title.toLowerCase()].filter(Boolean);
-      const dupe = keys.map(k => seen.get(k)).find(Boolean) || (!m.year && [...seen.values()].find(o => o.title.toLowerCase() === m.title.toLowerCase()));
-      if (dupe) { if ((m.size || 0) > (dupe.size || 0)) Object.assign(dupe, m, { added: Math.max(dupe.added, m.added) }); continue; }
-      movies.push(m); for (const k of keys) seen.set(k, m); if (m.year) seen.set('t:' + m.title.toLowerCase(), m);
+      const t = 't:' + m.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      let dupe = (m.mid && seen.get(m.mid)) || seen.get(t + '|' + m.year);
+      const o = seen.get(t);
+      if (!dupe && o && (!o.year || !m.year || o.year === m.year)) dupe = o;          // a different year = a remake: keep both
+      if (dupe) {
+        const keep = { year: dupe.year || m.year, art: dupe.art || m.art, score: dupe.score || m.score, mid: dupe.mid || m.mid, poster: dupe.poster || m.poster,
+                       genres: dupe.genres.length ? dupe.genres : m.genres, added: Math.max(dupe.added, m.added) };
+        if ((m.size || 0) > (dupe.size || 0)) Object.assign(dupe, m);
+        Object.assign(dupe, keep);
+        const keepYear = keep.year;
+        if (m.mid) seen.set(m.mid, dupe); seen.set(t + '|' + keepYear, dupe);
+        continue;
+      }
+      movies.push(m);
+      if (m.mid) seen.set(m.mid, m); seen.set(t + '|' + m.year, m); if (!seen.has(t)) seen.set(t, m);
     }
     const shows = d.shows.map(withMeta), all = [...movies, ...shows];
     const genres = [...new Set(all.flatMap(x => x.genres))].sort();

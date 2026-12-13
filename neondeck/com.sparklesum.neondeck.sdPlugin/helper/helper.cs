@@ -837,12 +837,23 @@ namespace NeonDeck
                 for (int i = 0; i < 4; i++) if (GetStateEx(i, out s) == 0) { slot = i; break; }
                 if (slot < 0) { Report(false, 0, 0); return; }
             }
-            if (GetStateEx(slot, out s) != 0) { slot = -1; prev = 0; Report(false, 0, 0); return; }
+            if (GetStateEx(slot, out s) != 0) { slot = -1; prev = 0; Report(false, 0, 0); Out.W("{\"t\":\"pads\",\"list\":[]}"); nextBattery = 0; return; }
 
             if (Now() > nextBattery)
             {
                 nextBattery = Now() + 30000;
                 XBATTERY b; if (Battery(slot, 0, out b) == 0) Report(true, b.type, b.level); else Report(true, 255, 0);
+                // every connected controller (for the Neon Couch battery section)
+                var sb = new StringBuilder("{\"t\":\"pads\",\"list\":[");
+                bool first = true;
+                for (int i = 0; i < 4; i++)
+                {
+                    XSTATE st2; if (GetStateEx(i, out st2) != 0) continue;
+                    XBATTERY bi; int type = 255, level = 0; if (Battery(i, 0, out bi) == 0) { type = bi.type; level = bi.level; }
+                    if (!first) sb.Append(','); first = false;
+                    sb.Append("{\"slot\":").Append(i).Append(",\"type\":").Append(type).Append(",\"level\":").Append(level).Append('}');
+                }
+                Out.W(sb.Append("]}").ToString());
             }
 
             ushort btn = s.pad.buttons;

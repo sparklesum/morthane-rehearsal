@@ -81,6 +81,14 @@
   body.cyber .np-card { border-radius:0; background:rgba(20,4,10,.6); border-color:rgba(255,60,80,.45); clip-path:polygon(.8vw 0,100% 0,100% calc(100% - .8vw),calc(100% - .8vw) 100%,0 100%,0 .8vw); }
   body.cyber .np-card .art { border-radius:0; } body.cyber .np-txt b { font-family:Rajdhani; text-transform:uppercase; color:var(--y); font-size:1.15vw; } body.cyber .np-txt span { font-family:'Share Tech Mono', monospace; }
   body.cyber .np-bar i, body.cyber .eq i { background:var(--r); }
+  .pads { display:flex; gap:.5vw; }
+  .padb { display:flex; align-items:center; gap:.35vw; padding:.6vh .7vw; background:var(--glass); border:1px solid var(--edge); border-radius:99px; font-size:.85vw; color:var(--grey); }
+  .padb svg { width:1.4vw; height:1.4vw; fill:none; stroke:var(--text); stroke-width:1.8; }
+  .padb .n { color:var(--text); font-weight:700; }
+  .padb .cell { width:1.8vw; height:.9vh; border:1px solid var(--grey); border-radius:2px; position:relative; } .padb .cell i { position:absolute; left:1px; top:1px; bottom:1px; background:var(--a); max-width:calc(100% - 2px); }
+  .padb.low .cell i { background:#ff3c50; } .padb.low .v { color:#ff3c50; }
+  body.cyber .padb { border-radius:0; background:rgba(20,4,10,.6); border-color:rgba(255,60,80,.45); font-family:'Share Tech Mono', monospace; clip-path:polygon(.5vw 0,100% 0,100% calc(100% - .5vw),calc(100% - .5vw) 100%,0 100%,0 .5vw); }
+  body.cyber .padb svg { stroke:var(--y); } body.cyber .padb .cell i { background:var(--y); }
   .clock { font-size:2.4vw; font-weight:300; letter-spacing:.1vw; text-shadow:0 2px 12px rgba(0,0,0,.6); }
   main { height:calc(100% - 27vh); overflow:hidden; position:relative; }
   .view { position:absolute; inset:0; padding:0 4vw; transition:opacity .25s, transform .25s; overflow:hidden; }
@@ -245,7 +253,7 @@
   <div class="hint"><span><b>A</b>open</span><span><b>B</b>back</span><span><b>Y</b>Letterboxd</span><span><b>X</b>close</span><span><b>Xbox</b>home</span></div>
   <div class="chips">
     <div class="np-card" id="np"><div class="art" id="np-art"></div><div class="np-txt"><b id="np-t"></b><span id="np-a"></span><i class="np-bar"><i id="np-p"></i></i></div><div class="eq"><i></i><i></i><i></i><i></i></div></div>
-    <div class="chip" id="c-pad"></div>
+    <div class="pads" id="pads"></div>
     <div class="chip" id="c-sound"></div>
     <div class="clock" id="clock"></div>
   </div>
@@ -514,7 +522,9 @@ async function refresh() {
   $('np-p').style.width = m.len ? Math.min(100, 100 * m.pos / m.len) + '%' : '0';
   const artSrc = m.art >= 0 ? '/couch/nowplaying?' + m.art : (m.artUrl || '');
   if (artSrc !== window._art) { window._art = artSrc; $('np-art').style.backgroundImage = artSrc ? 'url(' + artSrc + ')' : ''; }
-  $('c-pad').style.display = S.pad ? '' : 'none'; $('c-pad').innerHTML = 'Pad <b>' + esc(S.pad) + '</b>';
+  // every connected controller with its battery
+  $('pads').innerHTML = (S.pads || []).map(p => '<div class="padb' + (p.pct != null && p.pct <= 10 ? ' low' : '') + '" title="Controller ' + p.n + '"><svg viewBox="0 0 24 24">' + ICON.pad + '</svg><span class="n">' + p.n + '</span>'
+    + (p.usb ? '<span class="v">USB</span>' : p.pct == null ? '<span class="v">on</span>' : '<span class="cell"><i style="width:' + p.pct + '%"></i></span><span class="v">' + p.pct + '%</span>') + '</div>').join('');
   $('c-sound').innerHTML = 'Sound <b>' + esc({ tv:'TV', headphones:'headphones', soundbar:'soundbar' }[S.out] || S.outName) + '</b> ' + (S.muted ? 'muted' : Math.round(S.vol * 100) + '%');
   dock();
   if (view === 'home' && !$('dock').contains(document.activeElement)) { const id = document.activeElement && document.activeElement.id; home(); const el = id && document.getElementById(id); if (el) { el.focus({ preventScroll:true }); keepVisible(el); } else focusFirst(); }

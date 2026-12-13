@@ -92,6 +92,8 @@ W.ev.on('screens', m => { X.screens = m; });
 W.ev.on('bright', m => { X.bright = m.mons || []; });
 W.ev.on('dark', m => { X.dark = m.on; });
 W.ev.on('pad', m => { X.pad = m; });
+X.pads = [];
+W.ev.on('pads', m => { X.pads = (m.list || []).map(p => ({ n: p.slot + 1, usb: p.type === 1, pct: p.type === 1 || p.type === 255 || p.type === 0 ? null : [10, 35, 70, 100][p.level] })); });
 // What's playing; if Windows has no cover for the song, look the album cover up online (Apple's iTunes search)
 const coverCache = {};
 W.ev.on('media', m => {
@@ -628,7 +630,7 @@ require('./server').start(PORT, {
     return {
       version: VERSION, sounds: (S.look || {}).sounds !== false, hubStyle: (S.look || {}).hub || 'cyber', accent: (S.look || {}).accent || '#00d8ff', vol: X.audio.mv, muted: X.audio.mm, out: roleOf(defOut().id) || '', outName: short(defOut().name),
       roles: Object.fromEntries(Object.entries(S.roles).filter(([, v]) => v && X.devices.out.find(d => d.id === v)).map(([k]) => [k, true])),
-      media: X.media, pad: X.pad.on ? padText() : '', games: X.games.map(g => ({ id: g.id, name: g.name, cover: g.cover })),
+      media: X.media, pad: X.pad.on ? padText() : '', pads: X.pads, games: X.games.map(g => ({ id: g.id, name: g.name, cover: g.cover || g.web })),
       printer: printer.configured() ? { online: pv.online, state: pv.state, pct: pv.pct, left: pv.left ? fmtTime(pv.left) : '', name: pv.name, light: pv.light } : null,
       last: (S.watched || []).filter(w => couch.inside(w.path))[0] || null, library: S.library, open: taskbar(),
     };
