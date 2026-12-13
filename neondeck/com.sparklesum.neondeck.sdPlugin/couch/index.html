@@ -3,8 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Neon Couch</title>
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
+  @font-face { font-family:Rajdhani; font-weight:500; src:url(/couch/fonts/rajdhani-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family:Rajdhani; font-weight:600; src:url(/couch/fonts/rajdhani-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family:Rajdhani; font-weight:700; src:url(/couch/fonts/rajdhani-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family:'Share Tech Mono'; src:url(/couch/fonts/share-tech-mono-latin-400-normal.woff2) format('woff2'); }
   /* Built for a TV at couch distance: sizes in vw/vh so it fits any resolution and scaling. */
   :root { --a:#00d8ff; --text:#f2f4f8; --grey:rgba(230,235,245,.62); --glass:rgba(18,20,28,.42); --edge:rgba(255,255,255,.14); }
   * { box-sizing:border-box; margin:0; }
@@ -94,6 +99,61 @@
   .toast { position:fixed; z-index:5; left:50%; bottom:7vh; transform:translateX(-50%) translateY(1vh); background:var(--glass); backdrop-filter:blur(18px); border:1px solid var(--edge); border-radius:99px; padding:1.2vh 2.2vw; font-size:1.2vw; opacity:0; transition:opacity .2s, transform .2s; }
   .toast.show { opacity:1; transform:translateX(-50%); }
   .empty { color:var(--grey); font-size:1.3vw; padding:2vh 0; }
+
+  /* ============ CYBERPUNK STYLE (body.cyber) ============ */
+  body.cyber { --r:#ff3c50; --y:#f3e600; --cy:#04daf6; font-family:Rajdhani, Bahnschrift, sans-serif; }
+  body.cyber #wall { filter:saturate(.7) brightness(.4) contrast(1.1); }
+  body.cyber #shade { background:linear-gradient(180deg, rgba(10,0,6,.55), rgba(6,2,10,.25) 40%, rgba(8,0,4,.85)); }
+  body.cyber .aurora.one { background:var(--r); } body.cyber .aurora.two { background:var(--cy); } body.cyber .aurora.three { background:#ff7a1a; } body.cyber .aurora.four { background:var(--y); opacity:.06; }
+  body.cyber .aurora { animation-name:drift, none; }
+  body.cyber::before { content:""; position:fixed; inset:0; z-index:1; pointer-events:none;           /* scan lines + a faint grid that flickers */
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 2px, transparent 2px 4px),
+                linear-gradient(90deg, rgba(255,60,80,.05) 1px, transparent 1px) 0 0 / 5vw 5vw, linear-gradient(rgba(255,60,80,.05) 1px, transparent 1px) 0 0 / 5vw 5vw;
+    animation:flicker 7s steps(1) infinite; }
+  @keyframes flicker { 0%, 100% { opacity:1; } 92% { opacity:1; } 93% { opacity:.6; } 94% { opacity:1; } 97% { opacity:.8; } }
+  body.cyber::after { content:""; position:fixed; inset:2.2vh 1.6vw; z-index:1; pointer-events:none;    /* corner brackets around the screen */
+    background: linear-gradient(var(--r),var(--r)) 0 0/3vw 2px, linear-gradient(var(--r),var(--r)) 0 0/2px 3vw, linear-gradient(var(--r),var(--r)) 100% 0/3vw 2px, linear-gradient(var(--r),var(--r)) 100% 0/2px 3vw,
+                linear-gradient(var(--r),var(--r)) 0 100%/3vw 2px, linear-gradient(var(--r),var(--r)) 0 100%/2px 3vw, linear-gradient(var(--r),var(--r)) 100% 100%/3vw 2px, linear-gradient(var(--r),var(--r)) 100% 100%/2px 3vw;
+    background-repeat:no-repeat; opacity:.8; }
+  body.cyber .logo { font-family:Rajdhani; font-weight:700; font-size:2.4vw; letter-spacing:.35vw; color:var(--r); text-shadow:.15vw 0 rgba(4,218,246,.6); }
+  body.cyber .logo b { color:var(--y); }
+  body.cyber .chip { border-radius:0; background:rgba(20,4,10,.6); border:1px solid rgba(255,60,80,.45); color:rgba(255,200,205,.7); font-family:'Share Tech Mono', monospace;
+    clip-path:polygon(.6vw 0,100% 0,100% calc(100% - .6vw),calc(100% - .6vw) 100%,0 100%,0 .6vw); }
+  body.cyber .chip b { color:var(--y); }
+  body.cyber .clock { font-family:'Share Tech Mono', monospace; color:var(--cy); font-size:2.2vw; }
+  body.cyber .hint { font-family:'Share Tech Mono', monospace; }
+  body.cyber .hint b { border-radius:0; border-color:var(--r); color:var(--y); background:transparent; }
+  body.cyber h2 { font-family:'Share Tech Mono', monospace; color:var(--r); letter-spacing:.25vw; font-size:1.15vw; display:flex; align-items:center; gap:.8vw; }
+  body.cyber h2 i { color:var(--y); }
+  body.cyber h2::after { content:""; flex:1; height:1px; background:linear-gradient(90deg, rgba(255,60,80,.7), transparent 60%); }
+  body.cyber .tile { border-radius:0; border:none; box-shadow:none; backdrop-filter:blur(6px);
+    clip-path:polygon(1.2vw 0,100% 0,100% calc(100% - 1.2vw),calc(100% - 1.2vw) 100%,0 100%,0 1.2vw);
+    background: linear-gradient(90deg, var(--c) 0 .35vw, transparent .35vw), linear-gradient(160deg, rgba(40,8,16,.78), rgba(8,4,10,.82));
+    transition: transform .16s, background .16s; }
+  body.cyber .tile::after { content:""; position:absolute; inset:0; pointer-events:none;                /* thin neon edge that follows the cut corners */
+    background: linear-gradient(rgba(255,60,80,.55),rgba(255,60,80,.55)) 1.2vw 0/calc(100% - 1.2vw) 1px no-repeat, linear-gradient(rgba(255,60,80,.55),rgba(255,60,80,.55)) 0 100%/calc(100% - 1.2vw) 1px no-repeat,
+                linear-gradient(rgba(255,60,80,.55),rgba(255,60,80,.55)) 100% 0/1px calc(100% - 1.2vw) no-repeat, linear-gradient(rgba(255,60,80,.55),rgba(255,60,80,.55)) 0 1.2vw/1px calc(100% - 1.2vw) no-repeat; }
+  body.cyber .tile .ic { stroke:var(--c); filter:drop-shadow(0 0 .5vw color-mix(in srgb, var(--c) 70%, transparent)); }
+  body.cyber .tile .t { font-family:Rajdhani; font-size:1.45vw; font-weight:700; text-transform:uppercase; letter-spacing:.08vw; color:#ffe9ea; }
+  body.cyber .tile .s { font-family:'Share Tech Mono', monospace; color:rgba(255,190,195,.6); font-size:.85vw; }
+  body.cyber .tile.small .t { font-size:1.1vw; }
+  body.cyber .tile .bg { opacity:.65; filter:saturate(.8) contrast(1.1); }
+  body.cyber .tile.on { background: linear-gradient(90deg, var(--cy) 0 .35vw, transparent .35vw), linear-gradient(160deg, rgba(4,60,70,.7), rgba(4,10,14,.85)); }
+  body.cyber .tile:focus { transform:translateX(.6vw); animation:none; box-shadow:none;
+    background: linear-gradient(90deg, var(--y) 0 .5vw, transparent .5vw), linear-gradient(160deg, rgba(243,230,0,.95), rgba(200,180,0,.85)); }
+  body.cyber .tile:focus::after { background: linear-gradient(#000,#000) 1.2vw 0/calc(100% - 1.2vw) 2px no-repeat, linear-gradient(#000,#000) 0 100%/calc(100% - 1.2vw) 2px no-repeat; }
+  body.cyber .tile:focus .t { color:#111; text-shadow:none; animation:glitch .35s steps(2) 1; }
+  body.cyber .tile:focus .s { color:rgba(0,0,0,.65); text-shadow:none; }
+  body.cyber .tile:focus .ic { stroke:#111; filter:none; transform:translate(-50%,-62%); }
+  body.cyber .tile.wide:focus .ic { transform:translate(0,-62%); }
+  body.cyber .tile:focus .bg { opacity:.35; mix-blend-mode:multiply; }
+  body.cyber .tile:focus .shade { display:none; }
+  body.cyber .tile::before { background:linear-gradient(115deg, transparent 30%, rgba(255,255,255,.5) 45%, transparent 55%); }
+  @keyframes glitch { 0% { text-shadow:.25vw 0 var(--r), -.25vw 0 var(--cy); transform:translateX(.2vw); } 50% { text-shadow:-.2vw 0 var(--r), .2vw 0 var(--cy); transform:translateX(-.2vw); } 100% { text-shadow:none; transform:none; } }
+  body.cyber .tabs .tile { border-radius:0; }
+  body.cyber .tabs .tile.on { background:linear-gradient(90deg, var(--r) 0 .35vw, transparent .35vw), rgba(80,10,20,.7); }
+  body.cyber .toast { border-radius:0; background:rgba(20,4,10,.85); border:1px solid var(--r); color:var(--y); font-family:'Share Tech Mono', monospace; }
+  body.cyber .bar { background:var(--y); }
 </style>
 </head>
 <body>
@@ -171,7 +231,7 @@ function home() {
       tile({ act:'shared', icon:'desk', t:'Shared', s:'desk + TV copy', cls:'small', c:'#3d7f8f' }),
       tile({ act:'desk', icon:'desk', t:'Desk mode', s:'monitors back on', cls:'small', c:'#b8892e' }), tile({ act:'sleep', icon:'sleep', t:'Sleep PC', s:'press twice', cls:'small', c:'#475569' })]],
   ];
-  $('rows').innerHTML = rows.map(([h, t]) => '<h2><i>//</i>' + h + '</h2><div class="row">' + t.join('') + '</div>').join('');
+  $('rows').innerHTML = rows.map(([h, t], n) => '<h2><i>// 0' + (n + 1) + '</i>' + h + '</h2><div class="row">' + t.join('') + '</div>').join('');
   if (animateNext) { stagger($('rows')); animateNext = false; }
 }
 
@@ -287,6 +347,7 @@ async function refresh() {
   if (window._ver && S.version !== window._ver) return location.reload();   // Neon Deck was updated: load the new screen
   window._ver = S.version;
   document.documentElement.style.setProperty('--a', S.accent || '#00d8ff');
+  document.body.classList.toggle('cyber', S.hubStyle !== 'glass');
   const m = S.media || {};
   $('c-media').innerHTML = m.title ? (m.playing ? '▶ ' : '❚❚ ') + '<b>' + esc(m.title) + '</b> ' + esc(m.artist || '') : 'nothing playing';
   $('c-pad').style.display = S.pad ? '' : 'none'; $('c-pad').innerHTML = 'Pad <b>' + esc(S.pad) + '</b>';

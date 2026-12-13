@@ -571,7 +571,7 @@ require('./server').start(PORT, {
   couchState: () => {
     const pv = printer.view();
     return {
-      version: VERSION, accent: (S.look || {}).accent || '#00d8ff', vol: X.audio.mv, muted: X.audio.mm, out: roleOf(defOut().id) || '', outName: short(defOut().name),
+      version: VERSION, hubStyle: (S.look || {}).hub || 'cyber', accent: (S.look || {}).accent || '#00d8ff', vol: X.audio.mv, muted: X.audio.mm, out: roleOf(defOut().id) || '', outName: short(defOut().name),
       roles: Object.fromEntries(Object.entries(S.roles).filter(([, v]) => v && X.devices.out.find(d => d.id === v)).map(([k]) => [k, true])),
       media: X.media, pad: X.pad.on ? padText() : '', games: X.games.map(g => ({ id: g.id, name: g.name, cover: g.cover })),
       printer: printer.configured() ? { online: pv.online, state: pv.state, pct: pv.pct, left: pv.left ? fmtTime(pv.left) : '', name: pv.name, light: pv.light } : null,

@@ -27,6 +27,10 @@ function start(port, ctx) {
     }
     if (req.method === 'GET' && url === '/api/couch') return json(200, ctx.couchState());
     if (req.method === 'GET' && url === '/api/library') return json(200, ctx.couch.scan());
+    if (req.method === 'GET' && /^\/couch\/fonts\/[a-z0-9-]+\.woff2$/.test(url)) {
+      res.writeHead(200, { 'Content-Type': 'font/woff2', 'Cache-Control': 'max-age=86400' });
+      return fs.createReadStream(path.join(ctx.ROOT, 'couch', 'fonts', path.basename(url))).pipe(res);
+    }
     if (req.method === 'GET' && url === '/couch/wallpaper') {
       ctx.couch.wallpaper().then(f => {
         if (!f) { res.writeHead(404); return res.end(); }
