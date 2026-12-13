@@ -5,80 +5,78 @@
 <title>NEON DECK // setup</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  :root { --bg:#07060d; --panel:#0d0b18; --cyan:#00f0ff; --pink:#ff2a6d; --yellow:#fcee0a; --green:#39ff88; --text:#e8f7ff; --grey:#7d8aa3; --dim:#2a3046; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 Bahnschrift, "Segoe UI", sans-serif;
-    background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0 1px, transparent 1px 4px), linear-gradient(90deg, rgba(0,240,255,.04) 1px, transparent 1px), linear-gradient(rgba(0,240,255,.04) 1px, transparent 1px);
-    background-size: auto, 48px 48px, 48px 48px; }
-  header { padding:28px 32px 18px; border-bottom:2px solid var(--cyan); display:flex; align-items:baseline; gap:18px; flex-wrap:wrap; }
-  h1 { margin:0; font-size:34px; letter-spacing:4px; color:var(--cyan); text-shadow: 3px 0 var(--pink); }
-  h1 b { color:var(--yellow); }
-  header .v { color:var(--grey); font-family:Consolas, monospace; }
-  nav { display:flex; gap:6px; flex-wrap:wrap; margin-left:auto; }
-  nav a { color:var(--grey); text-decoration:none; font-size:13px; letter-spacing:1px; padding:4px 10px; border:1px solid var(--dim); }
-  nav a:hover { color:var(--cyan); border-color:var(--cyan); }
-  main { max-width:1000px; margin:0 auto; padding:24px 24px 80px; }
-  section { background:var(--panel); border:1px solid var(--dim); margin:0 0 22px; padding:20px 24px;
-    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px); position:relative; }
-  section::before { content:""; position:absolute; left:0; top:0; width:6px; height:100%; background:var(--accent, var(--cyan)); }
-  h2 { margin:0 0 4px; font-size:20px; letter-spacing:3px; color:var(--accent, var(--cyan)); text-transform:uppercase; }
-  .kick { font-family:Consolas, monospace; color:var(--grey); font-size:12px; margin-bottom:14px; }
-  p { margin:6px 0 12px; color:#c4d3e6; }
-  ol { margin:8px 0 14px; padding-left:22px; color:#c4d3e6; } li { margin:4px 0; }
-  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:10px 0; }
-  .row > label:first-child { min-width:150px; color:var(--grey); font-size:13px; letter-spacing:1px; text-transform:uppercase; }
-  input[type=text], input[type=password], select { background:#05040a; color:var(--text); border:1px solid var(--dim); padding:8px 10px; font:inherit; min-width:260px; }
-  input:focus, select:focus { outline:none; border-color:var(--cyan); }
-  button { background:transparent; color:var(--accent, var(--cyan)); border:1.5px solid var(--accent, var(--cyan)); padding:8px 16px; font:inherit; font-weight:bold; letter-spacing:2px;
-    text-transform:uppercase; cursor:pointer; clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); }
-  button:hover { background:var(--accent, var(--cyan)); color:var(--bg); }
-  button.big { padding:12px 22px; font-size:16px; }
-  .tag { display:inline-block; font-family:Consolas, monospace; font-size:12px; padding:2px 8px; background:var(--dim); color:var(--text); margin:2px 4px 2px 0; }
-  .tag.on { background:var(--accent, var(--cyan)); color:var(--bg); }
-  .ok { color:var(--green); } .bad { color:var(--pink); } .muted { color:var(--grey); }
-  .msg { font-family:Consolas, monospace; font-size:13px; min-height:1.2em; }
-  .cols { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
-  @media (max-width:760px) { .cols { grid-template-columns:1fr; } }
-  .step { border-left:2px solid var(--dim); padding:4px 0 4px 14px; margin:12px 0; }
-  .step b.n { color:var(--accent, var(--cyan)); font-family:Consolas, monospace; margin-right:6px; }
-  table { border-collapse:collapse; width:100%; font-size:14px; }
-  td { padding:6px 8px; border-bottom:1px solid var(--dim); vertical-align:top; }
-  td:first-child { font-family:Consolas, monospace; color:var(--yellow); white-space:nowrap; width:1%; }
-  .labels { display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:8px 14px; }
-  .labels label { font-size:12px; color:var(--grey); letter-spacing:1px; text-transform:uppercase; display:block; }
+  :root { --bg:#111216; --panel:#1a1b20; --line:#2b2d34; --text:#e7e9ee; --grey:#9196a1; --a:#5fa8c9; --ok:#72b88f; --bad:#d0798d; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 "Segoe UI", Bahnschrift, sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:rgba(17,18,22,.95); border-bottom:1px solid var(--line); padding:14px 28px; display:flex; align-items:center; gap:18px; }
+  h1 { margin:0; font-size:20px; letter-spacing:2px; font-weight:600; } h1 b { color:var(--a); }
+  header .v { color:var(--grey); font-size:13px; }
+  #find { margin-left:auto; width:320px; background:var(--panel); border:1px solid var(--line); color:var(--text); border-radius:8px; padding:9px 14px; font:inherit; }
+  #find:focus { outline:none; border-color:var(--a); }
+  .layout { display:grid; grid-template-columns:210px 1fr; max-width:1150px; margin:0 auto; }
+  aside { position:sticky; top:64px; align-self:start; padding:22px 10px; display:flex; flex-direction:column; gap:2px; }
+  aside a { color:var(--grey); text-decoration:none; padding:8px 14px; border-radius:8px; font-size:14px; }
+  aside a:hover { background:var(--panel); color:var(--text); }
+  aside a.on { background:var(--panel); color:var(--text); box-shadow:inset 3px 0 var(--a); }
+  main { padding:22px 28px 80px; min-width:0; }
+  section { display:none; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:22px 26px; margin-bottom:18px; }
+  section.show { display:block; }
+  h2 { margin:0 0 2px; font-size:19px; font-weight:600; }
+  .kick { color:var(--grey); font-size:13px; margin-bottom:16px; }
+  p, ol { color:#c8ccd4; } ol { padding-left:20px; } li { margin:3px 0; }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:12px 0; }
+  .row > label:first-child { min-width:150px; color:var(--grey); font-size:13px; }
+  input[type=text], input[type=password], select { background:#121317; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 11px; font:inherit; min-width:260px; }
+  input:focus, select:focus { outline:none; border-color:var(--a); }
+  button { background:var(--a); color:#0d1114; border:none; border-radius:8px; padding:8px 16px; font:inherit; font-weight:600; cursor:pointer; }
+  button:hover { filter:brightness(1.12); }
+  button.big { padding:11px 22px; font-size:16px; }
+  button[style*="--accent:var(--pink)"] { background:transparent; color:var(--bad); border:1px solid var(--bad); }
+  .tag { display:inline-block; font-size:12px; padding:2px 9px; border-radius:99px; background:var(--line); margin:2px 4px 2px 0; }
+  .tag.on { background:var(--a); color:#0d1114; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .muted { color:var(--grey); }
+  .msg { font-size:13px; min-height:1.2em; }
+  .step { border-left:2px solid var(--line); padding:4px 0 4px 14px; margin:14px 0; }
+  .step b.n { color:var(--a); margin-right:6px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; margin:6px 0 14px; }
+  td { padding:7px 8px; border-bottom:1px solid var(--line); }
+  td:first-child { color:var(--a); white-space:nowrap; width:1%; }
+  .labels { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:8px 14px; }
+  .labels label { font-size:12px; color:var(--grey); display:block; }
   .labels input { min-width:0; width:100%; }
-  #update { --accent: var(--green); display:none; }
+  .hide { display:none !important; }
+  mark { background:rgba(95,168,201,.35); color:inherit; border-radius:3px; }
+  #update { border-color:var(--ok); }
 </style>
 </head>
 <body>
 <header>
   <h1>NEON<b>/</b>DECK</h1><span class="v" id="ver">…</span>
-  <nav><a href="#screens">screens</a><a href="#sound">sound</a><a href="#dials">dials</a><a href="#pad">controller</a><a href="#printer">printer</a><a href="#fps">fps</a><a href="#text">key text</a><a href="#look">look</a></nav>
+  <input id="find" type="search" placeholder="Search settings…" autocomplete="off">
 </header>
-<main>
+<div class="layout"><aside id="menu"></aside><main>
 
-<section id="update">
+<section id="update" data-title="Update">
   <h2>Update ready</h2>
   <div class="kick" id="updtext"></div>
   <p>One click: the new plugin downloads and the Stream Deck app asks to install it. Click <b>Install</b> there. Your settings stay.</p>
   <button class="big" onclick="act('update', {}, 'updmsg')">Update now</button> <span class="msg" id="updmsg"></span>
 </section>
 
-<section id="status">
+<section id="status" data-title="Status">
   <h2>Status</h2>
-  <div class="kick">// is everything running</div>
+  <div class="kick">is everything running</div>
   <div id="statusbox" class="msg">loading…</div>
 </section>
 
-<section id="screens" style="--accent: var(--yellow)">
-  <h2>Screens: desk &amp; couch</h2>
-  <div class="kick">// teach the deck your two setups once</div>
+<section id="screens" data-title="Screens">
+  <h2>Screens</h2>
+  <div class="kick">Teach the deck your three setups once: Desk, Couch and Shared</div>
   <p>Now on: <span id="onnow"></span></p>
   <div class="step"><b class="n">01</b> Sit at your desk with both monitors on, arranged the way you like. Then click:
     <div class="row"><button onclick="saveLayout('desk')">Save as DESK</button> <span class="msg" id="deskmsg"></span></div>
     <div class="muted">Saved: <span id="desklay">not yet</span></div></div>
-  <div class="step"><b class="n">02</b> Turn the TV on. Open <a href="#" onclick="act('open', {url:'ms-settings:display'}); return false" style="color:var(--yellow)">Windows display settings</a>,
-    click the TV, and under <i>Multiple displays</i> choose <b>Show only on</b> the TV's number. Keep the changes. Then click:
+  <div class="step"><b class="n">02</b> Turn the TV on. Open <a href="#" onclick="act('open', {url:'ms-settings:display'}); return false" style="color:var(--a)">Windows display settings</a>. Click monitor 1, choose <b>Disconnect this display</b>, keep the changes. Do the same for monitor 2. When only the TV is on, Then click:
     <div class="row"><button onclick="saveLayout('couch')">Save as COUCH</button> <span class="msg" id="couchmsg"></span></div>
     <div class="muted">Saved: <span id="couchlay">not yet</span></div></div>
   <div class="step"><b class="n">03</b> <b>Shared</b> (monitors and TV all on, side by side; Neon Couch runs on the TV): in display settings set every screen to <b>Extend desktop to this display</b>. Keep the changes. Then click:
@@ -87,11 +85,21 @@
     <div class="row"><label><input type="checkbox" id="s_sound" onchange="act('shared', {sound: this.checked ? 'tv' : 'keep'})"> in shared mode the sound goes to the TV</label></div></div>
   <div class="step"><b class="n">04</b> Try it: <button onclick="act('test', {which:'desk'}, 'testmsg')">Desk</button> <button onclick="act('test', {which:'shared'}, 'testmsg')">Shared</button> <button onclick="act('test', {which:'couch'}, 'testmsg')">Couch</button> <span class="msg" id="testmsg"></span>
     <p class="muted">Tip: while the TV is the only screen, set its scaling (Display settings) to 250 or 300 %. Windows remembers that for the TV, so text is readable from the couch.</p></div>
-  <h2 style="margin-top:18px">Couch mode also…</h2>
+</section>
+
+<section id="couchopts" data-title="Couch">
+  <h2>Couch mode</h2>
+  <div class="kick">What happens when you switch to the TV</div>
+  
   <div class="row"><label><input type="checkbox" id="c_sound" onchange="saveCouch()"> switches the sound to the TV (and back at the desk)</label></div>
   <div class="row"><label><input type="checkbox" id="c_mouse" onchange="saveCouch()"> turns the Xbox controller into a mouse</label></div>
   <div class="row"><label>Then opens</label>
     <select id="c_open" onchange="saveCouch()"><option value="none">nothing, just Windows</option><option value="bigpicture">Steam Big Picture</option><option value="xboxmode">Xbox mode (Win + F11)</option><option value="hub">Neon Couch hub (recommended)</option></select></div>
+</section>
+
+<section id="library" data-title="Library">
+  <h2>Films &amp; series</h2>
+  <div class="kick">The library in Neon Couch</div>
   <div class="row"><label>Films &amp; series</label><input type="text" id="c_lib" style="min-width:320px"> <button onclick="act('library', {library: $('c_lib').value}, 'libmsg')">Save folder</button> <span class="msg" id="libmsg"></span></div>
   <div class="row"><label><input type="checkbox" id="s_hub" onchange="act('shared', {hub: this.checked})"> shared mode opens Neon Couch on the TV</label></div>
   <div class="row"><label>Found</label><span id="libcount" class="msg"></span></div>
@@ -101,24 +109,24 @@
   <div class="row"><label>GOG Galaxy</label><input type="text" id="a_gog" style="min-width:420px"> <button onclick="act('apps', {vlc: $('a_vlc').value, gog: $('a_gog').value}, 'libmsg')">Save paths</button></div>
 </section>
 
-<section id="sound">
+<section id="sound" data-title="Sound">
   <h2>Sound devices</h2>
-  <div class="kick">// which Windows sound device is which</div>
+  <div class="kick">which Windows sound device is which</div>
   <div id="roles"></div>
   <div class="row"><button onclick="saveRoles()">Save</button> <span class="msg" id="rolemsg"></span></div>
 </section>
 
-<section id="dials">
+<section id="dials" data-title="Home dials">
   <h2>Home dials</h2>
-  <div class="kick">// dial 1 is always the main volume; 2, 3 and 4 control one app each</div>
+  <div class="kick">dial 1 is always the main volume; 2, 3 and 4 control one app each</div>
   <p>"Automatic" picks the apps that are playing sound. On the deck you can also tap the touch strip above a dial to switch it to the next app.</p>
   <div id="slots"></div>
   <div class="row"><button onclick="saveSlots()">Save</button> <span class="msg" id="slotmsg"></span></div>
 </section>
 
-<section id="pad" style="--accent: var(--green)">
+<section id="pad" data-title="Controller">
   <h2>Xbox controller</h2>
-  <div class="kick">// works from the couch: hold the buttons for 1 second</div>
+  <div class="kick">works from the couch: hold the buttons for 1 second</div>
   <table>
     <tr><td>View + D-pad up</td><td>Couch mode (TV on, monitors off)</td></tr>
     <tr><td>View + D-pad down</td><td>Desk mode</td></tr>
@@ -145,9 +153,9 @@
   <div id="padstate" class="msg"></div>
 </section>
 
-<section id="printer" style="--accent: var(--yellow)">
+<section id="printer" data-title="Printer">
   <h2>Bambu Lab P2S</h2>
-  <div class="kick">// live progress on the deck · only reads, plus pause/resume and the light</div>
+  <div class="kick">live progress on the deck · only reads, plus pause/resume and the light</div>
   <p>The deck can only talk to the printer in <b>LAN-only mode with Developer Mode on</b>. In that mode the Bambu Handy phone app and the cloud don't work. Bambu Studio keeps working over LAN.</p>
   <ol>
     <li>On the printer's screen: <b>Settings › Network</b> (WLAN): turn on <b>LAN Only</b>, then <b>Developer Mode</b>.</li>
@@ -164,24 +172,24 @@
   <div class="row"><button onclick="saveApps()">Save paths</button> <span class="msg" id="amsg"></span></div>
 </section>
 
-<section id="fps" style="--accent: var(--green)">
+<section id="fps" data-title="FPS counter">
   <h2>FPS counter</h2>
-  <div class="kick">// shows on the GAMING page, which opens by itself when a game starts</div>
+  <div class="kick">shows on the GAMING page, which opens by itself when a game starts</div>
   <p>CPU, RAM and GPU work straight away. For FPS the deck uses Intel's free <b>PresentMon</b>. Turning it on downloads it, and Windows asks <b>once</b> for permission (yes = add you to "Performance Log Users"). Then sign out of Windows and back in.</p>
   <div class="row"><button onclick="act('fps', {}, 'fpsmsg')">Turn on FPS</button> <button onclick="act('fpsoff', {}, 'fpsmsg')" style="--accent:var(--pink)">Off</button> <span class="msg" id="fpsmsg"></span></div>
   <div id="fpsstate" class="msg"></div>
 </section>
 
-<section id="text" style="--accent: var(--pink)">
+<section id="text" data-title="Key text">
   <h2>Your own key text</h2>
-  <div class="kick">// leave empty for the normal text</div>
+  <div class="kick">leave empty for the normal text</div>
   <div class="labels" id="labels"></div>
   <div class="row"><button onclick="saveLabels()">Save text</button> <span class="msg" id="lmsg"></span></div>
 </section>
 
-<section id="look">
+<section id="look" data-title="Look">
   <h2>Look</h2>
-  <div class="kick">// how the keys and the touch strip look</div>
+  <div class="kick">how the keys and the touch strip look</div>
   <div class="row"><label>Style</label>
     <select id="k_style" onchange="saveLook()"><option value="balanced">Balanced: dark grey, soft colour per section</option><option value="calm">Calm: dark grey + one colour</option><option value="neon">Neon: colourful cyberpunk</option></select></div>
   <div class="row"><label>Accent colour</label><span class="muted" style="font-size:12px">(for Calm and Neon)</span><span id="swatches"></span><input type="color" id="k_accent" onchange="saveLook()" style="width:48px;height:36px;background:none;border:1px solid var(--dim)"></div>
@@ -190,7 +198,7 @@
   <span class="msg" id="lookmsg"></span>
 </section>
 
-</main>
+</main></div>
 <script>
 const KEYS = { couch:'Couch', 'couch-desk':'Desk', audio:'Audio', gaming:'Gaming', steam:'Steam', printer:'Printer', media:'Media', system:'System', setup:'Setup',
   'role-headphones':'Headphones', 'role-soundbar':'Soundbar', 'role-tv':'TV sound', micmute:'Mic', muteall:'Mute all',
@@ -222,7 +230,8 @@ function saveLabels() { const o = {}; for (const k of Object.keys(KEYS)) { const
 async function load() {
   try { S = await (await fetch('/api/state')).json(); } catch (e) { $('statusbox').innerHTML = '<span class="bad">Neon Deck is not running. Is the Stream Deck app open?</span>'; return; }
   $('ver').textContent = 'v' + S.version + ' · ' + S.mode.toUpperCase() + ' MODE';
-  $('update').style.display = S.update && S.update.available ? 'block' : 'none';
+  buildMenu(); document.querySelectorAll('#menu a').forEach(a => a.classList.toggle('on', a.dataset.s === (location.hash.slice(1) || 'screens')));
+  $('update').classList.toggle('show', !!(S.update && S.update.available)); $('update').style.display = S.update && S.update.available ? 'block' : '';
   if (S.update && S.update.available) $('updtext').textContent = '// v' + S.version + ' → v' + S.update.latest;
   $('statusbox').innerHTML = [
     'Windows helper: ' + (S.helper.ok ? '<span class="ok">running</span>' : '<span class="bad">' + esc(S.helper.error || 'starting…') + '</span>'),
@@ -264,6 +273,32 @@ async function load() {
   $('swatches').innerHTML = SWATCH.map(c => '<button type="button" title="' + c + '" onclick="pickColour(\'' + c + '\')" style="--accent:' + c + ';width:34px;height:34px;padding:0;background:' + c + ';margin-right:6px"></button>').join('');
   $('labels').innerHTML = Object.entries(KEYS).map(([k, d]) => '<div><label for="l_' + k + '">' + esc(d) + '</label><input type="text" id="l_' + k + '" maxlength="14" placeholder="' + esc(d) + '" value="' + esc((S.labels || {})[k] || '') + '"></div>').join('');
 }
+// sidebar: one section at a time
+const SECTIONS = [...document.querySelectorAll('main section')];
+function buildMenu() {
+  $('menu').innerHTML = SECTIONS.filter(x => x.id !== 'update' || (S && S.update && S.update.available)).map(x => '<a href="#' + x.id + '" data-s="' + x.id + '">' + x.dataset.title + '</a>').join('');
+}
+function showSection(id) {
+  if (!document.getElementById(id) || !document.getElementById(id).matches('main section')) id = 'screens';
+  SECTIONS.forEach(x => x.classList.toggle('show', x.id === id));
+  document.querySelectorAll('#menu a').forEach(a => a.classList.toggle('on', a.dataset.s === id));
+}
+window.addEventListener('hashchange', () => { $('find').value = ''; find(); showSection(location.hash.slice(1)); });
+// search: show every section with a match, hide the lines that don't match
+function find() {
+  const q = $('find').value.trim().toLowerCase();
+  SECTIONS.forEach(sec => {
+    const items = sec.querySelectorAll('.row, .step, p, ol, table tr, .labels > div');
+    if (!q) { items.forEach(i => i.classList.remove('hide')); return; }
+    let any = sec.dataset.title.toLowerCase().includes(q);
+    items.forEach(i => { const hit = i.textContent.toLowerCase().includes(q) || [...i.querySelectorAll('input,select option')].some(x => (x.placeholder || x.textContent || '').toLowerCase().includes(q)); i.classList.toggle('hide', !hit && !sec.dataset.title.toLowerCase().includes(q)); if (hit) any = true; });
+    sec.classList.toggle('show', any);
+  });
+  if (!q) showSection(location.hash.slice(1) || 'screens');
+  document.querySelectorAll('#menu a').forEach(a => a.classList.toggle('on', !q && a.dataset.s === (location.hash.slice(1) || 'screens')));
+}
+$('find').addEventListener('input', find);
+buildMenu(); showSection(location.hash.slice(1) || 'screens');
 load(); setInterval(load, 3000);
 </script>
 </body>
