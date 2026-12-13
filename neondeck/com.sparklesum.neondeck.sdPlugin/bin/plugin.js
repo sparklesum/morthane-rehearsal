@@ -449,7 +449,7 @@ function pages() {
         { id: 'setup', draw: () => updater.st.available
             ? { icon: 'update', label: 'Update', sub: 'v' + updater.st.latest + ' ready', lit: true, accent: 'green' }
             : { icon: 'setup', label: label('setup', 'Setup'), sub: X.helper.ok ? 'v' + VERSION : 'helper: ' + R.fit(X.helper.error || 'starting', 9), accent: 'grey', alert: !X.helper.ok },
-          press: () => { if (updater.st.available) { flash('setup', 'UPDATING', 'click Install', 6000); updater.install(); } else W.open('http://127.0.0.1:' + PORT + '/'); } },
+          press: () => { if (updater.st.available) { flash('setup', 'UPDATING', 'click Install', 6000); updater.install(); } else { updater.check(); W.open('http://127.0.0.1:' + PORT + '/'); } } },
       ],
       dials: [D.master(), D.app(0), D.app(1), D.app(2)],
     };

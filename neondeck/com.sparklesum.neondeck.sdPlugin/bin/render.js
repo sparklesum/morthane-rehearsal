@@ -9,10 +9,10 @@
 'use strict';
 
 const C = {
-  bg: '#07060d', panel: '#0d0b18', cyan: '#00f0ff', pink: '#ff2a6d', yellow: '#fcee0a', green: '#39ff88',
-  white: '#e8f7ff', grey: '#7d8aa3', dim: '#2a3046', dark: '#14121f',
+  bg: '#0b0b0d', panel: '#1a1b1f', cyan: '#00d8ff', pink: '#ff3b6b', yellow: '#00d8ff', green: '#00d8ff',
+  white: '#e6e8ec', grey: '#8a8e98', dim: '#2c2e34', dark: '#141518', line: '#3a3d45', icon: '#d4d7de',
 };
-const ACCENT = { cyan: C.cyan, pink: C.pink, yellow: C.yellow, green: C.green, grey: C.grey };
+const ACCENT = { cyan: C.cyan, pink: C.cyan, yellow: C.cyan, green: C.cyan, grey: C.grey };   // calm look: one accent colour
 const FONT = "Bahnschrift, 'Segoe UI', Arial, sans-serif";
 const MONO = "Consolas, 'Courier New', monospace";
 
@@ -116,12 +116,11 @@ function key(o) {
   if (o.image) s += '<image href="' + o.image + '" xlink:href="' + o.image + '" x="4" y="4" width="136" height="136" preserveAspectRatio="xMidYMid slice" opacity="0.5"/>'
     + '<rect x="4" y="84" width="136" height="56" fill="' + C.bg + '" fill-opacity="0.7"/>';
   // grid lines + scan lines on dark keys
-  if (!lit) s += '<path d="M4 46H140M4 92H140M50 4V140M96 4V140" stroke="' + A + '" stroke-opacity="0.06" stroke-width="1"/>';
   s += lit ? '' : scan(144, 144);
   // the frame and its corner ticks
-  s += '<path d="' + FRAME + '" fill="none" stroke="' + (o.alert ? C.pink : A) + '" stroke-opacity="' + (lit ? 0 : dim ? 0.25 : 0.85) + '" stroke-width="' + (o.alert ? 4 : 2.5) + '"/>'
-    + '<path d="M4 30V20L20 4H34" fill="none" stroke="' + (lit ? C.bg : A) + '" stroke-width="5" stroke-opacity="' + (dim ? 0.3 : 1) + '"/>'
-    + '<path d="M140 110V124L124 140H110" fill="none" stroke="' + (lit ? C.bg : A) + '" stroke-width="5" stroke-opacity="' + (dim ? 0.3 : 1) + '"/>';
+  s += '<path d="' + FRAME + '" fill="none" stroke="' + (o.alert ? C.pink : C.line) + '" stroke-opacity="' + (lit ? 0 : dim ? 0.5 : 1) + '" stroke-width="' + (o.alert ? 4 : 2) + '"/>'
+    + '<path d="M4 30V20L20 4H34" fill="none" stroke="' + (lit ? C.bg : A) + '" stroke-width="4" stroke-opacity="' + (dim ? 0 : 1) + '"/>'
+    + '<path d="M140 110V124L124 140H110" fill="none" stroke="' + C.line + '" stroke-width="4" stroke-opacity="' + (lit ? 0 : 1) + '"/>';
   if (o.badge) s += '<rect x="' + (136 - o.badge.length * 9 - 8) + '" y="10" width="' + (o.badge.length * 9 + 8) + '" height="18" fill="' + (lit ? C.bg : A) + '"/>'
     + text(o.badge, 132, 24, 14, lit ? A : C.bg, 'end', MONO);
   // middle: a value or an icon
@@ -129,7 +128,7 @@ function key(o) {
     const v = String(o.value), size = v.length <= 3 ? 50 : v.length <= 5 ? 38 : 28;
     s += text(v, 72, 72 + size * 0.18, size, lit ? C.bg : A, 'middle', FONT);
   } else if (o.icon) {
-    s += icon(o.icon, lit ? C.bg : dim ? C.grey : A, 44, 18, 56);
+    s += icon(o.icon, lit ? C.bg : dim ? C.grey : C.icon, 44, 18, 56);
   }
   // label and small line under it
   if (o.label) {
@@ -165,7 +164,7 @@ function glitch(seed, A) {
 function strip(o) {
   const A = o.muted ? C.pink : (ACCENT[o.accent] || C.cyan);
   let s = '<rect width="200" height="100" fill="' + C.bg + '"/>'
-    + '<path d="M2 12L12 2H198V88L188 98H2Z" fill="' + C.panel + '" stroke="' + A + '" stroke-opacity="' + (o.dim ? 0.25 : 0.7) + '" stroke-width="1.5"/>'
+    + '<path d="M2 12L12 2H198V88L188 98H2Z" fill="' + C.panel + '" stroke="' + (o.muted ? C.pink : C.line) + '" stroke-width="1.5"/>'
     + scan(200, 100);
   if (o.icon) s += icon(o.icon, A, 10, 9, 22);
   s += text(fit(String(o.label || '').toUpperCase(), o.icon ? 13 : 16), o.icon ? 38 : 12, 26, 15, A, 'start', FONT, 'bold', ' letter-spacing="1"');
