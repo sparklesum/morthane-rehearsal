@@ -43,14 +43,14 @@ function check(cond, what) { console.log((cond ? 'OK   ' : 'FAIL ') + what); if 
   await wait(2500);
   check(sent.includes('loadlayout ' + path.join(W.DATA, 'couch.layout')), 'couch: loads the TV layout');
   check(sent.includes('setdev tv'), 'couch: sound to the TV');
-  check(sent.includes('padmouse 1'), 'couch: controller mouse on');
+  check(sent.includes('padmode 1'), 'couch: controller mouse on');
   snap('HOME (couch mode)');
   // controller combo back to desk
   W.ev.emit('combo', { name: 'desk' });
   await wait(1500);
   check(W.fake.on.length === 2, 'desk combo: monitors back');
   check(sent.lastIndexOf('setdev hp') > -1, 'desk: sound back to headphones');
-  check(sent.includes('padmouse 0'), 'desk: controller mouse off');
+  check(sent.includes('padmode 0'), 'desk: controller mouse off');
 
   // dials on home
   P.handle({ event: 'dialRotate', context: 'd0', payload: { ticks: 3 } });
