@@ -24,7 +24,7 @@ jobs:
       - name: Build the helper with Windows' own C# compiler
         shell: pwsh
         run: |
-          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /platform:x64 /optimize+ /out:helper-test.exe neondeck\com.sparklesum.neondeck.sdPlugin\helper\helper.cs
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /platform:x64 /optimize+ /r:System.Drawing.dll /out:helper-test.exe neondeck\com.sparklesum.neondeck.sdPlugin\helper\helper.cs
           if ($LASTEXITCODE -ne 0) { exit 1 }
           ./helper-test.exe --test
       - name: The music script is valid PowerShell 5

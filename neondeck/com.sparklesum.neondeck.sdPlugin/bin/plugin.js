@@ -107,13 +107,21 @@ W.ev.on('windows', m => {
   X.windowsReady = true;                                   // games already open when Neon started are left alone
 });
 setInterval(() => { if (modeNow() !== 'desk') W.send('windows'); }, 2500);
+// little pictures of the open windows, for the taskbar in Neon Couch
+const SNAPS = path.join(W.CACHE, 'snaps'); try { fs.mkdirSync(SNAPS, { recursive: true }); } catch (e) {}
+X.snapAt = {};
+setInterval(() => {
+  if (modeNow() === 'desk') return;
+  for (const w of taskbar()) if (!w.min) { W.send('snap ' + w.h + ' ' + path.join(SNAPS, w.h + '.jpg')); X.snapAt[w.h] = Date.now(); }
+}, 5000);
 const SKIP_WIN = /\\(explorer|textinputhost|applicationframehost|streamdeck|neondeckhelper[^\\]*|searchhost|startmenuexperiencehost|shellexperiencehost|systemsettings|lockapp|nvcontainer|gamebar[^\\]*)\.exe$/i;
 const APPNAME = { 'brave.exe': 'Brave', 'msedge.exe': 'Edge', 'chrome.exe': 'Chrome', 'vlc.exe': 'VLC', 'steamwebhelper.exe': 'Steam', 'steam.exe': 'Steam', 'discord.exe': 'Discord', 'spotify.exe': 'Spotify', 'galaxyclient.exe': 'GOG Galaxy', 'bambu-studio.exe': 'Bambu Studio', 'reaper.exe': 'REAPER' };
 function taskbar() {
   return X.windows.filter(w => !/Neon Couch/.test(w.title) && !SKIP_WIN.test(w.exe || '') || /\\explorer\.exe$/i.test(w.exe || '') && /Torrents|\\/.test(w.title))
     .slice(0, 12).map(w => {
       const exe = path.win32.basename(w.exe || '').toLowerCase(), game = isGame({ exe: w.exe });
-      return { h: w.h, kind: game ? 'game' : exe.replace(/\.exe$/, ''), name: game ? gameName({ exe: w.exe, title: w.title }) : (APPNAME[exe] || w.title), title: w.title, min: w.min };
+      const snap = fs.existsSync(path.join(SNAPS || '', w.h + '.jpg')) ? (X.snapAt[w.h] || 1) : 0;
+      return { h: w.h, snap, kind: game ? 'game' : exe.replace(/\.exe$/, ''), name: game ? gameName({ exe: w.exe, title: w.title }) : (APPNAME[exe] || w.title), title: w.title, min: w.min };
     });
 }
 W.ev.on('err', m => console.error('helper error', m.what, m.msg));
@@ -601,7 +609,7 @@ function handle(m) {
 /* ---------- Setup page (http://127.0.0.1:7790) ---------- */
 require('./server').start(PORT, {
   ROOT, VERSION, W, printer, updater,
-  settings: () => S, couch,
+  settings: () => S, couch, snapFile: h => /^\d+$/.test(h) ? path.join(SNAPS, h + '.jpg') : null, artFile: () => path.join(W.CACHE, 'nowplaying.jpg'),
   couchState: () => {
     const pv = printer.view();
     return {

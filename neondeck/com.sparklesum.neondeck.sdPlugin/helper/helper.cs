@@ -403,6 +403,36 @@ namespace NeonDeck
             keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero);
             SetForegroundWindow(w);
         }
+        [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+        // A small picture of what a window shows (for the Neon Couch taskbar). Minimised windows can't be pictured.
+        public static void Snap(string h, string file)
+        {
+            IntPtr w = new IntPtr(long.Parse(h));
+            if (IsIconic(w)) return;
+            RECT r; GetWindowRect(w, out r);
+            int cw = r.right - r.left, ch = r.bottom - r.top;
+            if (cw < 50 || ch < 50) return;
+            using (var full = new System.Drawing.Bitmap(cw, ch))
+            {
+                using (var g = System.Drawing.Graphics.FromImage(full))
+                {
+                    IntPtr dc = g.GetHdc();
+                    bool ok = PrintWindow(w, dc, 2);                                  // 2 = also browsers and games drawn by the GPU
+                    g.ReleaseHdc(dc);
+                    if (!ok) return;
+                }
+                int tw = 400, th = Math.Max(1, ch * tw / cw);
+                using (var small = new System.Drawing.Bitmap(tw, th))
+                using (var g2 = System.Drawing.Graphics.FromImage(small))
+                {
+                    g2.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                    g2.DrawImage(full, 0, 0, tw, th);
+                    small.Save(file + ".tmp", System.Drawing.Imaging.ImageFormat.Jpeg);
+                }
+            }
+            if (File.Exists(file)) File.Delete(file);
+            File.Move(file + ".tmp", file);
+        }
         public static void CloseHandle(string h) { PostMessage(new IntPtr(long.Parse(h)), 0x0010, IntPtr.Zero, IntPtr.Zero); }
 
         // place <window title>|<screen name>|<f11: 1 = make it full screen with F11>
@@ -1032,6 +1062,7 @@ namespace NeonDeck
                 case "windows": Out.W(Proc.Windows()); break;
                 case "focushwnd": Proc.FocusHandle(x); break;
                 case "closehwnd": Proc.CloseHandle(x); break;
+                case "snap": Proc.Snap(x, y); break;                         // snap <handle> <file.jpg>
                 case "fg": Out.W(Proc.Foreground()); break;
                 case "lock": Sys.Lock(); break;
                 case "sleep": Sys.Sleep(); break;

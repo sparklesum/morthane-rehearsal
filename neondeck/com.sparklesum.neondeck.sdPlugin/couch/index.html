@@ -39,6 +39,24 @@
   .fog.a { bottom:-10vh; animation:fog 70s linear infinite; }
   .fog.b { bottom:20vh; animation:fog 110s linear infinite reverse; opacity:.3; }
   @keyframes fog { from { transform:translateX(0); } to { transform:translateX(50%); } }
+  /* neon grid floor moving into the distance */
+  .floor { position:fixed; left:-50%; right:-50%; bottom:-6vh; height:52vh; perspective:40vh; pointer-events:none; opacity:.55; -webkit-mask-image:linear-gradient(transparent, #000 45%); }
+  .floor .grid { position:absolute; inset:0; transform:rotateX(68deg); transform-origin:bottom;
+    background-image:linear-gradient(var(--a) 1px, transparent 1px), linear-gradient(90deg, var(--a) 1px, transparent 1px); background-size:6vh 6vh; opacity:.35; animation:floor 3.2s linear infinite; }
+  @keyframes floor { to { background-position:0 6vh; } }
+  /* a band of light sweeping across now and then */
+  .sweep { position:fixed; top:-20vh; bottom:-20vh; width:22vw; left:-30vw; pointer-events:none; background:linear-gradient(90deg, transparent, rgba(255,255,255,.07), transparent); transform:skewX(-18deg); animation:sweep 11s ease-in-out infinite; mix-blend-mode:screen; }
+  @keyframes sweep { 0%, 55% { left:-30vw; } 85%, 100% { left:120vw; } }
+  /* two thin rings turning slowly */
+  .ring { position:fixed; right:-14vw; top:-24vw; width:52vw; height:52vw; border-radius:50%; border:1px dashed color-mix(in srgb, var(--a) 45%, transparent); pointer-events:none; animation:spin 90s linear infinite; opacity:.5; }
+  .ring.two { right:-6vw; top:-16vw; width:36vw; height:36vw; border-style:solid; border-color:transparent color-mix(in srgb, var(--a) 60%, transparent) transparent transparent; animation-duration:24s; animation-direction:reverse; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  /* short glitch bar every few seconds */
+  .glitchbar { position:fixed; left:0; right:0; height:1.2vh; top:30vh; pointer-events:none; background:linear-gradient(90deg, transparent, var(--a), transparent); opacity:0; mix-blend-mode:screen; animation:gbar 9s steps(1) infinite; }
+  @keyframes gbar { 0%, 88% { opacity:0; top:30vh; } 89% { opacity:.25; top:31vh; } 90% { opacity:0; } 91% { opacity:.18; top:64vh; } 92%, 100% { opacity:0; } }
+  body.cyber .floor .grid { background-image:linear-gradient(var(--r) 1px, transparent 1px), linear-gradient(90deg, var(--r) 1px, transparent 1px); }
+  body.cyber .ring { border-color:rgba(255,60,80,.35); } body.cyber .ring.two { border-color:transparent rgba(243,230,0,.45) transparent transparent; }
+  body.cyber .glitchbar { background:linear-gradient(90deg, transparent, var(--cy), var(--r), transparent); }
   /* small specks of light floating up */
   .dust { position:fixed; bottom:-2vh; border-radius:50%; background:#fff; pointer-events:none; animation:rise linear infinite; }
   @keyframes rise { from { transform:translate(0,0); opacity:0; } 10% { opacity:var(--o); } 90% { opacity:var(--o); } to { transform:translate(var(--x), -110vh); opacity:0; } }
@@ -46,11 +64,25 @@
   header { display:flex; align-items:center; gap:2vw; padding:3vh 4vw 1vh; }
   .logo { font-size:2vw; letter-spacing:.5vw; font-weight:700; text-shadow:0 2px 12px rgba(0,0,0,.6); }
   .logo b { color:var(--a); }
-  .chips { display:flex; gap:.8vw; margin-left:auto; align-items:center; }
+  .chips { display:flex; gap:.6vw; margin-left:auto; align-items:center; min-width:0; }
+  header { gap:1.4vw; } .hint { gap:.8vw !important; margin-left:1vw !important; min-width:0; overflow:hidden; flex:1 1 auto; } .clock, .chip { flex:0 0 auto; } .chips { flex:0 0 auto; }
   .chip { font-size:1vw; color:var(--grey); padding:.7vh 1vw; border-radius:99px; background:var(--glass); border:1px solid var(--edge); backdrop-filter:blur(14px); white-space:nowrap; max-width:28vw; overflow:hidden; text-overflow:ellipsis; }
   .chip b { color:var(--text); font-weight:600; }
+  .np-card { display:flex; align-items:center; gap:.9vw; padding:.6vh .9vw .6vh .6vh; background:var(--glass); border:1px solid var(--edge); border-radius:.8vw; backdrop-filter:blur(14px); max-width:24vw; }
+  .np-card.off { display:none; }
+  .np-card .art { width:5.4vh; height:5.4vh; border-radius:.4vw; background:#222 center/cover; flex:0 0 auto; box-shadow:0 0 1.4vw rgba(0,0,0,.5); }
+  .np-txt { display:flex; flex-direction:column; min-width:0; }
+  .np-txt b { font-size:1.05vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .np-txt span { font-size:.85vw; color:var(--grey); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .np-bar { display:block; height:.35vh; background:rgba(255,255,255,.15); margin-top:.5vh; width:9vw; } .np-bar i { display:block; height:100%; width:0; background:var(--a); transition:width 1s linear; }
+  .eq { display:flex; gap:.18vw; align-items:flex-end; height:2.4vh; } .eq i { width:.25vw; background:var(--a); animation:eq .9s ease-in-out infinite alternate; } .eq i:nth-child(2) { animation-delay:-.3s; } .eq i:nth-child(3) { animation-delay:-.6s; } .eq i:nth-child(4) { animation-delay:-.15s; }
+  .np-card.paused .eq i { animation:none; height:20%; }
+  @keyframes eq { from { height:15%; } to { height:100%; } }
+  body.cyber .np-card { border-radius:0; background:rgba(20,4,10,.6); border-color:rgba(255,60,80,.45); clip-path:polygon(.8vw 0,100% 0,100% calc(100% - .8vw),calc(100% - .8vw) 100%,0 100%,0 .8vw); }
+  body.cyber .np-card .art { border-radius:0; } body.cyber .np-txt b { font-family:Rajdhani; text-transform:uppercase; color:var(--y); font-size:1.15vw; } body.cyber .np-txt span { font-family:'Share Tech Mono', monospace; }
+  body.cyber .np-bar i, body.cyber .eq i { background:var(--r); }
   .clock { font-size:2.4vw; font-weight:300; letter-spacing:.1vw; text-shadow:0 2px 12px rgba(0,0,0,.6); }
-  main { height:calc(100% - 23vh); overflow:hidden; position:relative; }
+  main { height:calc(100% - 27vh); overflow:hidden; position:relative; }
   .view { position:absolute; inset:0; padding:0 4vw; transition:opacity .25s, transform .25s; overflow:hidden; }
   .view.hidden { opacity:0; transform:scale(.98); pointer-events:none; }
   .rows { transition: transform .35s cubic-bezier(.2,.8,.2,1); }
@@ -95,11 +127,15 @@
   /* the taskbar: what's open right now */
   #dock { position:fixed; z-index:3; left:0; right:0; bottom:0; height:12vh; display:flex; align-items:center; gap:1vw; padding:0 4vw; background:linear-gradient(transparent, rgba(0,0,0,.55) 30%); }
   #dock .lbl { font-size:1vw; color:var(--grey); letter-spacing:.2vw; text-transform:uppercase; margin-right:.6vw; white-space:nowrap; }
-  #dock .tile { width:auto; min-width:9vw; max-width:16vw; height:7.4vh; flex-direction:row; align-items:center; justify-content:flex-start; gap:.7vw; padding:0 1vw; }
+  #dock { height:16vh; }
+  #dock .tile { width:13vw; height:11.5vh; flex-direction:column; align-items:flex-start; justify-content:flex-end; gap:.2vh; padding:.7vw .8vw; }
+  #dock .tile .ic { position:absolute !important; top:.6vw; left:.6vw; width:1.5vw !important; height:1.5vw !important; z-index:2; }
+  #dock .tile .s { display:block !important; font-size:.75vw; max-width:100%; }
+  #dock .tile .bg { opacity:.8; }
   #dock .tile .ic { position:static; transform:none; width:1.9vw; height:1.9vw; flex:0 0 auto; }
   #dock .tile:focus .ic { transform:none; }
-  #dock .tile .t { font-size:1vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #dock .tile .s { display:none; }
+  #dock .tile .t { font-size:.95vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+
   #dock .tile.min .t { opacity:.6; }
   #dock .empty { font-size:1vw; padding:0; }
   body.cyber #dock { background:linear-gradient(transparent, rgba(20,0,6,.75) 30%); border-top:1px solid rgba(255,60,80,.25); }
@@ -203,11 +239,12 @@
 <div id="wall"></div><div id="back"></div><div id="shade"></div>
 <div class="aurora one"></div><div class="aurora two"></div><div class="aurora three"></div><div class="aurora four"></div>
 <div class="fog a"></div><div class="fog b"></div><div id="dust"></div>
+<div class="floor"><div class="grid"></div></div><div class="sweep"></div><div class="ring"></div><div class="ring two"></div><div class="glitchbar"></div>
 <header>
   <div class="logo">NEON<b>/</b>COUCH</div>
   <div class="hint"><span><b>A</b>open</span><span><b>B</b>back</span><span><b>Y</b>Letterboxd</span><span><b>X</b>close</span><span><b>Xbox</b>home</span></div>
   <div class="chips">
-    <div class="chip" id="c-media"></div>
+    <div class="np-card" id="np"><div class="art" id="np-art"></div><div class="np-txt"><b id="np-t"></b><span id="np-a"></span><i class="np-bar"><i id="np-p"></i></i></div><div class="eq"><i></i><i></i><i></i><i></i></div></div>
     <div class="chip" id="c-pad"></div>
     <div class="chip" id="c-sound"></div>
     <div class="clock" id="clock"></div>
@@ -328,7 +365,7 @@ const DOCK_COLOR = { game:'#e0677f', brave:'#fb542b', vlc:'#ff8800', steam:'#2a6
 function dock() {
   const list = S.open || [];
   const id = document.activeElement && document.activeElement.id;
-  $('dock').innerHTML = '<span class="lbl">// Open now</span>' + (list.length ? list.map(w => tile({ act:'win', data:w.h, icon:DOCK_ICON[w.kind] || 'window', t:w.name, s:w.title, c:DOCK_COLOR[w.kind] || '#475569', cls:w.min ? 'min' : '', id:'w' + w.h })).join('')
+  $('dock').innerHTML = '<span class="lbl">// Open now</span>' + (list.length ? list.map(w => tile({ act:'win', data:w.h, icon:DOCK_ICON[w.kind] || 'window', img:w.snap ? '/couch/snap?h=' + w.h + '&t=' + w.snap : null, t:w.name, s:w.title.replace(/ - (Brave|Google Chrome|Microsoft Edge|VLC media player)$/i, ''), c:DOCK_COLOR[w.kind] || '#475569', cls:'win' + (w.min ? ' min' : ''), id:'w' + w.h })).join('')
     : '<span class="empty">nothing else is open</span>');
   const el = id && document.getElementById(id); if (el && $('dock').contains(el)) el.focus({ preventScroll:true });
 }
@@ -426,7 +463,7 @@ function move(dir) {
 }
 // keep the chosen tile in view: rows slide sideways, the page slides up/down
 function parallax(el) { if (!el) return; const r = el.getBoundingClientRect(); const x = (r.left + r.width / 2) / innerWidth - .5, y = (r.top + r.height / 2) / innerHeight - .5; $('wall').style.transform = 'translate(' + (-x * 2.2) + '%,' + (-y * 1.6) + '%) scale(1.04)'; }
-function backdrop(el) { parallax(el); const b = $('back'), im = el && el.dataset.img; if (im) { b.style.backgroundImage = 'url("' + im + '")'; b.classList.add('on'); } else b.classList.remove('on'); }
+function backdrop(el) { parallax(el); const b = $('back'), im = el && !el.classList.contains('win') && el.dataset.img; if (im) { b.style.backgroundImage = 'url("' + im + '")'; b.classList.add('on'); } else b.classList.remove('on'); }
 document.addEventListener('focusin', e => backdrop(e.target.closest && e.target.closest('.tile')));
 function keepVisible(el) {
   if ($('dock').contains(el)) return;
@@ -472,7 +509,10 @@ async function refresh() {
   document.body.classList.toggle('cyber', S.hubStyle !== 'glass');
   soundOn = S.sounds !== false;
   const m = S.media || {};
-  $('c-media').innerHTML = m.title ? (m.playing ? '▶ ' : '❚❚ ') + '<b>' + esc(m.title) + '</b> ' + esc(m.artist || '') : 'nothing playing';
+  $('np').classList.toggle('off', !m.title); $('np').classList.toggle('paused', !m.playing);
+  $('np-t').textContent = m.title || ''; $('np-a').textContent = m.artist || '';
+  $('np-p').style.width = m.len ? Math.min(100, 100 * m.pos / m.len) + '%' : '0';
+  if (m.art !== window._art) { window._art = m.art; $('np-art').style.backgroundImage = m.art >= 0 ? 'url(/couch/nowplaying?' + m.art + ')' : ''; }
   $('c-pad').style.display = S.pad ? '' : 'none'; $('c-pad').innerHTML = 'Pad <b>' + esc(S.pad) + '</b>';
   $('c-sound').innerHTML = 'Sound <b>' + esc({ tv:'TV', headphones:'headphones', soundbar:'soundbar' }[S.out] || S.outName) + '</b> ' + (S.muted ? 'muted' : Math.round(S.vol * 100) + '%');
   dock();

@@ -37,7 +37,7 @@ function compileHelper() {
   const backup = path.join(ROOT, 'helper', 'NeonDeckHelper.exe');
   if (!csc) return Promise.resolve(fs.existsSync(backup) ? backup : null);
   return new Promise(res => {
-    execFile(csc, ['/nologo', '/target:exe', '/platform:x64', '/optimize+', '/out:' + exe, src], { windowsHide: true }, (err, out) => {
+    execFile(csc, ['/nologo', '/target:exe', '/platform:x64', '/optimize+', '/r:System.Drawing.dll', '/out:' + exe, src], { windowsHide: true }, (err, out) => {
       if (err || !fs.existsSync(exe)) { helperError = 'build: ' + String(out || err.message).slice(0, 300); console.error(helperError); res(fs.existsSync(backup) ? backup : null); }
       else {
         // remove helpers from older versions
@@ -81,7 +81,7 @@ function send(cmd) {
 let mediaProc = null;
 function startMedia() {
   if (!IS_WIN) return;
-  mediaProc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'helper', 'media.ps1')], { windowsHide: true });
+  mediaProc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'helper', 'media.ps1'), '-Art', path.join(CACHE, 'nowplaying.jpg')], { windowsHide: true });
   lines(mediaProc.stdout, l => { try { ev.emit('media', JSON.parse(l)); } catch (e) {} });
   mediaProc.on('exit', () => { mediaProc = null; setTimeout(startMedia, 10000); });
 }
@@ -297,7 +297,7 @@ function startFake() {
   const emit = () => ev.emit('audio', { t: 'audio', mv: fake.mv, mm: fake.mm, mon: true, iv: fake.iv, im: fake.im, ion: true, pk: Math.random() * fake.mv, apps: fake.apps.map(a => ({ ...a, pk: Math.random() * a.v })) });
   setInterval(emit, 250);
   setInterval(() => ev.emit('fg', { t: 'fg', pid: 1, exe: 'C:\\Windows\\explorer.exe', title: '', full: false }), 1000);
-  setTimeout(() => { fakeCmd('devices'); fakeCmd('screens'); fakeCmd('bright'); ev.emit('pad', { t: 'pad', on: true, type: 2, level: 2 }); ev.emit('media', { t: 'media', title: 'Duality', artist: 'Slipknot', app: 'Spotify.exe', playing: true, pos: 40, len: 252 }); }, 50);
+  setTimeout(() => { fakeCmd('devices'); fakeCmd('screens'); fakeCmd('bright'); ev.emit('pad', { t: 'pad', on: true, type: 2, level: 2 }); ev.emit('media', { t: 'media', title: 'Duality', artist: 'Slipknot', app: 'Spotify.exe', playing: true, pos: 40, len: 252, art: 1 }); }, 50);
   ev.emit('helper', { ok: true });
 }
 function fakeCmd(cmd) {
