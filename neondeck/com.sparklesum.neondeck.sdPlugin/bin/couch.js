@@ -26,7 +26,7 @@ function clean(name) {
   return { title: n || name, year: year || '' };
 }
 
-function createCouch({ W, settings, save, browserApps, focusOr }) {
+function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
   let cache = { at: 0, root: '', data: null };
 
   function scan() {
@@ -81,6 +81,7 @@ function createCouch({ W, settings, save, browserApps, focusOr }) {
     const vlc = settings().apps.vlc;
     const args = ['--fullscreen', '--sub-track=0', '--qt-continue=2', '--no-video-title-show', '--play-and-exit', file];
     if (!W.run(vlc, args)) return { ok: false, msg: 'VLC not found: ' + vlc };
+    bring('VLC media player', false);
     const S = settings();
     S.watched = [{ path: file, at: Date.now() }, ...(S.watched || []).filter(w => w.path !== file)].slice(0, 20);
     save();
@@ -109,16 +110,17 @@ function createCouch({ W, settings, save, browserApps, focusOr }) {
         const b = browser(); if (!b) return false;
         focusOr('YouTube', () => {
           W.run(b, ['--new-window', 'https://www.youtube.com']);
-          for (const t of [1500, 3500]) setTimeout(() => W.send('focusmax YouTube'), t);   // Brave opens behind the hub: pull it forward
+          bring('YouTube', false);                                       // Brave opens behind the hub: pull it forward
         }, true);
+        bring('YouTube', false);
         return true;
       }
-      case 'prime': return appWindow('https://www.primevideo.com', 'couch-browser');
-      case 'bigpicture': W.open('steam://open/bigpicture'); return true;
+      case 'prime': bring('Prime Video', false); return appWindow('https://www.primevideo.com', 'couch-browser');
+      case 'bigpicture': W.open('steam://open/bigpicture'); bring('Big Picture', false); return true;
       case 'xboxmode': W.send('key win+f11'); return true;
-      case 'gog': return W.run(A.gog);
-      case 'spotify': W.open('spotify:'); return true;
-      case 'discord': return W.run(path.join(process.env.LOCALAPPDATA || '', 'Discord', 'Update.exe'), ['--processStart', 'Discord.exe']);
+      case 'gog': bring('GOG Galaxy', false); return W.run(A.gog);
+      case 'spotify': W.open('spotify:'); bring('Spotify', false); return true;
+      case 'discord': bring('Discord', false); return W.run(path.join(process.env.LOCALAPPDATA || '', 'Discord', 'Update.exe'), ['--processStart', 'Discord.exe']);
       case 'files': W.open(settings().library); return true;
     }
     return false;

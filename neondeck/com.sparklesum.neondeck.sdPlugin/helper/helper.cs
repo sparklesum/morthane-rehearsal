@@ -359,6 +359,39 @@ namespace NeonDeck
             return "{\"t\":\"focus\",\"ok\":true}";
         }
         [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        static IntPtr Find(string part)
+        {
+            IntPtr found = IntPtr.Zero;
+            EnumWindows(delegate (IntPtr h, IntPtr p)
+            {
+                if (!IsWindowVisible(h)) return true;
+                var sb = new StringBuilder(256); GetWindowText(h, sb, 256);
+                if (sb.ToString().IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0) { found = h; return false; }
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+        // place <window title>|<screen name>|<f11: 1 = make it full screen with F11>
+        public static string Place(string arg)
+        {
+            var a = arg.Split('|');
+            IntPtr w = Find(a[0]);
+            int x, y, cw, ch;
+            if (w == IntPtr.Zero || a.Length < 2 || !Screens.Rect(a[1], out x, out y, out cw, out ch)) return "{\"t\":\"placed\",\"ok\":false}";
+            RECT r; GetWindowRect(w, out r);
+            bool there = r.left <= x && r.top <= y && r.right >= x + cw && r.bottom >= y + ch;
+            if (!there)
+            {
+                ShowWindow(w, 9);
+                SetWindowPos(w, IntPtr.Zero, x + cw / 10, y + ch / 10, cw * 8 / 10, ch * 8 / 10, 0x0004);
+                ShowWindow(w, 3);                                                               // maximise on that screen
+            }
+            keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero);
+            SetForegroundWindow(w);
+            if (!there && a.Length > 2 && a[2] == "1") { Thread.Sleep(300); Keys.Combo("f11"); }
+            return "{\"t\":\"placed\",\"ok\":true}";
+        }
         // Close every visible window whose title contains `part`
         public static void Close(string part)
         {
@@ -484,6 +517,23 @@ namespace NeonDeck
                     sb.Append(Out.S(n));
                 }
             return sb.Append("]}").ToString();
+        }
+
+        // Where a screen is on the desktop (x, y, width, height), found by (part of) its name
+        public static bool Rect(string name, out int x, out int y, out int w, out int h)
+        {
+            x = y = w = h = 0;
+            DC_PATH[] p; DC_MODE[] m;
+            if (!Query(QDC_ACTIVE, out p, out m)) return false;
+            foreach (var path in p)
+            {
+                if (TargetName(path.targetInfo.adapterId, path.targetInfo.id).IndexOf(name, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                uint i = path.sourceInfo.modeInfoIdx;
+                if (i >= m.Length || m[i].infoType != 1) continue;
+                w = (int)(m[i].u0 & 0xffffffff); h = (int)(m[i].u0 >> 32); x = (int)(m[i].u1 >> 32); y = (int)(m[i].u2 & 0xffffffff);
+                return w > 0;
+            }
+            return false;
         }
 
         static byte[] Bytes<T>(T s)
@@ -747,7 +797,7 @@ namespace NeonDeck
             }
 
             // The Xbox button outside games opens the Neon Couch hub
-            if ((down & GUIDE) != 0 && mode != 0) Out.W("{\"t\":\"combo\",\"name\":\"hub\"}");
+            if ((down & GUIDE) != 0) Out.W("{\"t\":\"combo\",\"name\":\"guide\"}");     // Neon Deck decides what the Xbox button does
 
             // 2. The couch mouse
             if (mouse && (btn & BACK) == 0)
@@ -880,10 +930,12 @@ namespace NeonDeck
         static readonly Queue<string> jobs = new Queue<string>();
         static readonly AutoResetEvent wake = new AutoResetEvent(false);
 
+        [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr ctx);
         [MTAThread]
         static int Main(string[] args)
         {
             try { Console.OutputEncoding = new UTF8Encoding(false); } catch { }
+            try { SetProcessDpiAwarenessContext((IntPtr)(-4)); } catch { }      // real pixels on every screen (needed to place windows)
             if (args.Length > 0 && args[0] == "--test")                 // quick self-check (used when building)
             {
                 foreach (var c in new[] { "devices", "audio", "screens", "bright", "fg", "dark?" }) { try { Do(c); } catch (Exception e) { Out.Err(c, e); } }
@@ -942,6 +994,7 @@ namespace NeonDeck
                 case "focus": Out.W(Proc.Focus(job.Substring(6), false)); break;
                 case "focusmax": Out.W(Proc.Focus(job.Substring(9), true)); break;
                 case "close": Proc.Close(job.Substring(6)); break;
+                case "place": Out.W(Proc.Place(job.Substring(6))); break;
                 case "fg": Out.W(Proc.Foreground()); break;
                 case "lock": Sys.Lock(); break;
                 case "sleep": Sys.Sleep(); break;

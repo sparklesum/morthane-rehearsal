@@ -2,7 +2,7 @@
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "UUID": "com.sparklesum.neondeck",
   "Name": "Neon Deck",
-  "Version": "1.7.0.0",
+  "Version": "1.8.0.0",
   "Author": "Willem",
   "Description": "Willem's PC deck for the Stream Deck +: couch/desk (TV) mode, sound devices and app volumes, gaming stats with FPS, Steam, Bambu Lab printer, media and Windows extras. Settings: http://127.0.0.1:7790",
   "Icon": "imgs/plugin",

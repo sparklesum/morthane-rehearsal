@@ -81,7 +81,7 @@
     click the TV, and under <i>Multiple displays</i> choose <b>Show only on</b> the TV's number. Keep the changes. Then click:
     <div class="row"><button onclick="saveLayout('couch')">Save as COUCH</button> <span class="msg" id="couchmsg"></span></div>
     <div class="muted">Saved: <span id="couchlay">not yet</span></div></div>
-  <div class="step"><b class="n">03</b> <b>Shared</b> (monitors stay on, the TV shows a copy): in display settings click the TV and choose <b>Duplicate desktop on 1 and 3</b> (or 2 and 3). Keep the changes. Then click:
+  <div class="step"><b class="n">03</b> <b>Shared</b> (monitors and TV all on, side by side; Neon Couch runs on the TV): in display settings set every screen to <b>Extend desktop to this display</b>. Keep the changes. Then click:
     <div class="row"><button onclick="saveLayout('shared')">Save as SHARED</button> <span class="msg" id="sharedmsg"></span></div>
     <div class="muted">Saved: <span id="sharedlay">not yet</span></div>
     <div class="row"><label><input type="checkbox" id="s_sound" onchange="act('shared', {sound: this.checked ? 'tv' : 'keep'})"> in shared mode the sound goes to the TV</label></div></div>
@@ -93,6 +93,7 @@
   <div class="row"><label>Then opens</label>
     <select id="c_open" onchange="saveCouch()"><option value="none">nothing, just Windows</option><option value="bigpicture">Steam Big Picture</option><option value="xboxmode">Xbox mode (Win + F11)</option><option value="hub">Neon Couch hub (recommended)</option></select></div>
   <div class="row"><label>Films &amp; series</label><input type="text" id="c_lib" style="min-width:320px"> <button onclick="act('library', {library: $('c_lib').value}, 'libmsg')">Save folder</button> <span class="msg" id="libmsg"></span></div>
+  <div class="row"><label><input type="checkbox" id="s_hub" onchange="act('shared', {hub: this.checked})"> shared mode opens Neon Couch on the TV</label></div>
   <div class="row"><label>VLC</label><input type="text" id="a_vlc" style="min-width:420px"></div>
   <div class="row"><label>GOG Galaxy</label><input type="text" id="a_gog" style="min-width:420px"> <button onclick="act('apps', {vlc: $('a_vlc').value, gog: $('a_gog').value}, 'libmsg')">Save paths</button></div>
 </section>
@@ -118,7 +119,7 @@
   <table>
     <tr><td>View + D-pad up</td><td>Couch mode (TV on, monitors off)</td></tr>
     <tr><td>View + D-pad down</td><td>Desk mode</td></tr>
-    <tr><td>View + D-pad left / right</td><td>Shared mode (monitors + TV copy)</td></tr>
+    <tr><td>View + D-pad left / right</td><td>Shared mode (monitors + TV, Neon Couch on the TV)</td></tr>
     <tr><td>View + Menu</td><td>Controller mouse on / off</td></tr>
     <tr><td>View + Y</td><td>Steam Big Picture open / close</td></tr>
     <tr><td>View + X</td><td>Xbox mode (Win + F11)</td></tr>
@@ -236,7 +237,7 @@ async function load() {
   $('fpsstate').innerHTML = !S.fps.on ? '<span class="muted">off</span>' : S.fps.state === 'running' ? '<span class="ok">on</span>' : S.fps.state === 'denied' ? '<span class="bad">Windows says no yet: sign out and back in once</span>' : S.fps.state === 'missing' ? '<span class="bad">PresentMon missing: click Turn on FPS again</span>' : '<span class="ok">on (waiting for a game)</span>';
   if (!firstLoad) return;
   firstLoad = false;
-  $('c_sound').checked = S.couch.sound; $('s_sound').checked = (S.shared || {}).sound !== 'keep'; $('c_mouse').checked = S.couch.mouse; $('c_open').value = S.couch.open || 'none';
+  $('c_sound').checked = S.couch.sound; $('s_sound').checked = (S.shared || {}).sound !== 'keep'; $('s_hub').checked = (S.shared || {}).hub !== false; $('c_mouse').checked = S.couch.mouse; $('c_open').value = S.couch.open || 'none';
   const outs = S.devices.out || [];
   $('roles').innerHTML = [['headphones','Headphones'],['soundbar','Soundbar / speakers'],['tv','TV']].map(([r, n]) =>
     '<div class="row"><label>' + n + '</label><select id="r_' + r + '"><option value="">— none —</option>' + outs.map(d => '<option value="' + esc(d.id) + '"' + (S.roles[r] === d.id ? ' selected' : '') + '>' + esc(d.name) + '</option>').join('') + '</select></div>').join('');

@@ -28,7 +28,7 @@ const DEFAULTS = {
   slots: ['', '', ''],                                  // apps on the home dials 2, 3, 4 (empty = automatic)
   couch: { sound: true, mouse: true, open: 'none' },    // what couch mode does besides the screens
   layouts: { desk: null, couch: null, shared: null },   // names of the screens that are on in each layout
-  shared: { sound: 'tv' },                              // shared mode (monitors + TV copy): sound to the TV or keep it
+  shared: { sound: 'tv', hub: true },                   // shared mode (monitors + TV side by side): sound to the TV, Neon Couch on the TV
   printer: { ip: '', serial: '', code: '' },
   fps: false,
   labels: {},                                           // your own text for any key
@@ -65,13 +65,24 @@ printer.configure(S.printer);
 const updater = createUpdater(VERSION, f => W.open(f));
 // bring a window whose title contains `part` to the front; otherwise run `orElse`
 async function focusOr(part, orElse, max) { const wait = waitFor('focus', 2000); W.send((max ? 'focusmax ' : 'focus ') + part); const r = await wait; if (!r || !r.ok) orElse(); }
-const couch = createCouch({ W, settings: () => S, save: () => save(), focusOr: (p, f, m) => focusOr(p, f, m) });
+const couch = createCouch({ W, settings: () => S, save: () => save(), focusOr: (p, f, m) => focusOr(p, f, m), bring: (t, f) => bring(t, f) });
 // The couch hub: bring its window to the front, or open it
+// the TV's screen name (the screen in the couch layout)
+const tvScreen = () => (S.layouts.couch || [])[0] || '';
+// bring an app's window forward (Windows blocks new windows from jumping over the full-screen hub);
+// in shared mode put it on the TV
+function bring(title, fullscreen) {
+  for (const t of [1200, 3000, 6000]) setTimeout(() => {
+    if (modeNow() === 'shared' && tvScreen()) W.send('place ' + title + '|' + tvScreen() + '|' + (fullscreen ? 1 : 0));
+    else W.send('focus ' + title);
+  }, t);
+}
 async function openHub() {
   const wait = waitFor('focus', 2000);
   W.send('focus Neon Couch');
   const r = await wait;
   if (!r || !r.ok) couch.open('hub');
+  if (modeNow() === 'shared') bring('Neon Couch', true);
 }
 
 W.ev.on('helper', m => { X.helper = m; draw(); });
@@ -130,7 +141,7 @@ async function goMode(m) {
   const r = await wait;
   switching = false;
   if (!r || !r.ok) { flash('m-' + m, m === 'desk' ? 'FAILED' : 'TV OFF?', m === 'desk' ? 'code ' + (r ? r.code : '?') : 'turn the TV on', 3000); return; }
-  if (m !== 'couch') W.send('close Neon Couch');                                          // the TV screen is for couch mode only
+  if (m === 'desk') W.send('close Neon Couch');                                            // desk: no TV screen
   const toTv = (m === 'couch' && S.couch.sound) || (m === 'shared' && S.shared.sound === 'tv');
   const back = S.deskSound && S.deskSound !== S.roles.tv ? S.deskSound : S.roles.headphones || S.roles.soundbar;
   if (toTv && S.roles.tv) setTimeout(() => W.send('setdev ' + S.roles.tv), 1500);         // the TV's sound appears a moment after its picture
@@ -141,6 +152,7 @@ async function goMode(m) {
     if (S.couch.open === 'xboxmode') setTimeout(() => W.send('key win+f11'), 2500);
     if (S.couch.open === 'hub') setTimeout(openHub, 2500);
   }
+  if (m === 'shared' && S.shared.hub !== false) setTimeout(openHub, 2500);
   flash('m-' + m, MODE[m].toUpperCase(), 'done', 1500);
 }
 const goCouch = () => goMode('couch'), goDesk = () => goMode('desk'), goShared = () => goMode('shared');
@@ -151,9 +163,10 @@ function combo(name) {
   else if (name === 'desk') goDesk();
   else if (name === 'shared') goShared();
   else if (name === 'mouse') { X.mouseManual = !X.mouse; }
-  else if (name === 'bigpicture') W.open(isBigPicture() ? 'steam://close/bigpicture' : 'steam://open/bigpicture');
+  else if (name === 'bigpicture') { if (isBigPicture()) W.open('steam://close/bigpicture'); else couch.open('bigpicture'); }
   else if (name === 'xboxmode') W.send('key win+f11');
   else if (name === 'hub') openHub();
+  else if (name === 'guide') { if (modeNow() !== 'desk' && !(X.fg.full && isGame(X.fg))) openHub(); }   // Xbox button: Neon Couch (not at the desk, not in a game)
   draw();
 }
 const isBigPicture = () => /big picture/i.test(X.fg.title || '') && /steamwebhelper/i.test(X.fg.exe || '');
@@ -394,7 +407,7 @@ function pages() {
       const now = modeNow();
       const mk = (m, ic, sub) => ({ id: 'm-' + m, draw: () => ({ icon: ic, label: label('m-' + m, MODE[m]), sub: !S.layouts[m] ? 'press: set up' : now === m ? 'now' : sub, lit: now === m, accent: 'yellow' }), press: () => goMode(m) });
       return {
-        keys: [mk('desk', 'desk', 'monitors'), mk('shared', 'layers', 'monitors + TV copy'), mk('couch', 'couch', 'TV only'),
+        keys: [mk('desk', 'desk', 'monitors'), mk('shared', 'layers', 'monitors + TV'), mk('couch', 'couch', 'TV only'),
           { id: 'hub', draw: () => ({ icon: 'tv', label: label('hub', 'Neon Couch'), sub: 'TV start screen', accent: 'cyan' }), press: () => openHub() },
           EMPTY, EMPTY, link('screensetup', 'setup', 'Teach', 'http://127.0.0.1:' + PORT + '/#screens', 'grey', 'screen layouts'), BACK],
         dials: [D.master(), D.output(), D.app(0), D.app(1)],
