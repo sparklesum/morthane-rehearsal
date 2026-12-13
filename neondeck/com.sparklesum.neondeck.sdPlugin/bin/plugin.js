@@ -604,6 +604,7 @@ require('./server').start(PORT, {
     if (what === 'library') { S.library = String(body.library || '').trim() || S.library; save(); return { ok: true, items: couch.scan().movies.length + couch.scan().shows.length }; }
     if (what === 'couch-open') { if (body.what === 'hub') { openHub(); return { ok: true }; } return { ok: couch.open(body.what) }; }
     if (what === 'couch-play') return couch.play(body.path);
+    if (what === 'couch-osk') { W.send('key win+ctrl+o'); return { ok: true }; }       // on-screen keyboard for the search box
     if (what === 'couch-letterboxd') { couch.letterboxd(body.title, body.year); return { ok: true }; }
     if (what === 'tmdb') { S.tmdbKey = String(body.key || '').trim(); save(); return { ok: true }; }
     if (what === 'couch-dev') { const id = S.roles[body.role]; if (id) W.send('setdev ' + id); return { ok: !!id }; }

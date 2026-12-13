@@ -91,6 +91,12 @@
   .score { position:absolute; top:.8vw; right:.8vw; font-size:.95vw; font-weight:700; padding:.2vh .5vw; background:rgba(0,0,0,.65); border:1px solid rgba(255,255,255,.25); color:#ffd84a; z-index:1; }
   body.cyber .score { border-radius:0; border-color:var(--y); font-family:'Share Tech Mono', monospace; }
   .bar { position:absolute; left:0; bottom:0; height:.45vh; background:var(--a); }
+  #lib { display:flex; flex-direction:column; }
+  .libbody { flex:1; min-height:0; overflow:hidden; position:relative; -webkit-mask-image:linear-gradient(transparent 0, #000 1.5vh, #000 calc(100% - 3vh), transparent); }
+  .search { flex:0 0 auto; width:20vw; height:6vh; border-radius:99px; background:var(--glass); border:1px solid var(--edge); color:var(--text); font:inherit; font-size:1.1vw; padding:0 1.4vw; outline:none; }
+  .search:focus { border-color:#fff; box-shadow:0 0 0 .2vw rgba(255,255,255,.6); }
+  body.cyber .search { border-radius:0; background:rgba(20,4,10,.7); border-color:rgba(255,60,80,.6); color:var(--y); font-family:'Share Tech Mono', monospace; clip-path:polygon(1vw 0,100% 0,100% calc(100% - 1vw),calc(100% - 1vw) 100%,0 100%,0 1vw); }
+  body.cyber .search:focus { border-color:var(--y); box-shadow:none; }
   .grid { display:flex; flex-wrap:wrap; gap:1.4vw; padding:1.2vw .5vw; }
   .tabs { display:flex; gap:1vw; margin:1vh 0 .5vh; }
   .tabs .tile { height:6vh; width:auto; min-width:11vw; justify-content:center; align-items:center; border-radius:99px; background:var(--glass); }
@@ -179,7 +185,7 @@
     <h2><i>//</i><span id="libtitle">Films &amp; series</span></h2>
     <div class="tabs" id="tabs"></div>
     <div class="tabs" id="genres"></div>
-    <div class="rows"><div class="grid" id="grid"></div></div>
+    <div class="libbody"><div class="rows"><div class="grid" id="grid"></div></div></div>
   </section>
 </main>
 <div class="toast" id="toast"></div>
@@ -251,10 +257,15 @@ function library() {
     return;
   }
   $('libtitle').textContent = 'Films & series';
-  const tabs = [['recent', 'Recently added'], ...(LIB.top.length ? [['top', 'Top rated']] : []), ['shows', 'Series (' + LIB.shows.length + ')'], ['movies', 'Films (' + LIB.movies.length + ')']];
-  $('tabs').innerHTML = tabs.map(([k, t]) => tile({ act:'tab', data:k, t, on:libTab === k && !libGenre, id:'tab' + k })).join('');
+  const tabs = [['recent', 'Recently added'], ...(LIB.top.length ? [['top', 'Top rated']] : []), ['az', 'A–Z'], ['shows', 'Series (' + LIB.shows.length + ')'], ['movies', 'Films (' + LIB.movies.length + ')']];
+  if (!$('q')) $('tabs').innerHTML = '';
+  const keepQ = $('q') ? $('q').value : '';
+  $('tabs').innerHTML = '<input class="search tile" id="q" tabindex="0" data-act="search" placeholder="⌕  Search" value="' + esc(keepQ) + '" autocomplete="off">' + tabs.map(([k, t]) => tile({ act:'tab', data:k, t, on:libTab === k && !libGenre && !keepQ, id:'tab' + k })).join('');
   $('genres').innerHTML = LIB.genres.length ? LIB.genres.map(g => tile({ act:'genre', data:g, t:g, on:libGenre === g, id:'g-' + g.replace(/\W/g, '') })).join('') : '';
-  const pool = libGenre ? [...LIB.movies, ...LIB.shows].filter(x => x.genres.includes(libGenre)).sort((a, b) => (b.score || 0) - (a.score || 0)) : (LIB[libTab] || []);
+  const all = [...LIB.movies, ...LIB.shows], q = ($('q').value || '').trim().toLowerCase();
+  const pool = q ? all.filter(x => x.title.toLowerCase().includes(q)).sort((a, b) => a.title.localeCompare(b.title))
+    : libGenre ? all.filter(x => x.genres.includes(libGenre)).sort((a, b) => (b.score || 0) - (a.score || 0))
+    : libTab === 'az' ? all.slice().sort((a, b) => a.title.localeCompare(b.title)) : (LIB[libTab] || []);
   $('grid').innerHTML = pool.length ? pool.map((it, i) => {
     const pic = it.poster ? img(it.poster) : it.art;
     const badge = it.score ? '★ ' + it.score.toFixed(1) : '';
@@ -276,7 +287,7 @@ function show(v) {
 function focusFirst() {
   const box = view === 'home' ? $('home') : $('lib');
   const want = lastFocus[view] && document.getElementById(lastFocus[view]);
-  const el = want && box.contains(want) ? want : box.querySelector('.tabs .tile.on') || box.querySelector('.tile');
+  const el = want && box.contains(want) ? want : box.querySelector('.tabs .tile.on') || box.querySelector('.tabs .tile:not(.search)') || box.querySelector('.tile');
   if (el) { el.focus({ preventScroll:true }); keepVisible(el); }
 }
 
@@ -287,7 +298,8 @@ async function activate(el) {
   if (a === 'game') { toast('Starting game…'); post('couch-game', { id:v }); }
   if (a === 'play') { toast('Starting VLC…'); const r = await post('couch-play', { path:v }); if (!r.ok) toast(r.msg || 'Could not play'); }
   if (a === 'library') { libShow = null; lastFocus.home = el.id; show('lib'); }
-  if (a === 'tab') { libTab = v; libGenre = ''; library(); focusFirst(); }
+  if (a === 'tab') { libTab = v; libGenre = ''; $('q').value = ''; library(); focusFirst(); }
+  if (a === 'search') { post('couch-osk'); }
   if (a === 'genre') { libGenre = libGenre === v ? '' : v; library(); const g = document.getElementById(el.id); if (g) g.focus(); }
   if (a === 'show') { lastFocus.lib = el.id; libShow = LIB.shows[Number(v)]; library(); $('grid').querySelector('.tile') && $('grid').querySelector('.tile').focus(); }
   if (a === 'dev') { await post('couch-dev', { role:v }); toast('Sound: ' + el.querySelector('.t').textContent); refresh(); }
@@ -337,7 +349,7 @@ function keepVisible(el) {
     if (r.right > w * 0.94) x = cur - (r.right - w * 0.94); if (r.left < w * 0.04) x = cur + (w * 0.04 - r.left);
     x = Math.min(0, x); row.dataset.x = x; row.style.transform = 'translateX(' + x + 'px)';
   }
-  const rows = el.closest('.rows'), main = document.querySelector('main').getBoundingClientRect();
+  const rows = el.closest('.rows'), main = (rows ? rows.parentElement : document.querySelector('main')).getBoundingClientRect();
   if (rows) {
     const r = el.getBoundingClientRect(), cur = Number(rows.dataset.y || 0);
     let y = cur;
@@ -345,7 +357,15 @@ function keepVisible(el) {
     y = Math.min(0, y); rows.dataset.y = y; rows.style.transform = 'translateY(' + y + 'px)';
   }
 }
+document.addEventListener('input', e => { if (e.target.id === 'q') { libGenre = ''; const pos = e.target.selectionStart; library(); const q = $('q'); q.focus(); q.setSelectionRange(pos, pos); } });
 document.addEventListener('keydown', e => {
+  if (document.activeElement && document.activeElement.id === 'q') {
+    if (e.key === 'ArrowDown' || e.key === 'Enter') { e.preventDefault(); const t = $('grid').querySelector('.tile'); if (t) { t.focus({ preventScroll:true }); keepVisible(t); } return; }
+    if (e.key === 'ArrowRight' && e.target.selectionStart < e.target.value.length) return;
+    if (e.key === 'ArrowLeft' && e.target.selectionStart > 0) return;
+    if (e.key === 'Escape') { e.preventDefault(); if (e.target.value) { e.target.value = ''; library(); $('q').focus(); } else back(); return; }
+    if (!/^Arrow/.test(e.key)) return;
+  }
   const k = { ArrowLeft:'left', ArrowRight:'right', ArrowUp:'up', ArrowDown:'down' }[e.key];
   if (k) { e.preventDefault(); move(k); }
   else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (document.activeElement.classList.contains('tile')) activate(document.activeElement); }
