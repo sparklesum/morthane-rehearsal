@@ -31,7 +31,7 @@ const DEFAULTS = {
   printer: { ip: '', serial: '', code: '' },
   fps: false,
   labels: {},                                           // your own text for any key
-  look: { style: 'calm', accent: '#00d8ff', scan: true },  // the look switch on the setup page
+  look: { style: 'balanced', accent: '#00d8ff', scan: true },  // the look switch on the setup page
   apps: { studio: '%ProgramFiles%\\Bambu Studio\\bambu-studio.exe', reaper: '%ProgramFiles%\\REAPER (x64)\\reaper.exe',
           vlc: '%ProgramFiles%\\VideoLAN\\VLC\\vlc.exe', gog: '%ProgramFiles(x86)%\\GOG Galaxy\\GalaxyClient.exe' },
   library: 'E:\\Torrents',                             // films and series for the couch hub
@@ -47,6 +47,7 @@ function load() {
 }
 function save() { try { fs.writeFileSync(SETTINGS, JSON.stringify(S, null, 1)); } catch (e) { console.error('save', e.message); } }
 const LAYOUT = w => path.join(W.DATA, w + '.layout');
+if (S.look.style === 'calm' && !S.look.chosen) S.look.style = 'balanced';   // new default, unless you picked calm yourself
 R.setLook(S.look);
 
 /* ---------- Live state ---------- */
@@ -588,7 +589,8 @@ require('./server').start(PORT, {
     if (what === 'couch-desk') { goDesk(); return { ok: true }; }
     if (what === 'couch-sleep') { W.send('sleep'); return { ok: true }; }
     if (what === 'couch-light') { printer.light(!printer.view().light); return { ok: true }; }
-    if (what === 'look') { S.look = Object.assign(S.look, body); save(); R.setLook(S.look); LAST.clear(); return { ok: true }; }
+    if (what === 'look') { S.look = Object.assign(S.look, body, { chosen: true }); save(); if (S.look.style === 'calm' && !S.look.chosen) S.look.style = 'balanced';   // new default, unless you picked calm yourself
+R.setLook(S.look); LAST.clear(); return { ok: true }; }
     if (what === 'labels') { S.labels = body || {}; save(); LAST.clear(); return { ok: true }; }
     if (what === 'apps') { S.apps = Object.assign(S.apps, body); save(); return { ok: true }; }
     if (what === 'slots') { S.slots = (body.slots || ['', '', '']).slice(0, 3); save(); return { ok: true }; }

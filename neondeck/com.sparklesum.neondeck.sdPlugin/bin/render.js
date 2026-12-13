@@ -14,7 +14,7 @@ const C = {
 };
 const ACCENT = { cyan: C.cyan, pink: C.cyan, yellow: C.cyan, green: C.cyan, grey: C.grey };   // calm look: one accent colour
 /* ---------- Look switch (setup page): "calm" = dark grey + one accent, "neon" = the colourful original ---------- */
-const L = { neon: false, scan: true };
+const L = { neon: false, balanced: true, scan: true };
 const PALETTE = {
   calm: { bg: '#0b0b0d', panel: '#1a1b1f', pink: '#ff3b6b', white: '#e6e8ec', grey: '#8a8e98', dim: '#2c2e34', dark: '#141518', line: '#3a3d45', icon: '#d4d7de' },
   neon: { bg: '#07060d', panel: '#0d0b18', pink: '#ff2a6d', white: '#e8f7ff', grey: '#7d8aa3', dim: '#2a3046', dark: '#14121f', line: '#3a3d45', icon: '#d4d7de' },
@@ -22,9 +22,10 @@ const PALETTE = {
 function setLook(o) {
   o = o || {};
   const accent = /^#[0-9a-f]{6}$/i.test(o.accent || '') ? o.accent : '#00d8ff';
-  L.neon = o.style === 'neon'; L.scan = o.scan !== false;
+  L.neon = o.style === 'neon'; L.balanced = !L.neon && o.style !== 'calm'; L.scan = o.scan !== false;
   Object.assign(C, PALETTE[L.neon ? 'neon' : 'calm'], { cyan: accent, yellow: accent, green: accent });
   if (L.neon) Object.assign(ACCENT, { cyan: accent, pink: '#ff2a6d', yellow: '#fcee0a', green: '#39ff88', grey: C.grey });
+  else if (L.balanced) Object.assign(ACCENT, { cyan: '#5fa8c9', pink: '#d0798d', yellow: '#d6ad5c', green: '#72b88f', grey: C.grey });   // soft, muted colour per section
   else Object.assign(ACCENT, { cyan: accent, pink: accent, yellow: accent, green: accent, grey: C.grey });
 }
 const FONT = "Bahnschrift, 'Segoe UI', Arial, sans-serif";
@@ -143,7 +144,7 @@ function key(o) {
     const v = String(o.value), size = v.length <= 3 ? 50 : v.length <= 5 ? 38 : 28;
     s += text(v, 72, 72 + size * 0.18, size, lit ? C.bg : A, 'middle', FONT);
   } else if (o.icon) {
-    s += icon(o.icon, lit ? C.bg : dim ? C.grey : L.neon ? A : C.icon, 44, 18, 56);
+    s += icon(o.icon, lit ? C.bg : dim ? C.grey : L.neon || L.balanced ? A : C.icon, 44, 18, 56);
   }
   // label and small line under it
   if (o.label) {

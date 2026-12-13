@@ -174,8 +174,8 @@
   <h2>Look</h2>
   <div class="kick">// how the keys and the touch strip look</div>
   <div class="row"><label>Style</label>
-    <select id="k_style" onchange="saveLook()"><option value="calm">Calm: dark grey + one colour</option><option value="neon">Neon: colourful cyberpunk</option></select></div>
-  <div class="row"><label>Accent colour</label><span id="swatches"></span><input type="color" id="k_accent" onchange="saveLook()" style="width:48px;height:36px;background:none;border:1px solid var(--dim)"></div>
+    <select id="k_style" onchange="saveLook()"><option value="balanced">Balanced: dark grey, soft colour per section</option><option value="calm">Calm: dark grey + one colour</option><option value="neon">Neon: colourful cyberpunk</option></select></div>
+  <div class="row"><label>Accent colour</label><span class="muted" style="font-size:12px">(for Calm and Neon)</span><span id="swatches"></span><input type="color" id="k_accent" onchange="saveLook()" style="width:48px;height:36px;background:none;border:1px solid var(--dim)"></div>
   <div class="row"><label><input type="checkbox" id="k_scan" onchange="saveLook()"> scan lines (old-screen stripes)</label></div>
   <span class="msg" id="lookmsg"></span>
 </section>
@@ -247,7 +247,7 @@ async function load() {
   $('c_lib').value = S.library || ''; $('a_vlc').value = S.apps.vlc || ''; $('a_gog').value = S.apps.gog || '';
   $('a_studio').value = S.apps.studio || ''; $('a_reaper').value = S.apps.reaper || '';
   const lk = S.look || {};
-  $('k_style').value = lk.style || 'calm'; $('k_accent').value = lk.accent || '#00d8ff'; $('k_scan').checked = lk.scan !== false;
+  $('k_style').value = lk.style || 'balanced'; $('k_accent').value = lk.accent || '#00d8ff'; $('k_scan').checked = lk.scan !== false;
   $('swatches').innerHTML = SWATCH.map(c => '<button type="button" title="' + c + '" onclick="pickColour(\'' + c + '\')" style="--accent:' + c + ';width:34px;height:34px;padding:0;background:' + c + ';margin-right:6px"></button>').join('');
   $('labels').innerHTML = Object.entries(KEYS).map(([k, d]) => '<div><label for="l_' + k + '">' + esc(d) + '</label><input type="text" id="l_' + k + '" maxlength="14" placeholder="' + esc(d) + '" value="' + esc((S.labels || {})[k] || '') + '"></div>').join('');
 }
