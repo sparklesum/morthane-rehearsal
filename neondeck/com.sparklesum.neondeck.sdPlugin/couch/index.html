@@ -55,7 +55,6 @@
   <div class="logo">NEON<b>/</b>COUCH</div>
   <div class="chips">
     <div class="chip" id="c-media"></div>
-    <div class="chip" id="c-print"></div>
     <div class="chip" id="c-pad"></div>
     <div class="chip" id="c-sound"></div>
     <div class="clock" id="clock"></div>
@@ -118,7 +117,6 @@ function home() {
       tile({ act:'vol', data:'-0.05', icon:'vdown', t:'Volume −', s:Math.round((S.vol || 0) * 100) + '%' }), tile({ act:'vol', data:'0.05', icon:'vup', t:'Volume +', s:Math.round((S.vol || 0) * 100) + '%' }),
       tile({ act:'media', data:'playpause', icon:'playpause', t:S.media && S.media.playing ? 'Pause' : 'Play', s:S.media && S.media.title || '' }), tile({ act:'media', data:'next', icon:'next', t:'Next' }),
       tile({ act:'open', data:'discord', icon:'discord', t:'Discord' }),
-      S.printer ? tile({ act:'light', icon:'printer', t:S.printer.state === 'RUNNING' ? S.printer.pct + '%' : 'Printer', s:S.printer.state === 'RUNNING' ? S.printer.left + ' left · A: light' : (S.printer.online ? 'A: light' : 'offline'), bar:S.printer.state === 'RUNNING' ? S.printer.pct / 100 : null }) : '',
       tile({ act:'desk', icon:'desk', t:'Desk mode', s:'monitors back on' }), tile({ act:'sleep', icon:'sleep', t:'Sleep PC', s:'press twice' })]],
   ];
   $('rows').innerHTML = rows.map(([h, t]) => '<h2><i>//</i>' + h + '</h2><div class="row">' + t.join('') + '</div>').join('');
@@ -228,8 +226,6 @@ async function refresh() {
   document.documentElement.style.setProperty('--a', S.accent || '#00d8ff');
   const m = S.media || {};
   $('c-media').innerHTML = m.title ? (m.playing ? '▶ ' : '❚❚ ') + '<b>' + esc(m.title) + '</b> ' + esc(m.artist || '') : 'nothing playing';
-  $('c-print').style.display = S.printer ? '' : 'none';
-  if (S.printer) $('c-print').innerHTML = 'P2S <b>' + (S.printer.state === 'RUNNING' ? S.printer.pct + '% · ' + esc(S.printer.left) : esc(S.printer.online ? S.printer.state.toLowerCase() : 'offline')) + '</b>';
   $('c-pad').style.display = S.pad ? '' : 'none'; $('c-pad').innerHTML = 'Pad <b>' + esc(S.pad) + '</b>';
   $('c-sound').innerHTML = 'Sound <b>' + esc({ tv:'TV', headphones:'headphones', soundbar:'soundbar' }[S.out] || S.outName) + '</b> ' + (S.muted ? 'muted' : Math.round(S.vol * 100) + '%');
   if (view === 'home') { const id = document.activeElement && document.activeElement.id; home(); const el = id && document.getElementById(id); if (el) { el.focus({ preventScroll:true }); keepVisible(el); } else focusFirst(); }
