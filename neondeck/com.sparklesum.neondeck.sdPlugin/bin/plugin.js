@@ -194,7 +194,7 @@ const isBigPicture = () => /big picture/i.test(X.fg.title || '') && /steamwebhel
 // The couch mouse is on in couch mode (if you want), never while a game, Big Picture or Xbox mode is in front
 // What the controller does outside games: 1 = mouse, 2 = TV remote (couch hub, YouTube), 3 = VLC remote
 function mouseTick() {
-  const wanted = X.mouseManual != null ? X.mouseManual : (isCouch() && S.couch.mouse);
+  const wanted = X.mouseManual != null ? X.mouseManual : (modeNow() !== 'desk' && S.couch.mouse);   // couch and shared mode
   const inGame = X.fg.full && (isGame(X.fg) || isBigPicture() || /xbox/i.test(X.fg.title || ''));
   const exe = String(X.fg.exe || '').toLowerCase(), title = String(X.fg.title || '');
   let mode = 0;
