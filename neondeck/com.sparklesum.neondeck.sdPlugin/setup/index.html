@@ -53,7 +53,7 @@
 <body>
 <header>
   <h1>NEON<b>/</b>DECK</h1><span class="v" id="ver">…</span>
-  <nav><a href="#screens">screens</a><a href="#sound">sound</a><a href="#dials">dials</a><a href="#pad">controller</a><a href="#printer">printer</a><a href="#fps">fps</a><a href="#text">key text</a></nav>
+  <nav><a href="#screens">screens</a><a href="#sound">sound</a><a href="#dials">dials</a><a href="#pad">controller</a><a href="#printer">printer</a><a href="#fps">fps</a><a href="#text">key text</a><a href="#look">look</a></nav>
 </header>
 <main>
 
@@ -166,6 +166,16 @@
   <div class="row"><button onclick="saveLabels()">Save text</button> <span class="msg" id="lmsg"></span></div>
 </section>
 
+<section id="look">
+  <h2>Look</h2>
+  <div class="kick">// how the keys and the touch strip look</div>
+  <div class="row"><label>Style</label>
+    <select id="k_style" onchange="saveLook()"><option value="calm">Calm: dark grey + one colour</option><option value="neon">Neon: colourful cyberpunk</option></select></div>
+  <div class="row"><label>Accent colour</label><span id="swatches"></span><input type="color" id="k_accent" onchange="saveLook()" style="width:48px;height:36px;background:none;border:1px solid var(--dim)"></div>
+  <div class="row"><label><input type="checkbox" id="k_scan" onchange="saveLook()"> scan lines (old-screen stripes)</label></div>
+  <span class="msg" id="lookmsg"></span>
+</section>
+
 </main>
 <script>
 const KEYS = { couch:'Couch', 'couch-desk':'Desk', audio:'Audio', gaming:'Gaming', steam:'Steam', printer:'Printer', media:'Media', system:'System', setup:'Setup',
@@ -190,6 +200,9 @@ function saveRoles() { act('roles', { headphones: $('r_headphones').value, sound
 function saveSlots() { act('slots', { slots: [0,1,2].map(i => $('s_' + i).value === '__own' ? $('s_own' + i).value.trim().toLowerCase() : $('s_' + i).value) }, 'slotmsg'); }
 function savePrinter() { act('printer', { ip: $('p_ip').value, serial: $('p_serial').value, code: $('p_code').value }, 'pmsg'); $('p_code').value = ''; }
 function saveApps() { act('apps', { studio: $('a_studio').value, reaper: $('a_reaper').value }, 'amsg'); }
+const SWATCH = ['#00d8ff', '#ff3b6b', '#ff8a00', '#fcee0a', '#39ff88', '#a974ff', '#e6e8ec'];
+function saveLook() { act('look', { style: $('k_style').value, accent: $('k_accent').value, scan: $('k_scan').checked }, 'lookmsg'); }
+function pickColour(c) { $('k_accent').value = c; saveLook(); }
 function saveLabels() { const o = {}; for (const k of Object.keys(KEYS)) { const v = $('l_' + k).value.trim(); if (v) o[k] = v; } act('labels', o, 'lmsg'); }
 
 async function load() {
@@ -228,6 +241,9 @@ async function load() {
   $('p_ip').value = S.printer.ip || ''; $('p_serial').value = S.printer.serial || '';
   if (S.printer.hasCode) $('p_code').placeholder = 'saved ✓ (leave empty to keep)';
   $('a_studio').value = S.apps.studio || ''; $('a_reaper').value = S.apps.reaper || '';
+  const lk = S.look || {};
+  $('k_style').value = lk.style || 'calm'; $('k_accent').value = lk.accent || '#00d8ff'; $('k_scan').checked = lk.scan !== false;
+  $('swatches').innerHTML = SWATCH.map(c => '<button type="button" title="' + c + '" onclick="pickColour(\'' + c + '\')" style="--accent:' + c + ';width:34px;height:34px;padding:0;background:' + c + ';margin-right:6px"></button>').join('');
   $('labels').innerHTML = Object.entries(KEYS).map(([k, d]) => '<div><label for="l_' + k + '">' + esc(d) + '</label><input type="text" id="l_' + k + '" maxlength="14" placeholder="' + esc(d) + '" value="' + esc((S.labels || {})[k] || '') + '"></div>').join('');
 }
 load(); setInterval(load, 3000);

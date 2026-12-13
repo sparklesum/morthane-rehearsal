@@ -13,6 +13,20 @@ const C = {
   white: '#e6e8ec', grey: '#8a8e98', dim: '#2c2e34', dark: '#141518', line: '#3a3d45', icon: '#d4d7de',
 };
 const ACCENT = { cyan: C.cyan, pink: C.cyan, yellow: C.cyan, green: C.cyan, grey: C.grey };   // calm look: one accent colour
+/* ---------- Look switch (setup page): "calm" = dark grey + one accent, "neon" = the colourful original ---------- */
+const L = { neon: false, scan: true };
+const PALETTE = {
+  calm: { bg: '#0b0b0d', panel: '#1a1b1f', pink: '#ff3b6b', white: '#e6e8ec', grey: '#8a8e98', dim: '#2c2e34', dark: '#141518', line: '#3a3d45', icon: '#d4d7de' },
+  neon: { bg: '#07060d', panel: '#0d0b18', pink: '#ff2a6d', white: '#e8f7ff', grey: '#7d8aa3', dim: '#2a3046', dark: '#14121f', line: '#3a3d45', icon: '#d4d7de' },
+};
+function setLook(o) {
+  o = o || {};
+  const accent = /^#[0-9a-f]{6}$/i.test(o.accent || '') ? o.accent : '#00d8ff';
+  L.neon = o.style === 'neon'; L.scan = o.scan !== false;
+  Object.assign(C, PALETTE[L.neon ? 'neon' : 'calm'], { cyan: accent, yellow: accent, green: accent });
+  if (L.neon) Object.assign(ACCENT, { cyan: accent, pink: '#ff2a6d', yellow: '#fcee0a', green: '#39ff88', grey: C.grey });
+  else Object.assign(ACCENT, { cyan: accent, pink: accent, yellow: accent, green: accent, grey: C.grey });
+}
 const FONT = "Bahnschrift, 'Segoe UI', Arial, sans-serif";
 const MONO = "Consolas, 'Courier New', monospace";
 
@@ -116,11 +130,12 @@ function key(o) {
   if (o.image) s += '<image href="' + o.image + '" xlink:href="' + o.image + '" x="4" y="4" width="136" height="136" preserveAspectRatio="xMidYMid slice" opacity="0.5"/>'
     + '<rect x="4" y="84" width="136" height="56" fill="' + C.bg + '" fill-opacity="0.7"/>';
   // grid lines + scan lines on dark keys
-  s += lit ? '' : scan(144, 144);
+  if (L.neon && !lit) s += '<path d="M4 46H140M4 92H140M50 4V140M96 4V140" stroke="' + A + '" stroke-opacity="0.06" stroke-width="1"/>';
+  s += lit || !L.scan ? '' : scan(144, 144);
   // the frame and its corner ticks
-  s += '<path d="' + FRAME + '" fill="none" stroke="' + (o.alert ? C.pink : C.line) + '" stroke-opacity="' + (lit ? 0 : dim ? 0.5 : 1) + '" stroke-width="' + (o.alert ? 4 : 2) + '"/>'
+  s += '<path d="' + FRAME + '" fill="none" stroke="' + (o.alert ? C.pink : L.neon ? A : C.line) + '" stroke-opacity="' + (lit ? 0 : dim ? 0.5 : 1) + '" stroke-width="' + (o.alert ? 4 : 2) + '"/>'
     + '<path d="M4 30V20L20 4H34" fill="none" stroke="' + (lit ? C.bg : A) + '" stroke-width="4" stroke-opacity="' + (dim ? 0 : 1) + '"/>'
-    + '<path d="M140 110V124L124 140H110" fill="none" stroke="' + C.line + '" stroke-width="4" stroke-opacity="' + (lit ? 0 : 1) + '"/>';
+    + '<path d="M140 110V124L124 140H110" fill="none" stroke="' + (L.neon ? A : C.line) + '" stroke-width="4" stroke-opacity="' + (lit ? 0 : 1) + '"/>';
   if (o.badge) s += '<rect x="' + (136 - o.badge.length * 9 - 8) + '" y="10" width="' + (o.badge.length * 9 + 8) + '" height="18" fill="' + (lit ? C.bg : A) + '"/>'
     + text(o.badge, 132, 24, 14, lit ? A : C.bg, 'end', MONO);
   // middle: a value or an icon
@@ -128,7 +143,7 @@ function key(o) {
     const v = String(o.value), size = v.length <= 3 ? 50 : v.length <= 5 ? 38 : 28;
     s += text(v, 72, 72 + size * 0.18, size, lit ? C.bg : A, 'middle', FONT);
   } else if (o.icon) {
-    s += icon(o.icon, lit ? C.bg : dim ? C.grey : C.icon, 44, 18, 56);
+    s += icon(o.icon, lit ? C.bg : dim ? C.grey : L.neon ? A : C.icon, 44, 18, 56);
   }
   // label and small line under it
   if (o.label) {
@@ -164,8 +179,8 @@ function glitch(seed, A) {
 function strip(o) {
   const A = o.muted ? C.pink : (ACCENT[o.accent] || C.cyan);
   let s = '<rect width="200" height="100" fill="' + C.bg + '"/>'
-    + '<path d="M2 12L12 2H198V88L188 98H2Z" fill="' + C.panel + '" stroke="' + (o.muted ? C.pink : C.line) + '" stroke-width="1.5"/>'
-    + scan(200, 100);
+    + '<path d="M2 12L12 2H198V88L188 98H2Z" fill="' + C.panel + '" stroke="' + (o.muted ? C.pink : L.neon ? A : C.line) + '" stroke-width="1.5"/>'
+    + (L.scan ? scan(200, 100) : '');
   if (o.icon) s += icon(o.icon, A, 10, 9, 22);
   s += text(fit(String(o.label || '').toUpperCase(), o.icon ? 13 : 16), o.icon ? 38 : 12, 26, 15, A, 'start', FONT, 'bold', ' letter-spacing="1"');
   if (o.tag) s += '<rect x="' + (190 - o.tag.length * 8 - 6) + '" y="10" width="' + (o.tag.length * 8 + 6) + '" height="17" fill="' + A + '"/>' + text(o.tag, 187, 23, 13, C.bg, 'end', MONO);
@@ -195,4 +210,4 @@ function strip(o) {
   return wrap(200, 100, s);
 }
 
-module.exports = { key, strip, C, ICONS, fit };
+module.exports = { key, strip, C, ICONS, fit, setLook };

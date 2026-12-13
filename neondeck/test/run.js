@@ -95,7 +95,7 @@ function check(cond, what) { console.log((cond ? 'OK   ' : 'FAIL ') + what); if 
   await api('labels', { audio: 'GELUID' });
   P.X.page = 'home'; check(P.pages().keys[1].draw().label === 'GELUID', 'own key text works');
   const st = await api('state');
-  check(st.version === '1.0.1' && st.layouts.couch, 'setup page state');
+  check(st.version === '1.1.0' && st.layouts.couch, 'setup page state');
 
   // contact sheet
   const W1 = 4 * 150 + 10, rowH = 2 * 150 + 110 + 40;

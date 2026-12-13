@@ -30,6 +30,7 @@ const DEFAULTS = {
   printer: { ip: '', serial: '', code: '' },
   fps: false,
   labels: {},                                           // your own text for any key
+  look: { style: 'calm', accent: '#00d8ff', scan: true },  // the look switch on the setup page
   apps: { studio: '%ProgramFiles%\\Bambu Studio\\bambu-studio.exe', reaper: '%ProgramFiles%\\REAPER (x64)\\reaper.exe' },
 };
 let S = load();
@@ -42,6 +43,7 @@ function load() {
 }
 function save() { try { fs.writeFileSync(SETTINGS, JSON.stringify(S, null, 1)); } catch (e) { console.error('save', e.message); } }
 const LAYOUT = w => path.join(W.DATA, w + '.layout');
+R.setLook(S.look);
 
 /* ---------- Live state ---------- */
 const X = {
@@ -537,12 +539,13 @@ require('./server').start(PORT, {
   state: () => ({
     version: VERSION, helper: X.helper, devices: X.devices, roles: S.roles, screens: X.screens, layouts: S.layouts, couch: S.couch, mode: isCouch() ? 'couch' : 'desk',
     printer: { ip: S.printer.ip, serial: S.printer.serial, hasCode: !!S.printer.code, view: printer.view() },
-    fps: { on: S.fps, ...W.fpsStatus() }, pad: X.pad, update: updater.st, labels: S.labels, apps: S.apps,
+    fps: { on: S.fps, ...W.fpsStatus() }, pad: X.pad, update: updater.st, labels: S.labels, look: S.look, apps: S.apps,
     slots: S.slots, sessions: (X.audio.apps || []).map(a => ({ exe: a.exe, name: a.name })),
   }),
   async act(what, body) {
     if (what === 'roles') { S.roles = Object.assign(S.roles, body); save(); return { ok: true }; }
     if (what === 'couch') { S.couch = Object.assign(S.couch, body); save(); return { ok: true }; }
+    if (what === 'look') { S.look = Object.assign(S.look, body); save(); R.setLook(S.look); LAST.clear(); return { ok: true }; }
     if (what === 'labels') { S.labels = body || {}; save(); LAST.clear(); return { ok: true }; }
     if (what === 'apps') { S.apps = Object.assign(S.apps, body); save(); return { ok: true }; }
     if (what === 'slots') { S.slots = (body.slots || ['', '', '']).slice(0, 3); save(); return { ok: true }; }
