@@ -104,7 +104,10 @@
   <div class="row"><label><input type="checkbox" id="s_hub" onchange="act('shared', {hub: this.checked})"> shared mode opens Neon Couch on the TV</label></div>
   <div class="row"><label>Found</label><span id="libcount" class="msg"></span></div>
   <div class="row"><label>TMDB key</label><input type="password" id="t_key" placeholder="optional: free key for scores + better posters"> <button onclick="act('tmdb', {key: $('t_key').value}, 'tmsg'); $('t_key').value=''">Save key</button> <span class="msg" id="tmsg"></span></div>
-  <div class="row"><label>Posters</label><button onclick="act('posters', {}, 'pomsg')">Look them all up again</button> <span class="msg" id="pomsg"></span></div>
+  <div class="row"><label>Posters</label><span id="postat" class="msg"></span> <button onclick="act('posters', {}, 'pomsg')">Look them all up again</button> <span class="msg" id="pomsg"></span></div>
+  <h2 style="margin-top:18px;font-size:16px">No poster yet</h2>
+  <div class="kick">Type the right title (and year) for a film it can't find, then press Enter</div>
+  <div id="missing"></div>
   <p class="muted">Free key: make an account on themoviedb.org › Settings › API › request an API key (personal use). Paste the "API Key" here. Without it, posters and genres come from Apple's iTunes search.</p>
   <div class="row"><label>VLC</label><input type="text" id="a_vlc" style="min-width:420px"></div>
   <div class="row"><label>GOG Galaxy</label><input type="text" id="a_gog" style="min-width:420px"> <button onclick="act('apps', {vlc: $('a_vlc').value, gog: $('a_gog').value}, 'libmsg')">Save paths</button></div>
@@ -249,6 +252,8 @@ async function load() {
   const p = S.printer.view;
   $('pstate').innerHTML = !S.printer.ip ? '<span class="muted">not linked</span>' : p.online ? '<span class="ok">connected · ' + esc(p.state) + (p.state === 'RUNNING' ? ' · ' + p.pct + '%' : '') + '</span>' : '<span class="bad">' + esc(p.error || 'connecting…') + '</span>';
   const lc = S.libraryCount;
+  if (lc && lc.posters) $('postat').innerHTML = lc.posters.found + ' / ' + lc.posters.total + ' found' + (lc.posters.busy ? ' <span class="muted">· looking… (' + lc.posters.busy + ' left)</span>' : '');
+  if (lc && lc.missing && !document.activeElement.closest('#missing')) $('missing').innerHTML = lc.missing.length ? lc.missing.map(m => '<div class="row"><label title="' + esc(m.file) + '" style="min-width:300px;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(m.file) + '</label><input type="text" value="' + esc(m.title + (m.year ? ' ' + m.year : '')) + '" onkeydown="if(event.key===\'Enter\')act(\'titlefix\', {key:' + esc(JSON.stringify(m.key)).replace(/"/g, '&quot;') + ', title:this.value}, \'pomsg\')"></div>').join('') : '<span class="ok msg">every film has a poster</span>';
   $('libcount').innerHTML = !lc ? '' : !lc.ok ? '<span class="bad">folder not found</span>' : '<span class="ok">' + lc.films + ' films, ' + lc.series + ' series</span>' + (S.hasTmdb ? (S.tmdbOk ? ' <span class="muted">· TMDB key saved</span>' : ' <span class="bad">· TMDB key not accepted: paste it again</span>') : '');
   $('fpsstate').innerHTML = !S.fps.on ? '<span class="muted">off</span>' : S.fps.state === 'running' ? '<span class="ok">on</span>' : S.fps.state === 'denied' ? '<span class="bad">Windows says no yet: sign out and back in once</span>' : S.fps.state === 'missing' ? '<span class="bad">PresentMon missing: click Turn on FPS again</span>' : '<span class="ok">on (waiting for a game)</span>';
   if (!firstLoad) return;

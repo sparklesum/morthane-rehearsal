@@ -378,7 +378,7 @@ function library() {
     $('grid').innerHTML = libShow.episodes.map(e => tile({ act:'play', data:e.path, icon:'play', t:e.title, s:fname(e.path) })).join('');
     return;
   }
-  $('libtitle').textContent = 'Films & series';
+  $('libtitle').textContent = 'Films & series' + (LIB.posters && LIB.posters.busy ? '  ·  posters ' + LIB.posters.found + '/' + LIB.posters.total + ', looking…' : '');
   const tabs = [['recent', 'Recently added'], ...(LIB.top.length ? [['top', 'Top rated']] : []), ['az', 'A–Z'], ['shows', 'Series (' + LIB.shows.length + ')'], ['movies', 'Films (' + LIB.movies.length + ')']];
   if (!$('q')) $('tabs').innerHTML = '';
   const keepQ = $('q') ? $('q').value : '';
@@ -526,8 +526,7 @@ window.addEventListener('focus', () => sfx('start'));
 // posters and scores arrive one by one in the background: keep the library up to date while it's open
 setInterval(() => {
   if (view !== 'lib' || !LIB) return;
-  const missing = [...LIB.movies, ...LIB.shows].filter(x => !x.art && !x.poster).length;
-  if (!missing) return;
+  if (!(LIB.posters && LIB.posters.busy)) return;
   fetch('/api/library').then(r => r.json()).then(d => {
     const have = x => [...x.movies, ...x.shows].filter(i => i.art || i.poster).length + ':' + x.genres.length + ':' + x.top.length;
     if (have(d) === have(LIB)) return;

@@ -21,7 +21,7 @@ const JUNK = /\b(2160p|1080p|720p|480p|4k|uhd|hdr10?|dv|x26[45]|h\.?26[45]|hevc|
 function clean(name) {
   let n = name.replace(/\.(mkv|mp4|avi|m4v|mov|webm|ts|wmv|mpg|mpeg|flv)$/i, '').replace(/\[[^\]]*\]|\{[^}]*\}/g, ' ').replace(/[._]+/g, ' ');
   const year = (n.match(/\(?((?:19|20)\d{2})\)?/) || [])[1];
-  n = n.replace(JUNK, '');
+  n = n.replace(/\b(cd|disc|disk|dvd)\s*\d\b/gi, ' ').replace(JUNK, '');
   if (year) n = n.split(year)[0];
   n = n.replace(/[()\-–]+\s*$/, '').replace(/\s+/g, ' ').trim();
   return { title: n || name, year: year || '' };
@@ -68,6 +68,15 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
       }
     }
     for (const s of Object.values(shows)) s.episodes.sort((a, b) => a.season - b.season || a.episode - b.episode);
+    const byName = {};
+    for (const m of movies) {
+      const k = m.title.toLowerCase() + '|' + m.year, cd = (m.path.match(/\b(?:cd|disc|disk)\s*(\d)\b/i) || [])[1];
+      const o = byName[k];
+      if (!o) { byName[k] = Object.assign(m, { parts: cd ? [{ n: Number(cd), path: m.path }] : null }); continue; }
+      if (cd && o.parts) { o.parts.push({ n: Number(cd), path: m.path }); o.parts.sort((a, b) => a.n - b.n); o.path = o.parts[0].path; o.added = Math.max(o.added, m.added); }
+      else if (m.size > o.size) { m.parts = o.parts; byName[k] = m; }                            // two copies: keep the biggest
+    }
+    movies.length = 0; movies.push(...Object.values(byName));
     const data = {
       root, ok: fs.existsSync(root),
       movies: movies.sort((a, b) => a.title.localeCompare(b.title)),
@@ -113,8 +122,10 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
         tries.push('search/multi?query=' + q);
       }
       for (const t of tries) {
-        const r = await tmdb(t);
-        if (r && r.status_code === 7) return { src: 'tmdb', error: 'key' };              // the key was not accepted
+        let r = await tmdb(t);
+        if (r && r.status_code === 25) { await new Promise(z => setTimeout(z, 1500)); r = await tmdb(t); }   // TMDB says "slow down": wait and try once more
+        if (r && (r.status_code === 7 || r.status_code === 3)) return { src: 'tmdb', error: 'key' };          // the key was not accepted
+        if (!r || r.status_code) return null;                                                                // no answer: try this film again later
         const list = ((r && r.results) || []).filter(m => m.poster_path && (!m.media_type || m.media_type === 'movie' || m.media_type === 'tv'));
         const m = (it.year && list.find(x => String(x.release_date || x.first_air_date || '').startsWith(it.year))) || list[0];
         if (m) return { poster: 'https://image.tmdb.org/t/p/w342' + m.poster_path, genres: (m.genre_ids || []).map(id => tmdbGenres[id]).filter(Boolean), score: m.vote_average ? Math.round(m.vote_average * 10) / 10 : null, src: 'tmdb' };
@@ -123,23 +134,32 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
     }
     for (const n of names) {
       const r = await getJSON('https://itunes.apple.com/search?country=US&limit=10&media=' + (show ? 'tvShow&entity=tvSeason' : 'movie&entity=movie') + '&term=' + encodeURIComponent(n));
+      if (!r) return null;
       const list = ((r && r.results) || []).filter(x => x.artworkUrl100);
       const m = list.find(x => it.year && String(x.releaseDate || '').startsWith(it.year)) || list[0];
       if (m) return { poster: m.artworkUrl100.replace(/100x100bb/, '400x600bb'), genres: m.primaryGenreName ? [m.primaryGenreName] : [], score: null, src: 'itunes' };
     }
     return { src: 'itunes' };
   }
+  let running = 0;
   function pump() {
-    if (busy || !queue.length) return;
-    busy = true;
-    const it = queue.shift(), k = it.kind + ':' + it.title.toLowerCase() + ':' + (it.year || '');
-    lookup(it).then(m => { meta[k] = Object.assign({ at: Date.now() }, m); clearTimeout(saveT); saveT = setTimeout(() => { try { fs.writeFileSync(META, JSON.stringify(meta)); } catch (e) {} }, 2000); })
-      .finally(() => { busy = false; setTimeout(pump, settings().tmdbKey ? 300 : 3200); });   // gentle on the free services
+    const max = settings().tmdbKey ? 3 : 1;
+    while (running < max && queue.length) {
+      running++;
+      const it = queue.shift(), k = it.kind + ':' + it.title.toLowerCase() + ':' + (it.year || '');
+      lookup(it).then(m => {
+        if (!m) { setTimeout(() => { if (!queue.find(q => q.title === it.title)) queue.push(it); }, 60000); return; }   // no connection: again in a minute
+        meta[k] = Object.assign({ at: Date.now() }, m); cache.at = 0;
+        clearTimeout(saveT); saveT = setTimeout(() => { try { fs.writeFileSync(META, JSON.stringify(meta)); } catch (e) {} }, 2000);
+      }).catch(() => {}).finally(() => { running--; setTimeout(pump, settings().tmdbKey ? 250 : 3200); });   // gentle on the free services
+    }
   }
   function withMeta(it) {
+    const fix = (settings().titleFix || {})[it.path || ('show:' + it.title)];
+    if (fix) it = Object.assign({}, it, { title: fix, alt: '', year: (fix.match(/\b(19|20)\d{2}\b/) || [])[0] || it.year });
     const k = it.kind + ':' + it.title.toLowerCase() + ':' + (it.year || ''), m = meta[k];
     const wantSrc = settings().tmdbKey ? 'tmdb' : 'itunes';
-    const stale = !m || m.src !== wantSrc || (!m.poster && Date.now() - (m.at || 0) > 6 * 3600 * 1000);
+    const stale = !m || m.src !== wantSrc || (!m.poster && Date.now() - (m.at || 0) > 30 * 60 * 1000);
     if (stale && !queue.find(q => q.title === it.title && q.kind === it.kind)) { queue.push(it); pump(); }
     return Object.assign({}, it, { art: m && m.poster || null, genres: m && m.genres || [], score: m && m.score || null });
   }
@@ -148,7 +168,9 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
   function finish(d) {
     const movies = d.movies.map(withMeta), shows = d.shows.map(withMeta), all = [...movies, ...shows];
     const genres = [...new Set(all.flatMap(x => x.genres))].sort();
-    return { root: d.root, ok: d.ok, movies, shows, genres,
+    const found = all.filter(x => x.art || x.poster).length;
+    return { root: d.root, ok: d.ok, movies, shows, genres, posters: { found, total: all.length, busy: queue.length + running },
+      missing: all.filter(x => !x.art && !x.poster).map(x => ({ key: x.path || ('show:' + x.title), title: x.title, year: x.year || '', file: x.path ? path.basename(x.path) : x.title })),
       recent: all.slice().sort((a, b) => b.added - a.added).slice(0, 30),
       top: all.filter(x => x.score).sort((a, b) => b.score - a.score).slice(0, 30) };
   }
@@ -157,8 +179,10 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
 
   function play(file) {
     if (!inside(file) || !fs.existsSync(file)) return { ok: false, msg: 'not in the library' };
+    const mv = cache.data && cache.data.movies.find(x => x.path === file);
+    const files = mv && mv.parts && mv.parts.length > 1 ? mv.parts.map(p => p.path).filter(f => fs.existsSync(f)) : [file];
     const vlc = settings().apps.vlc;
-    const args = ['--fullscreen', '--sub-track=0', '--qt-continue=2', '--no-video-title-show', '--play-and-exit', file];
+    const args = ['--fullscreen', '--sub-track=0', '--qt-continue=2', '--no-video-title-show', '--play-and-exit', ...files];
     if (!W.run(vlc, args)) return { ok: false, msg: 'VLC not found: ' + vlc };
     bring('VLC media player', false);
     const S = settings();
