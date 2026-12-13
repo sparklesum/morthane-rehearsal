@@ -62,7 +62,9 @@ const X = {
 const printer = createPrinter();
 printer.configure(S.printer);
 const updater = createUpdater(VERSION, f => W.open(f));
-const couch = createCouch({ W, settings: () => S, save: () => save() });
+// bring a window whose title contains `part` to the front; otherwise run `orElse`
+async function focusOr(part, orElse) { const wait = waitFor('focus', 2000); W.send('focus ' + part); const r = await wait; if (!r || !r.ok) orElse(); }
+const couch = createCouch({ W, settings: () => S, save: () => save(), focusOr: (p, f) => focusOr(p, f) });
 // The couch hub: bring its window to the front, or open it
 async function openHub() {
   const wait = waitFor('focus', 2000);
@@ -165,7 +167,7 @@ function mouseTick() {
   let mode = 0;
   if (X.pad.on && !inGame) {
     if (/\\vlc\.exe$/.test(exe)) mode = 3;
-    else if (/Neon Couch/.test(title) || (/brave|msedge/.test(exe) && /^YouTube( on TV| TV)?$/i.test(title))) mode = 2;
+    else if (/Neon Couch/.test(title)) mode = 2;
     else if (wanted) mode = 1;
   }
   X.mouse = mode === 1;

@@ -730,6 +730,9 @@ namespace NeonDeck
                 Out.W("{\"t\":\"combo\",\"name\":" + Out.S(held) + "}");
             }
 
+            // The Xbox button outside games opens the Neon Couch hub
+            if ((down & GUIDE) != 0 && mode != 0) Out.W("{\"t\":\"combo\",\"name\":\"hub\"}");
+
             // 2. The couch mouse
             if (mouse && (btn & BACK) == 0)
             {

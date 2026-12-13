@@ -6,53 +6,77 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   /* Built for a TV at couch distance: sizes in vw/vh so it fits any resolution and scaling. */
-  :root { --a:#00d8ff; --bg:#0b0b0d; --panel:#17181c; --line:#2f3238; --text:#e6e8ec; --grey:#8a8e98; }
+  :root { --a:#00d8ff; --text:#f2f4f8; --grey:rgba(230,235,245,.62); --glass:rgba(18,20,28,.42); --edge:rgba(255,255,255,.14); }
   * { box-sizing:border-box; margin:0; }
-  html, body { height:100%; background:var(--bg); color:var(--text); font-family:Bahnschrift, "Segoe UI", sans-serif; overflow:hidden; cursor:none; }
-  body { background-image: radial-gradient(ellipse at 20% -10%, rgba(255,255,255,.05), transparent 60%); }
-  header { display:flex; align-items:center; gap:2vw; padding:2.6vh 4vw 1.4vh; }
-  .logo { font-size:2.2vw; letter-spacing:.5vw; font-weight:700; }
+  html, body { height:100%; background:#08090c; color:var(--text); font-family:Bahnschrift, "Segoe UI", sans-serif; overflow:hidden; cursor:none; }
+  /* background: your wallpaper, the selected game's cover on top, slow colour light drifting across */
+  #wall, #back { position:fixed; inset:-2%; background-size:cover; background-position:center; transition:opacity .6s ease; }
+  #wall { filter:saturate(1.1) brightness(.75); }
+  #back { opacity:0; filter:blur(2px) brightness(.55) saturate(1.2); }
+  #back.on { opacity:1; }
+  #shade { position:fixed; inset:0; background:linear-gradient(180deg, rgba(5,6,10,.55) 0%, rgba(5,6,10,.15) 35%, rgba(5,6,10,.75) 100%); }
+  .aurora { position:fixed; width:60vw; height:60vw; border-radius:50%; filter:blur(9vw); opacity:.22; mix-blend-mode:screen; animation:drift 26s ease-in-out infinite alternate; pointer-events:none; }
+  .aurora.one { background:var(--a); left:-15vw; top:-25vw; }
+  .aurora.two { background:#b14cff; right:-20vw; bottom:-30vw; animation-duration:34s; opacity:.16; }
+  @keyframes drift { from { transform:translate(0,0) scale(1); } to { transform:translate(12vw,8vh) scale(1.15); } }
+  header, main, .hint { position:relative; z-index:2; }
+  header { display:flex; align-items:center; gap:2vw; padding:3vh 4vw 1vh; }
+  .logo { font-size:2vw; letter-spacing:.5vw; font-weight:700; text-shadow:0 2px 12px rgba(0,0,0,.6); }
   .logo b { color:var(--a); }
-  .chips { display:flex; gap:1vw; margin-left:auto; align-items:center; }
-  .chip { font-size:1.05vw; color:var(--grey); padding:.6vh .9vw; border:1px solid var(--line); background:var(--panel); white-space:nowrap; max-width:28vw; overflow:hidden; text-overflow:ellipsis; }
+  .chips { display:flex; gap:.8vw; margin-left:auto; align-items:center; }
+  .chip { font-size:1vw; color:var(--grey); padding:.7vh 1vw; border-radius:99px; background:var(--glass); border:1px solid var(--edge); backdrop-filter:blur(14px); white-space:nowrap; max-width:28vw; overflow:hidden; text-overflow:ellipsis; }
   .chip b { color:var(--text); font-weight:600; }
-  .clock { font-size:2.2vw; font-weight:700; letter-spacing:.2vw; }
-  main { height:calc(100% - 10vh); overflow:hidden; position:relative; }
-  .view { position:absolute; inset:0; padding:0 4vw; transition:opacity .2s; overflow:hidden; }
-  .view.hidden { opacity:0; pointer-events:none; }
-  .rows { transition: transform .25s ease; }
-  h2 { font-size:1.25vw; letter-spacing:.35vw; text-transform:uppercase; color:var(--grey); margin:2.4vh 0 1.4vh; font-weight:600; }
+  .clock { font-size:2.4vw; font-weight:300; letter-spacing:.1vw; text-shadow:0 2px 12px rgba(0,0,0,.6); }
+  main { height:calc(100% - 11vh); overflow:hidden; position:relative; }
+  .view { position:absolute; inset:0; padding:0 4vw; transition:opacity .25s, transform .25s; overflow:hidden; }
+  .view.hidden { opacity:0; transform:scale(.98); pointer-events:none; }
+  .rows { transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+  h2 { font-size:1.1vw; letter-spacing:.3vw; text-transform:uppercase; color:var(--grey); margin:2.6vh 0 1.2vh .3vw; font-weight:600; text-shadow:0 1px 8px rgba(0,0,0,.7); }
   h2 i { color:var(--a); font-style:normal; margin-right:.6vw; }
-  .row { display:flex; gap:1.3vw; padding:.6vw .3vw; overflow:visible; transition: transform .25s ease; }
-  .tile { flex:0 0 auto; width:13.5vw; height:15vh; background:var(--panel); border:2px solid var(--line); position:relative; display:flex; flex-direction:column; justify-content:flex-end; padding:1.1vw;
-    clip-path: polygon(1.1vw 0, 100% 0, 100% calc(100% - 1.1vw), calc(100% - 1.1vw) 100%, 0 100%, 0 1.1vw); transition: transform .14s, border-color .14s, background .14s; overflow:hidden; }
+  .row { display:flex; gap:1.4vw; padding:1.2vw .5vw; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+  .tile { --c:#3b4252; flex:0 0 auto; width:11vw; height:11vw; border-radius:1.1vw; position:relative; display:flex; flex-direction:column; justify-content:flex-end; padding:1.1vw;
+    background:linear-gradient(150deg, color-mix(in srgb, var(--c) 55%, transparent), color-mix(in srgb, var(--c) 18%, rgba(10,12,18,.55)));
+    border:1px solid var(--edge); backdrop-filter:blur(16px) saturate(1.3); box-shadow:0 .6vw 1.8vw rgba(0,0,0,.35);
+    transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s, border-color .22s; overflow:hidden; }
+  .tile.glass { background:var(--glass); }
   .tile.wide { width:20vw; }
-  .tile.poster { width:11vw; height:31vh; }
-  .tile .ic { position:absolute; top:1.1vw; left:1.1vw; width:2.8vw; height:2.8vw; stroke:var(--text); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; opacity:.9; }
-  .tile .t { font-size:1.35vw; font-weight:700; letter-spacing:.06vw; line-height:1.15; text-shadow:0 2px 8px #000; position:relative; }
-  .tile .s { font-size:.95vw; color:var(--grey); margin-top:.4vh; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; position:relative; text-shadow:0 1px 6px #000; }
-  .tile .bg { position:absolute; inset:0; background-size:cover; background-position:center; opacity:.55; }
-  .tile .bg + .shade { position:absolute; inset:0; background:linear-gradient(transparent 35%, rgba(0,0,0,.85)); }
-  .tile.on { border-color:var(--a); }
-  .tile.on .ic { stroke:var(--a); }
-  .tile:focus { outline:none; border-color:var(--a); background:#202228; transform:scale(1.07); z-index:2; }
-  .tile:focus .ic { stroke:var(--a); }
-  .tile:focus::after { content:""; position:absolute; left:0; right:0; bottom:0; height:.5vh; background:var(--a); }
-  .bar { position:absolute; left:0; bottom:0; height:.5vh; background:var(--a); opacity:.8; }
-  .grid { display:flex; flex-wrap:wrap; gap:1.3vw; padding:.6vw .3vw; }
-  .tabs { display:flex; gap:1vw; margin:1vh 0 1.5vh; }
-  .tabs .tile { height:7vh; width:auto; min-width:11vw; justify-content:center; align-items:center; }
-  .tabs .tile .t { font-size:1.2vw; }
-  .hint { position:fixed; bottom:2vh; right:4vw; font-size:1vw; color:var(--grey); display:flex; gap:1.6vw; }
-  .hint b { color:var(--text); border:1px solid var(--line); padding:0 .5vw; margin-right:.4vw; }
-  .toast { position:fixed; left:50%; bottom:6vh; transform:translateX(-50%); background:var(--panel); border:2px solid var(--a); padding:1.2vh 2vw; font-size:1.3vw; opacity:0; transition:opacity .2s; }
-  .toast.show { opacity:1; }
+  .tile.poster { width:11vw; height:16.5vw; }
+  .tile.small { width:8.6vw; height:8.6vw; }
+  .tile .ic { position:absolute; top:50%; left:50%; width:4vw; height:4vw; transform:translate(-50%,-62%); stroke:#fff; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 .3vw .8vw rgba(0,0,0,.35)); transition:transform .22s; }
+  .tile.small .ic { width:3vw; height:3vw; }
+  .tile.wide .ic { left:2vw; transform:translate(0,-62%); }
+  .tile .t { font-size:1.2vw; font-weight:700; line-height:1.15; text-shadow:0 2px 10px rgba(0,0,0,.7); position:relative; }
+  .tile.small .t { font-size:1vw; }
+  .tile .s { font-size:.85vw; color:var(--grey); margin-top:.3vh; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; position:relative; }
+  .tile .bg { position:absolute; inset:0; background-size:cover; background-position:center; transition:transform .4s; }
+  .tile .bg + .shade { position:absolute; inset:0; background:linear-gradient(transparent 40%, rgba(0,0,0,.85)); }
+  .tile.on { border-color:color-mix(in srgb, var(--c) 80%, white); }
+  .tile:focus { outline:none; transform:scale(1.12); z-index:3; border-color:rgba(255,255,255,.75);
+    box-shadow:0 0 0 .2vw rgba(255,255,255,.85), 0 0 2.4vw color-mix(in srgb, var(--c) 70%, transparent), 0 1.4vw 3vw rgba(0,0,0,.55); }
+  .tile:focus .ic { transform:translate(-50%,-62%) scale(1.08); }
+  .tile.wide:focus .ic { transform:translate(0,-62%) scale(1.08); }
+  .tile:focus .bg { transform:scale(1.06); }
+  .tile::before { content:""; position:absolute; inset:0; background:linear-gradient(115deg, transparent 30%, rgba(255,255,255,.22) 45%, transparent 60%); transform:translateX(-120%); }
+  .tile:focus::before { animation:shine 1.1s ease .1s; }
+  @keyframes shine { to { transform:translateX(120%); } }
+  .bar { position:absolute; left:0; bottom:0; height:.45vh; background:var(--a); }
+  .grid { display:flex; flex-wrap:wrap; gap:1.4vw; padding:1.2vw .5vw; }
+  .tabs { display:flex; gap:1vw; margin:1vh 0 .5vh; }
+  .tabs .tile { height:6vh; width:auto; min-width:11vw; justify-content:center; align-items:center; border-radius:99px; background:var(--glass); }
+  .tabs .tile.on { background:color-mix(in srgb, var(--a) 35%, var(--glass)); }
+  .tabs .tile .t { font-size:1.1vw; }
+  .hint { font-size:.9vw; color:var(--grey); display:flex; gap:1.2vw; margin-left:2vw; }
+  .hint b { color:var(--text); background:var(--glass); border:1px solid var(--edge); border-radius:.4vw; padding:0 .5vw; margin-right:.4vw; }
+  .toast { position:fixed; z-index:5; left:50%; bottom:7vh; transform:translateX(-50%) translateY(1vh); background:var(--glass); backdrop-filter:blur(18px); border:1px solid var(--edge); border-radius:99px; padding:1.2vh 2.2vw; font-size:1.2vw; opacity:0; transition:opacity .2s, transform .2s; }
+  .toast.show { opacity:1; transform:translateX(-50%); }
   .empty { color:var(--grey); font-size:1.3vw; padding:2vh 0; }
 </style>
 </head>
 <body>
+<div id="wall"></div><div id="back"></div><div id="shade"></div><div class="aurora one"></div><div class="aurora two"></div>
 <header>
   <div class="logo">NEON<b>/</b>COUCH</div>
+  <div class="hint"><span><b>A</b>open</span><span><b>B</b>back</span><span><b>Xbox</b>this screen</span></div>
   <div class="chips">
     <div class="chip" id="c-media"></div>
     <div class="chip" id="c-pad"></div>
@@ -68,7 +92,6 @@
     <div class="rows"><div class="grid" id="grid"></div></div>
   </section>
 </main>
-<div class="hint"><span><b>A</b>open</span><span><b>B</b>back</span><span><b>View + A</b>this screen</span></div>
 <div class="toast" id="toast"></div>
 <script>
 const $ = id => document.getElementById(id);
@@ -98,7 +121,8 @@ let S = {}, LIB = null, view = 'home', libTab = 'recent', libShow = null, sleepA
 function post(what, body) { return fetch('/api/' + what, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body || {}) }).then(r => r.json()).catch(() => ({ ok:false })); }
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 1800); }
 function tile(o) {
-  return '<div class="tile' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' on' : '') + '" tabindex="0" data-act="' + esc(o.act) + '"' + (o.data ? ' data-v="' + esc(o.data) + '"' : '') + ' id="' + esc(o.id || o.act + (o.data || '')) + '">'
+  return '<div class="tile' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' on' : '') + (o.c ? '' : ' glass') + '" tabindex="0" data-act="' + esc(o.act) + '"' + (o.data ? ' data-v="' + esc(o.data) + '"' : '') + (o.img ? ' data-img="' + esc(o.img) + '"' : '')
+    + ' style="--c:' + esc(o.c || '#3b4252') + '" id="' + esc(o.id || o.act + (o.data || '')) + '">'
     + (o.img ? '<div class="bg" style="background-image:url(\'' + esc(o.img) + '\')"></div><div class="shade"></div>' : '') + (o.icon && !o.img ? svg(o.icon) : '')
     + '<div class="t">' + esc(o.t) + '</div>' + (o.s ? '<div class="s">' + esc(o.s) + '</div>' : '') + (o.bar != null ? '<div class="bar" style="width:' + Math.round(o.bar * 100) + '%"></div>' : '') + '</div>';
 }
@@ -108,16 +132,16 @@ const fname = p => String(p || '').split('\\').pop().replace(/\.[^.]+$/, '');
 function home() {
   const last = S.last, lastName = last ? fname(last.path) : '';
   const rows = [
-    ['Play', [tile({ act:'open', data:'bigpicture', icon:'bigpicture', t:'Big Picture', s:'Steam' }), tile({ act:'open', data:'xboxmode', icon:'xbox', t:'Xbox mode', s:'all your stores' }), tile({ act:'open', data:'gog', icon:'gog', t:'GOG Galaxy', s:'+ other launchers' }),
-      ...(S.games || []).slice(0, 5).map(g => tile({ act:'game', data:g.id, icon:'pad', img:g.cover, t:g.name, s:'Steam', cls:'wide' }))]],
-    ['Watch', [last ? tile({ act:'play', data:last.path, icon:'play', t:'Continue', s:lastName, cls:'wide', on:true }) : '', tile({ act:'library', icon:'film', t:'Films & series', s:S.library, cls:'wide' }),
-      tile({ act:'open', data:'youtube', icon:'youtube', t:'YouTube', s:'TV version' }), tile({ act:'open', data:'prime', icon:'prime', t:'Prime Video' }), tile({ act:'open', data:'spotify', icon:'music', t:'Spotify' }), tile({ act:'open', data:'files', icon:'folder', t:'Files', s:'Torrents' })]],
+    ['Play', [tile({ act:'open', data:'bigpicture', icon:'bigpicture', t:'Big Picture', s:'Steam', c:'#2a6fd6' }), tile({ act:'open', data:'xboxmode', icon:'xbox', t:'Xbox mode', s:'all your stores', c:'#1f9d4c' }), tile({ act:'open', data:'gog', icon:'gog', t:'GOG Galaxy', s:'+ other launchers', c:'#8b5cf6' }),
+      ...(S.games || []).slice(0, 5).map(g => tile({ act:'game', data:g.id, icon:'pad', img:g.cover, t:g.name, s:'Steam', cls:'wide', c:'#334155' }))]],
+    ['Watch', [last ? tile({ act:'play', data:last.path, icon:'play', t:'Continue', s:lastName, cls:'wide', c:'#0ea5a4' }) : '', tile({ act:'library', icon:'film', t:'Films & series', s:S.library, cls:'wide', c:'#e0677f' }),
+      tile({ act:'open', data:'youtube', icon:'youtube', t:'YouTube', s:'in Brave', c:'#e5352b' }), tile({ act:'open', data:'prime', icon:'prime', t:'Prime Video', c:'#1a98e0' }), tile({ act:'open', data:'spotify', icon:'music', t:'Spotify', c:'#1db954' }), tile({ act:'open', data:'files', icon:'folder', t:'Files', s:'Torrents', c:'#d69a2d' })]],
     ['Control', [
-      ...['tv', 'headphones', 'soundbar'].filter(r => (S.roles || {})[r]).map(r => tile({ act:'dev', data:r, icon:r, t:{ tv:'TV sound', headphones:'Headphones', soundbar:'Soundbar' }[r], on:S.out === r, s:S.out === r ? 'playing here' : '' })),
-      tile({ act:'vol', data:'-0.05', icon:'vdown', t:'Volume −', s:Math.round((S.vol || 0) * 100) + '%' }), tile({ act:'vol', data:'0.05', icon:'vup', t:'Volume +', s:Math.round((S.vol || 0) * 100) + '%' }),
-      tile({ act:'media', data:'playpause', icon:'playpause', t:S.media && S.media.playing ? 'Pause' : 'Play', s:S.media && S.media.title || '' }), tile({ act:'media', data:'next', icon:'next', t:'Next' }),
-      tile({ act:'open', data:'discord', icon:'discord', t:'Discord' }),
-      tile({ act:'desk', icon:'desk', t:'Desk mode', s:'monitors back on' }), tile({ act:'sleep', icon:'sleep', t:'Sleep PC', s:'press twice' })]],
+      ...['tv', 'headphones', 'soundbar'].filter(r => (S.roles || {})[r]).map(r => tile({ act:'dev', data:r, icon:r, t:{ tv:'TV sound', headphones:'Headphones', soundbar:'Soundbar' }[r], on:S.out === r, s:S.out === r ? 'playing here' : '', cls:'small', c:S.out === r ? '#5fa8c9' : null })),
+      tile({ act:'vol', data:'-0.05', icon:'vdown', t:'Volume −', s:Math.round((S.vol || 0) * 100) + '%', cls:'small' }), tile({ act:'vol', data:'0.05', icon:'vup', t:'Volume +', s:Math.round((S.vol || 0) * 100) + '%', cls:'small' }),
+      tile({ act:'media', data:'playpause', icon:'playpause', t:S.media && S.media.playing ? 'Pause' : 'Play', s:S.media && S.media.title || '', cls:'small', c:'#d0798d' }), tile({ act:'media', data:'next', icon:'next', t:'Next', cls:'small' }),
+      tile({ act:'open', data:'discord', icon:'discord', t:'Discord', c:'#5865f2', cls:'small' }),
+      tile({ act:'desk', icon:'desk', t:'Desk mode', s:'monitors back on', cls:'small', c:'#b8892e' }), tile({ act:'sleep', icon:'sleep', t:'Sleep PC', s:'press twice', cls:'small', c:'#475569' })]],
   ];
   $('rows').innerHTML = rows.map(([h, t]) => '<h2><i>//</i>' + h + '</h2><div class="row">' + t.join('') + '</div>').join('');
 }
@@ -135,8 +159,8 @@ function library() {
   $('tabs').innerHTML = [['recent', 'Recently added'], ['shows', 'Series (' + LIB.shows.length + ')'], ['movies', 'Films (' + LIB.movies.length + ')']].map(([k, t]) => tile({ act:'tab', data:k, t, on:libTab === k, id:'tab' + k })).join('');
   const items = LIB[libTab] || [];
   $('grid').innerHTML = items.length ? items.map((it, i) => it.kind === 'show'
-      ? tile({ act:'show', data:String(LIB.shows.indexOf(it)), icon:'show', img:img(it.poster), t:it.title, s:it.episodes.length + ' episodes', cls:'poster', id:'it' + libTab + i })
-      : tile({ act:'play', data:it.path, icon:'film', img:img(it.poster), t:it.title, s:it.year, cls:'poster', id:'it' + libTab + i })).join('')
+      ? tile({ act:'show', data:String(LIB.shows.indexOf(it)), icon:'show', img:img(it.poster), t:it.title, s:it.episodes.length + ' episodes', cls:'poster', c:'#7c5cbf', id:'it' + libTab + i })
+      : tile({ act:'play', data:it.path, icon:'film', img:img(it.poster), t:it.title, s:it.year, cls:'poster', c:'#c0566e', id:'it' + libTab + i })).join('')
     : '<div class="empty">Nothing here yet.</div>';
 }
 
@@ -196,6 +220,8 @@ function move(dir) {
   if (best) { best.focus({ preventScroll:true }); keepVisible(best); lastFocus[view] = best.id; }
 }
 // keep the chosen tile in view: rows slide sideways, the page slides up/down
+function backdrop(el) { const b = $('back'), im = el && el.dataset.img; if (im) { b.style.backgroundImage = 'url("' + im + '")'; b.classList.add('on'); } else b.classList.remove('on'); }
+document.addEventListener('focusin', e => backdrop(e.target.closest && e.target.closest('.tile')));
 function keepVisible(el) {
   const row = el.parentElement;
   if (row.classList.contains('row')) {
@@ -231,6 +257,7 @@ async function refresh() {
   if (view === 'home') { const id = document.activeElement && document.activeElement.id; home(); const el = id && document.getElementById(id); if (el) { el.focus({ preventScroll:true }); keepVisible(el); } else focusFirst(); }
 }
 setInterval(() => { const d = new Date(); $('clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }, 1000);
+(function () { const i = new Image(); i.onload = () => { $('wall').style.backgroundImage = 'url(/couch/wallpaper)'; }; i.onerror = () => { $('wall').style.background = 'radial-gradient(ellipse at 30% 20%, #1b2233, #08090c 70%)'; }; i.src = '/couch/wallpaper'; })();
 refresh().then(() => show('home'));
 setInterval(() => { if (view === 'home') refresh(); }, 3000);
 </script>

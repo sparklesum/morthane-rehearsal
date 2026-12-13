@@ -27,6 +27,14 @@ function start(port, ctx) {
     }
     if (req.method === 'GET' && url === '/api/couch') return json(200, ctx.couchState());
     if (req.method === 'GET' && url === '/api/library') return json(200, ctx.couch.scan());
+    if (req.method === 'GET' && url === '/couch/wallpaper') {
+      ctx.couch.wallpaper().then(f => {
+        if (!f) { res.writeHead(404); return res.end(); }
+        res.writeHead(200, { 'Content-Type': /png$/i.test(f) ? 'image/png' : 'image/jpeg', 'Cache-Control': 'max-age=600' });
+        fs.createReadStream(f).pipe(res);
+      });
+      return;
+    }
     if (req.method === 'GET' && url === '/couch/img') {
       const p = decodeURIComponent((req.url.split('?p=')[1] || ''));
       if (!ctx.couch.inside(p) || !/\.(jpe?g|png|webp)$/i.test(p) || !fs.existsSync(p)) { res.writeHead(404); return res.end(); }

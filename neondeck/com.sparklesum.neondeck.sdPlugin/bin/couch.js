@@ -26,7 +26,7 @@ function clean(name) {
   return { title: n || name, year: year || '' };
 }
 
-function createCouch({ W, settings, save, browserApps }) {
+function createCouch({ W, settings, save, browserApps, focusOr }) {
   let cache = { at: 0, root: '', data: null };
 
   function scan() {
@@ -105,7 +105,11 @@ function createCouch({ W, settings, save, browserApps }) {
     const A = settings().apps;
     switch (what) {
       case 'hub': return appWindow('http://127.0.0.1:7790/couch', 'couch-browser');
-      case 'youtube': return appWindow('https://www.youtube.com/tv', 'couch-youtube', ['--user-agent=' + TV_AGENT]);
+      case 'youtube': {                                    // your own Brave (ad blocker, logged in): bring YouTube forward, or open it
+        const b = browser(); if (!b) return false;
+        focusOr('YouTube', () => W.run(b, ['https://www.youtube.com']));
+        return true;
+      }
       case 'prime': return appWindow('https://www.primevideo.com', 'couch-browser');
       case 'bigpicture': W.open('steam://open/bigpicture'); return true;
       case 'xboxmode': W.send('key win+f11'); return true;
@@ -117,6 +121,19 @@ function createCouch({ W, settings, save, browserApps }) {
     return false;
   }
 
-  return { scan, play, open, inside, browserApps };
+  // Your Windows wallpaper, as the hub's background
+  function wallpaper() {
+    return new Promise(res => {
+      if (process.env.NEON_WALL) return res(process.env.NEON_WALL);   // tests
+      if (process.platform !== 'win32') return res(null);
+      require('child_process').execFile('reg', ['query', 'HKCU\\Control Panel\\Desktop', '/v', 'WallPaper'], { windowsHide: true }, (e, out) => {
+        const m = String(out || '').match(/WallPaper\s+REG_SZ\s+(.+)/i);
+        const f = m && m[1].trim();
+        const t = path.join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Themes', 'TranscodedWallpaper');
+        res(f && fs.existsSync(f) ? f : fs.existsSync(t) ? t : null);
+      });
+    });
+  }
+  return { scan, play, open, inside, browserApps, wallpaper };
 }
 module.exports = { createCouch, clean };
