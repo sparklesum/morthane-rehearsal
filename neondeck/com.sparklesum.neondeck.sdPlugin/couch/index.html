@@ -391,6 +391,23 @@ setInterval(() => { const d = new Date(); $('clock').textContent = String(d.getH
 (function () { let h = ''; for (let i = 0; i < 46; i++) { const z = 1 + Math.random() * 3; h += '<i class="dust" style="left:' + (Math.random() * 100) + 'vw;width:' + z + 'px;height:' + z + 'px;--o:' + (.15 + Math.random() * .45).toFixed(2) + ';--x:' + ((Math.random() - .5) * 18).toFixed(1) + 'vw;animation-duration:' + (14 + Math.random() * 26).toFixed(1) + 's;animation-delay:-' + (Math.random() * 40).toFixed(1) + 's"></i>'; } $('dust').innerHTML = h; })();
 (function () { const i = new Image(); i.onload = () => { $('wall').style.backgroundImage = 'url(/couch/wallpaper)'; }; i.onerror = () => { $('wall').style.background = 'radial-gradient(ellipse at 30% 20%, #1b2233, #08090c 70%)'; }; i.src = '/couch/wallpaper'; })();
 refresh().then(() => show('home'));
+// posters and scores arrive one by one in the background: keep the library up to date while it's open
+setInterval(() => {
+  if (view !== 'lib' || !LIB) return;
+  const missing = [...LIB.movies, ...LIB.shows].filter(x => !x.art && !x.poster).length;
+  if (!missing) return;
+  fetch('/api/library').then(r => r.json()).then(d => {
+    const have = x => [...x.movies, ...x.shows].filter(i => i.art || i.poster).length + ':' + x.genres.length + ':' + x.top.length;
+    if (have(d) === have(LIB)) return;
+    LIB = d;
+    const id = document.activeElement && document.activeElement.id, inQ = id === 'q';
+    const was = Number(($('lib').querySelector('.rows') || {}).dataset && $('lib').querySelector('.rows').dataset.y || 0);
+    library();
+    const el = id && document.getElementById(id);
+    if (el) { el.focus({ preventScroll:true }); if (!inQ) keepVisible(el); }
+    document.querySelectorAll('#lib .tile.enter').forEach(t => t.classList.remove('enter'));   // no slide-in on a refresh
+  }).catch(() => {});
+}, 4000);
 setInterval(() => { if (view === 'home') refresh(); else fetch('/api/couch').then(r => r.json()).then(d => { if (window._ver && d.version !== window._ver) location.reload(); }).catch(() => {}); }, 3000);
 </script>
 </body>
