@@ -104,6 +104,7 @@
   <div class="row"><label><input type="checkbox" id="s_hub" onchange="act('shared', {hub: this.checked})"> shared mode opens Neon Couch on the TV</label></div>
   <div class="row"><label>Found</label><span id="libcount" class="msg"></span></div>
   <div class="row"><label>TMDB key</label><input type="password" id="t_key" placeholder="optional: free key for scores + better posters"> <button onclick="act('tmdb', {key: $('t_key').value}, 'tmsg'); $('t_key').value=''">Save key</button> <span class="msg" id="tmsg"></span></div>
+  <div class="row"><label>Posters</label><button onclick="act('posters', {}, 'pomsg')">Look them all up again</button> <span class="msg" id="pomsg"></span></div>
   <p class="muted">Free key: make an account on themoviedb.org › Settings › API › request an API key (personal use). Paste the "API Key" here. Without it, posters and genres come from Apple's iTunes search.</p>
   <div class="row"><label>VLC</label><input type="text" id="a_vlc" style="min-width:420px"></div>
   <div class="row"><label>GOG Galaxy</label><input type="text" id="a_gog" style="min-width:420px"> <button onclick="act('apps', {vlc: $('a_vlc').value, gog: $('a_gog').value}, 'libmsg')">Save paths</button></div>
@@ -248,7 +249,7 @@ async function load() {
   const p = S.printer.view;
   $('pstate').innerHTML = !S.printer.ip ? '<span class="muted">not linked</span>' : p.online ? '<span class="ok">connected · ' + esc(p.state) + (p.state === 'RUNNING' ? ' · ' + p.pct + '%' : '') + '</span>' : '<span class="bad">' + esc(p.error || 'connecting…') + '</span>';
   const lc = S.libraryCount;
-  $('libcount').innerHTML = !lc ? '' : !lc.ok ? '<span class="bad">folder not found</span>' : '<span class="ok">' + lc.films + ' films, ' + lc.series + ' series</span>' + (S.hasTmdb ? ' <span class="muted">· TMDB key saved</span>' : '');
+  $('libcount').innerHTML = !lc ? '' : !lc.ok ? '<span class="bad">folder not found</span>' : '<span class="ok">' + lc.films + ' films, ' + lc.series + ' series</span>' + (S.hasTmdb ? (S.tmdbOk ? ' <span class="muted">· TMDB key saved</span>' : ' <span class="bad">· TMDB key not accepted: paste it again</span>') : '');
   $('fpsstate').innerHTML = !S.fps.on ? '<span class="muted">off</span>' : S.fps.state === 'running' ? '<span class="ok">on</span>' : S.fps.state === 'denied' ? '<span class="bad">Windows says no yet: sign out and back in once</span>' : S.fps.state === 'missing' ? '<span class="bad">PresentMon missing: click Turn on FPS again</span>' : '<span class="ok">on (waiting for a game)</span>';
   if (!firstLoad) return;
   firstLoad = false;

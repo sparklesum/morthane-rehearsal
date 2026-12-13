@@ -615,7 +615,7 @@ require('./server').start(PORT, {
   state: () => ({
     version: VERSION, helper: X.helper, devices: X.devices, roles: S.roles, screens: X.screens, layouts: S.layouts, couch: S.couch, shared: S.shared, mode: modeNow(),
     printer: { ip: S.printer.ip, serial: S.printer.serial, hasCode: !!S.printer.code, view: printer.view() },
-    fps: { on: S.fps, ...W.fpsStatus() }, pad: X.pad, update: updater.st, labels: S.labels, look: S.look, apps: S.apps, library: S.library, hasTmdb: !!S.tmdbKey,
+    fps: { on: S.fps, ...W.fpsStatus() }, pad: X.pad, update: updater.st, labels: S.labels, look: S.look, apps: S.apps, library: S.library, hasTmdb: !!S.tmdbKey, tmdbOk: couch.keyOk(),
     libraryCount: (() => { try { const l = couch.scan(); return { films: l.movies.length, series: l.shows.length, ok: l.ok }; } catch (e) { return null; } })(),
     slots: S.slots, sessions: (X.audio.apps || []).map(a => ({ exe: a.exe, name: a.name })),
   }),
@@ -629,7 +629,8 @@ require('./server').start(PORT, {
     if (what === 'couch-close') { if (/^\d+$/.test(String(body.h))) { W.send('closehwnd ' + body.h); setTimeout(() => { W.send('windows'); W.send('focus Neon Couch'); }, 800); } return { ok: true }; }
     if (what === 'couch-osk') { W.send('key win+ctrl+o'); return { ok: true }; }       // on-screen keyboard for the search box
     if (what === 'couch-letterboxd') { couch.letterboxd(body.title, body.year); return { ok: true }; }
-    if (what === 'tmdb') { S.tmdbKey = String(body.key || '').trim(); save(); return { ok: true }; }
+    if (what === 'tmdb') { S.tmdbKey = String(body.key || '').trim(); save(); couch.forget(); couch.scan(); return { ok: true, msg: 'Saved. Posters and scores load in the background.' }; }
+    if (what === 'posters') { couch.forget(); couch.scan(); return { ok: true, msg: 'Looking up every poster again…' }; }
     if (what === 'couch-dev') { const id = S.roles[body.role]; if (id) W.send('setdev ' + id); return { ok: !!id }; }
     if (what === 'couch-vol') { setMaster(X.audio.mv + Number(body.d || 0)); return { ok: true }; }
     if (what === 'couch-mute') { W.send('mmute t'); return { ok: true }; }

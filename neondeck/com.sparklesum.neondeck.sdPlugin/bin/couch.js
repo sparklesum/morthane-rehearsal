@@ -45,7 +45,8 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
         let st; try { st = fs.statSync(full); } catch (e) { continue; }
         if (st.size < 50 * 1024 * 1024) continue;                                 // samples, clips
         const base = d.name.replace(/\.[^.]+$/, '').toLowerCase();
-        const pic = pics.find(p => p.toLowerCase().startsWith(base)) || pics.find(p => /^(poster|folder|cover|movie)\./i.test(p)) || (pics.length === 1 && list.filter(x => VIDEO.test(x.name)).length === 1 ? pics[0] : null);
+        const okPic = p => !/yts|yify|rarbg|www\.|torrent|1337x|eztv|ettv|screen|sample|thumb/i.test(p);
+        const pic = pics.filter(okPic).find(p => p.toLowerCase().startsWith(base) || /^(poster|folder|cover|movie)\./i.test(p)) || null;
         files.push({ path: full, name: d.name, folder: path.basename(dir), size: st.size, added: st.mtimeMs, poster: pic ? path.join(dir, pic) : null });
       }
     };
@@ -62,7 +63,8 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
       } else {
         if (f.size < 600 * 1024 * 1024) continue;                                   // a film is long: skip small clips
         const c = clean(f.name.length > 12 ? f.name : f.folder);
-        movies.push({ kind: 'movie', title: c.title, year: c.year, path: f.path, added: f.added, poster: f.poster, size: f.size });
+        const fc = clean(f.folder);
+        movies.push({ kind: 'movie', title: c.title, year: c.year || fc.year, alt: fc.title !== c.title ? fc.title : '', path: f.path, added: f.added, poster: f.poster, size: f.size });
       }
     }
     for (const s of Object.values(shows)) s.episodes.sort((a, b) => a.season - b.season || a.episode - b.episode);
@@ -86,19 +88,45 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
       .on('error', () => res(null)).on('timeout', function () { this.destroy(); });
   });
   let tmdbGenres = null;
+  // TMDB accepts the short "API Key" (v3) or the long "Read Access Token" (v4)
+  function tmdb(pathq) {
+    const key = (settings().tmdbKey || '').trim();
+    const long = key.length > 40;
+    const url = 'https://api.themoviedb.org/3/' + pathq + (long ? '' : (pathq.includes('?') ? '&' : '?') + 'api_key=' + encodeURIComponent(key));
+    return new Promise(res => {
+      https.get(url, { headers: Object.assign({ 'User-Agent': 'NeonDeck', Accept: 'application/json' }, long ? { Authorization: 'Bearer ' + key } : {}), timeout: 10000 }, r => {
+        const c = []; r.on('data', d => c.push(d)); r.on('end', () => { try { res(JSON.parse(Buffer.concat(c))); } catch (e) { res(null); } });
+      }).on('error', () => res(null)).on('timeout', function () { this.destroy(); });
+    });
+  }
+  const simplify = t => String(t || '').replace(/\b(the|a|an)\b/gi, ' ').replace(/[^a-z0-9]+/gi, ' ').trim();
   async function lookup(it) {
-    const key = (settings().tmdbKey || '').trim(), q = encodeURIComponent(it.title), show = it.kind === 'show';
+    const key = (settings().tmdbKey || '').trim(), show = it.kind === 'show';
+    const names = [...new Set([it.title, it.alt, it.title.split(/ - |: /)[0], simplify(it.title)].filter(x => x && x.length > 1))];
     if (key) {
-      if (!tmdbGenres) { tmdbGenres = {}; for (const k of ['movie', 'tv']) { const g = await getJSON('https://api.themoviedb.org/3/genre/' + k + '/list?api_key=' + key); for (const x of (g && g.genres) || []) tmdbGenres[x.id] = x.name; } }
-      const r = await getJSON('https://api.themoviedb.org/3/search/' + (show ? 'tv' : 'movie') + '?api_key=' + key + '&query=' + q + (it.year && !show ? '&year=' + it.year : ''));
-      const m = r && r.results && r.results[0];
-      if (m) return { poster: m.poster_path ? 'https://image.tmdb.org/t/p/w342' + m.poster_path : null, genres: (m.genre_ids || []).map(id => tmdbGenres[id]).filter(Boolean), score: m.vote_average ? Math.round(m.vote_average * 10) / 10 : null, src: 'tmdb' };
+      if (!tmdbGenres) { tmdbGenres = {}; for (const k of ['movie', 'tv']) { const g = await tmdb('genre/' + k + '/list'); for (const x of (g && g.genres) || []) tmdbGenres[x.id] = x.name; } }
+      const tries = [];
+      for (const n of names) {
+        const q = encodeURIComponent(n);
+        if (show) tries.push('search/tv?query=' + q);
+        else { if (it.year) tries.push('search/movie?query=' + q + '&year=' + it.year, 'search/movie?query=' + q + '&primary_release_year=' + it.year); tries.push('search/movie?query=' + q); }
+        tries.push('search/multi?query=' + q);
+      }
+      for (const t of tries) {
+        const r = await tmdb(t);
+        if (r && r.status_code === 7) return { src: 'tmdb', error: 'key' };              // the key was not accepted
+        const list = ((r && r.results) || []).filter(m => m.poster_path && (!m.media_type || m.media_type === 'movie' || m.media_type === 'tv'));
+        const m = (it.year && list.find(x => String(x.release_date || x.first_air_date || '').startsWith(it.year))) || list[0];
+        if (m) return { poster: 'https://image.tmdb.org/t/p/w342' + m.poster_path, genres: (m.genre_ids || []).map(id => tmdbGenres[id]).filter(Boolean), score: m.vote_average ? Math.round(m.vote_average * 10) / 10 : null, src: 'tmdb' };
+      }
       return { src: 'tmdb' };
     }
-    const r = await getJSON('https://itunes.apple.com/search?country=US&limit=5&entity=' + (show ? 'tvSeason' : 'movie') + '&term=' + q);
-    const list = (r && r.results) || [];
-    const m = list.find(x => it.year && String(x.releaseDate || '').startsWith(it.year)) || list[0];
-    if (m) return { poster: (m.artworkUrl100 || '').replace(/100x100bb/, '400x600bb') || null, genres: m.primaryGenreName ? [m.primaryGenreName] : [], score: null, src: 'itunes' };
+    for (const n of names) {
+      const r = await getJSON('https://itunes.apple.com/search?country=US&limit=10&media=' + (show ? 'tvShow&entity=tvSeason' : 'movie&entity=movie') + '&term=' + encodeURIComponent(n));
+      const list = ((r && r.results) || []).filter(x => x.artworkUrl100);
+      const m = list.find(x => it.year && String(x.releaseDate || '').startsWith(it.year)) || list[0];
+      if (m) return { poster: m.artworkUrl100.replace(/100x100bb/, '400x600bb'), genres: m.primaryGenreName ? [m.primaryGenreName] : [], score: null, src: 'itunes' };
+    }
     return { src: 'itunes' };
   }
   function pump() {
@@ -111,7 +139,8 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
   function withMeta(it) {
     const k = it.kind + ':' + it.title.toLowerCase() + ':' + (it.year || ''), m = meta[k];
     const wantSrc = settings().tmdbKey ? 'tmdb' : 'itunes';
-    if ((!m || m.src !== wantSrc) && !queue.find(q => q.title === it.title && q.kind === it.kind)) { queue.push(it); pump(); }
+    const stale = !m || m.src !== wantSrc || (!m.poster && Date.now() - (m.at || 0) > 6 * 3600 * 1000);
+    if (stale && !queue.find(q => q.title === it.title && q.kind === it.kind)) { queue.push(it); pump(); }
     return Object.assign({}, it, { art: m && m.poster || null, genres: m && m.genres || [], score: m && m.score || null });
   }
 
@@ -202,6 +231,8 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
       });
     });
   }
-  return { scan, play, open, inside, browserApps, wallpaper, letterboxd, bigPicture };
+  function forget() { for (const k of Object.keys(meta)) if (!meta[k].poster || meta[k].src !== (settings().tmdbKey ? 'tmdb' : 'itunes')) delete meta[k]; tmdbGenres = null; cache.at = 0; }
+  const keyOk = () => !Object.values(meta).some(m => m.error === 'key');
+  return { scan, play, open, inside, browserApps, wallpaper, letterboxd, bigPicture, forget, keyOk };
 }
 module.exports = { createCouch, clean };

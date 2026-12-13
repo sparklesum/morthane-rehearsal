@@ -68,11 +68,12 @@
   .tile .ic { position:absolute; top:50%; left:50%; width:4vw; height:4vw; transform:translate(-50%,-62%); stroke:#fff; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 .3vw .8vw rgba(0,0,0,.35)); transition:transform .22s; }
   .tile.small .ic { width:3vw; height:3vw; }
   .tile.wide .ic { left:2vw; transform:translate(0,-62%); }
-  .tile .t { font-size:1.2vw; font-weight:700; line-height:1.15; text-shadow:0 2px 10px rgba(0,0,0,.7); position:relative; }
+  .tile .t { z-index:2; font-size:1.2vw; font-weight:700; line-height:1.15; text-shadow:0 2px 10px rgba(0,0,0,.7); position:relative; }
   .tile.small .t { font-size:1vw; }
-  .tile .s { font-size:.85vw; color:var(--grey); margin-top:.3vh; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; position:relative; }
-  .tile .bg { position:absolute; inset:0; background-size:cover; background-position:center; transition:transform .4s; }
-  .tile .bg + .shade { position:absolute; inset:0; background:linear-gradient(transparent 40%, rgba(0,0,0,.85)); }
+  .tile .s { z-index:2; font-size:.85vw; color:var(--grey); margin-top:.3vh; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; position:relative; }
+  .tile .ic.under { z-index:0; opacity:.5; }
+  .tile .bg { z-index:1; position:absolute; inset:0; background-size:cover; background-position:center; transition:transform .4s; }
+  .tile .bg + .shade { z-index:1; position:absolute; inset:0; background:linear-gradient(transparent 40%, rgba(0,0,0,.85)); }
   .tile.on { border-color:color-mix(in srgb, var(--c) 80%, white); }
   .tile:focus { outline:none; transform:scale(1.12); z-index:3; border-color:rgba(255,255,255,.75);
     box-shadow:0 0 0 .2vw rgba(255,255,255,.85), 0 0 2.4vw color-mix(in srgb, var(--c) 70%, transparent), 0 1.4vw 3vw rgba(0,0,0,.55); }
@@ -278,7 +279,7 @@ function toast(t) { if (/not|could|fail/i.test(t)) sfx('error'); const el = $('t
 function tile(o) {
   return '<div class="tile' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' on' : '') + (o.c ? '' : ' glass') + '" tabindex="0" data-act="' + esc(o.act) + '"' + (o.data ? ' data-v="' + esc(o.data) + '"' : '') + (o.img ? ' data-img="' + esc(o.img) + '"' : '') + (o.lb ? ' data-lb="' + esc(o.lb) + '" data-year="' + esc(o.year || '') + '"' : '')
     + ' style="--c:' + esc(o.c || '#3b4252') + '" id="' + esc(o.id || o.act + (o.data || '')) + '">'
-    + (o.img ? '<div class="bg" style="background-image:url(\'' + esc(o.img) + '\')"></div><div class="shade"></div>' : '') + (o.icon && !o.img ? svg(o.icon) : '')
+    + (o.img ? '<div class="bg" style="background-image:url(\'' + esc(o.img) + '\')"></div><div class="shade"></div>' : '') + (o.img && o.icon ? svg(o.icon).replace('class="ic"', 'class="ic under"') : '') + (o.icon && !o.img ? svg(o.icon) : '')
     + (o.score ? '<div class="score">★ ' + esc(o.score) + '</div>' : '') + '<div class="t">' + esc(o.t) + '</div>' + (o.s ? '<div class="s">' + esc(o.s) + '</div>' : '') + (o.bar != null ? '<div class="bar" style="width:' + Math.round(o.bar * 100) + '%"></div>' : '') + '</div>';
 }
 const img = p => p ? '/couch/img?p=' + encodeURIComponent(p) : null;
