@@ -81,7 +81,11 @@
     click the TV, and under <i>Multiple displays</i> choose <b>Show only on</b> the TV's number. Keep the changes. Then click:
     <div class="row"><button onclick="saveLayout('couch')">Save as COUCH</button> <span class="msg" id="couchmsg"></span></div>
     <div class="muted">Saved: <span id="couchlay">not yet</span></div></div>
-  <div class="step"><b class="n">03</b> Try it: <button onclick="act('test', {which:'desk'}, 'testmsg')">Desk</button> <button onclick="act('test', {which:'couch'}, 'testmsg')">Couch</button> <span class="msg" id="testmsg"></span>
+  <div class="step"><b class="n">03</b> <b>Shared</b> (monitors stay on, the TV shows a copy): in display settings click the TV and choose <b>Duplicate desktop on 1 and 3</b> (or 2 and 3). Keep the changes. Then click:
+    <div class="row"><button onclick="saveLayout('shared')">Save as SHARED</button> <span class="msg" id="sharedmsg"></span></div>
+    <div class="muted">Saved: <span id="sharedlay">not yet</span></div>
+    <div class="row"><label><input type="checkbox" id="s_sound" onchange="act('shared', {sound: this.checked ? 'tv' : 'keep'})"> in shared mode the sound goes to the TV</label></div></div>
+  <div class="step"><b class="n">04</b> Try it: <button onclick="act('test', {which:'desk'}, 'testmsg')">Desk</button> <button onclick="act('test', {which:'shared'}, 'testmsg')">Shared</button> <button onclick="act('test', {which:'couch'}, 'testmsg')">Couch</button> <span class="msg" id="testmsg"></span>
     <p class="muted">Tip: while the TV is the only screen, set its scaling (Display settings) to 250 or 300 %. Windows remembers that for the TV, so text is readable from the couch.</p></div>
   <h2 style="margin-top:18px">Couch mode also…</h2>
   <div class="row"><label><input type="checkbox" id="c_sound" onchange="saveCouch()"> switches the sound to the TV (and back at the desk)</label></div>
@@ -114,6 +118,7 @@
   <table>
     <tr><td>View + D-pad up</td><td>Couch mode (TV on, monitors off)</td></tr>
     <tr><td>View + D-pad down</td><td>Desk mode</td></tr>
+    <tr><td>View + D-pad left / right</td><td>Shared mode (monitors + TV copy)</td></tr>
     <tr><td>View + Menu</td><td>Controller mouse on / off</td></tr>
     <tr><td>View + Y</td><td>Steam Big Picture open / close</td></tr>
     <tr><td>View + X</td><td>Xbox mode (Win + F11)</td></tr>
@@ -211,7 +216,7 @@ function saveLabels() { const o = {}; for (const k of Object.keys(KEYS)) { const
 
 async function load() {
   try { S = await (await fetch('/api/state')).json(); } catch (e) { $('statusbox').innerHTML = '<span class="bad">Neon Deck is not running. Is the Stream Deck app open?</span>'; return; }
-  $('ver').textContent = 'v' + S.version + ' · ' + (S.mode === 'couch' ? 'COUCH MODE' : 'DESK MODE');
+  $('ver').textContent = 'v' + S.version + ' · ' + S.mode.toUpperCase() + ' MODE';
   $('update').style.display = S.update && S.update.available ? 'block' : 'none';
   if (S.update && S.update.available) $('updtext').textContent = '// v' + S.version + ' → v' + S.update.latest;
   $('statusbox').innerHTML = [
@@ -223,13 +228,14 @@ async function load() {
   $('onnow').innerHTML = (S.screens.on || []).map(n => '<span class="tag on">' + esc(n) + '</span>').join('') + ((S.screens.all || []).filter(n => !(S.screens.on || []).includes(n)).map(n => '<span class="tag">' + esc(n) + ' (off)</span>').join(''));
   $('desklay').textContent = S.layouts.desk ? S.layouts.desk.join(' + ') : 'not yet';
   $('couchlay').textContent = S.layouts.couch ? S.layouts.couch.join(' + ') : 'not yet';
+  $('sharedlay').textContent = S.layouts.shared ? S.layouts.shared.join(' + ') : 'not yet';
   $('padstate').textContent = S.pad.on ? 'Controller connected.' : 'No controller found right now (turn it on to use the combos).';
   const p = S.printer.view;
   $('pstate').innerHTML = !S.printer.ip ? '<span class="muted">not linked</span>' : p.online ? '<span class="ok">connected · ' + esc(p.state) + (p.state === 'RUNNING' ? ' · ' + p.pct + '%' : '') + '</span>' : '<span class="bad">' + esc(p.error || 'connecting…') + '</span>';
   $('fpsstate').innerHTML = !S.fps.on ? '<span class="muted">off</span>' : S.fps.state === 'running' ? '<span class="ok">on</span>' : S.fps.state === 'denied' ? '<span class="bad">Windows says no yet: sign out and back in once</span>' : S.fps.state === 'missing' ? '<span class="bad">PresentMon missing: click Turn on FPS again</span>' : '<span class="ok">on (waiting for a game)</span>';
   if (!firstLoad) return;
   firstLoad = false;
-  $('c_sound').checked = S.couch.sound; $('c_mouse').checked = S.couch.mouse; $('c_open').value = S.couch.open || 'none';
+  $('c_sound').checked = S.couch.sound; $('s_sound').checked = (S.shared || {}).sound !== 'keep'; $('c_mouse').checked = S.couch.mouse; $('c_open').value = S.couch.open || 'none';
   const outs = S.devices.out || [];
   $('roles').innerHTML = [['headphones','Headphones'],['soundbar','Soundbar / speakers'],['tv','TV']].map(([r, n]) =>
     '<div class="row"><label>' + n + '</label><select id="r_' + r + '"><option value="">— none —</option>' + outs.map(d => '<option value="' + esc(d.id) + '"' + (S.roles[r] === d.id ? ' selected' : '') + '>' + esc(d.name) + '</option>').join('') + '</select></div>').join('');

@@ -27,7 +27,8 @@ const DEFAULTS = {
   deskSound: '',                                        // the sound device you used before couch mode
   slots: ['', '', ''],                                  // apps on the home dials 2, 3, 4 (empty = automatic)
   couch: { sound: true, mouse: true, open: 'none' },    // what couch mode does besides the screens
-  layouts: { desk: null, couch: null },                 // names of the screens that are on in each layout
+  layouts: { desk: null, couch: null, shared: null },   // names of the screens that are on in each layout
+  shared: { sound: 'tv' },                              // shared mode (monitors + TV copy): sound to the TV or keep it
   printer: { ip: '', serial: '', code: '' },
   fps: false,
   labels: {},                                           // your own text for any key
@@ -98,6 +99,8 @@ const roleOf = id => Object.keys(S.roles).find(r => S.roles[r] && S.roles[r] ===
 const ROLE = { headphones: ['HEADPHONES', 'headphones'], soundbar: ['SOUNDBAR', 'soundbar'], tv: ['TV SOUND', 'tv'] };
 const sameSet = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every(x => b.includes(x));
 const isCouch = () => !!S.layouts.couch && sameSet(X.screens.on, S.layouts.couch);
+const modeNow = () => ['couch', 'shared', 'desk'].find(m => S.layouts[m] && sameSet(X.screens.on, S.layouts[m])) || 'desk';
+const MODE = { desk: 'Desk', shared: 'Shared', couch: 'Couch' };
 const fmtTime = min => min >= 60 ? Math.floor(min / 60) + 'h ' + String(min % 60).padStart(2, '0') + 'm' : min + ' min';
 
 // First start: guess which sound device is the headphones, the soundbar/speakers and the TV
@@ -114,43 +117,38 @@ function guessRoles() {
 /* ---------- Couch mode / desk mode ---------- */
 let switching = false;
 function waitFor(event, ms) { return new Promise(res => { const t = setTimeout(() => { W.ev.off(event, f); res(null); }, ms); const f = m => { clearTimeout(t); W.ev.off(event, f); res(m); }; W.ev.on(event, f); }); }
-async function goCouch() {
-  if (!S.layouts.couch) { W.open('http://127.0.0.1:' + PORT + '/#screens'); flash('couch', 'SET UP', 'teach me the TV'); return; }
+// Three screen modes: desk (monitors), shared (monitors + the TV showing a copy), couch (TV only)
+async function goMode(m) {
+  if (!S.layouts[m]) { W.open('http://127.0.0.1:' + PORT + '/#screens'); flash('m-' + m, 'SET UP', 'teach me first'); flash('couch', 'SET UP', 'teach ' + m + ' first'); return; }
   if (switching) return; switching = true;
-  flash('couch', 'TV MODE', 'switching…', 4000);
-  if (!isCouch()) S.deskSound = defOut().id || S.deskSound;
+  const from = modeNow();
+  flash('m-' + m, MODE[m].toUpperCase(), 'switching…', 4000);
+  if (from === 'desk' && m !== 'desk') S.deskSound = defOut().id || S.deskSound;   // remember the desk sound
   save();
   const wait = waitFor('loaded', 8000);
-  W.send('loadlayout ' + LAYOUT('couch'));
+  W.send('loadlayout ' + LAYOUT(m));
   const r = await wait;
   switching = false;
-  if (!r || !r.ok) { flash('couch', 'TV OFF?', 'turn the TV on', 3000); return; }
-  if (S.couch.sound && S.roles.tv) setTimeout(() => W.send('setdev ' + S.roles.tv), 1500);   // the TV's sound appears a moment after its picture
-  X.mouseManual = null;
-  if (S.couch.open === 'bigpicture') setTimeout(() => W.open('steam://open/bigpicture'), 2500);
-  if (S.couch.open === 'xboxmode') setTimeout(() => W.send('key win+f11'), 2500);
-  if (S.couch.open === 'hub') setTimeout(openHub, 2500);
-  flash('couch', 'COUCH', 'TV is on', 1500);
-}
-async function goDesk() {
-  if (!S.layouts.desk) { W.open('http://127.0.0.1:' + PORT + '/#screens'); flash('couch', 'SET UP', 'teach me the desk'); return; }
-  if (switching) return; switching = true;
-  flash('couch', 'DESK MODE', 'switching…', 4000);
-  const wait = waitFor('loaded', 8000);
-  W.send('loadlayout ' + LAYOUT('desk'));
-  const r = await wait;
-  switching = false;
-  if (!r || !r.ok) { flash('couch', 'FAILED', 'code ' + (r ? r.code : '?'), 3000); return; }
+  if (!r || !r.ok) { flash('m-' + m, m === 'desk' ? 'FAILED' : 'TV OFF?', m === 'desk' ? 'code ' + (r ? r.code : '?') : 'turn the TV on', 3000); return; }
+  const toTv = (m === 'couch' && S.couch.sound) || (m === 'shared' && S.shared.sound === 'tv');
   const back = S.deskSound && S.deskSound !== S.roles.tv ? S.deskSound : S.roles.headphones || S.roles.soundbar;
-  if (S.couch.sound && back) setTimeout(() => W.send('setdev ' + back), 800);
+  if (toTv && S.roles.tv) setTimeout(() => W.send('setdev ' + S.roles.tv), 1500);         // the TV's sound appears a moment after its picture
+  else if (m === 'desk' && S.couch.sound && back) setTimeout(() => W.send('setdev ' + back), 800);
   X.mouseManual = null;
-  flash('couch', 'DESK', 'monitors on', 1500);
+  if (m === 'couch') {
+    if (S.couch.open === 'bigpicture') setTimeout(() => W.open('steam://open/bigpicture'), 2500);
+    if (S.couch.open === 'xboxmode') setTimeout(() => W.send('key win+f11'), 2500);
+    if (S.couch.open === 'hub') setTimeout(openHub, 2500);
+  }
+  flash('m-' + m, MODE[m].toUpperCase(), 'done', 1500);
 }
+const goCouch = () => goMode('couch'), goDesk = () => goMode('desk'), goShared = () => goMode('shared');
 
 /* ---------- Xbox controller ---------- */
 function combo(name) {
   if (name === 'couch') goCouch();
   else if (name === 'desk') goDesk();
+  else if (name === 'shared') goShared();
   else if (name === 'mouse') { X.mouseManual = !X.mouse; }
   else if (name === 'bigpicture') W.open(isBigPicture() ? 'steam://close/bigpicture' : 'steam://open/bigpicture');
   else if (name === 'xboxmode') W.send('key win+f11');
@@ -391,6 +389,16 @@ function pages() {
   const couch = isCouch();
   const pv = printer.view();
   switch (X.page) {
+    case 'screens': {
+      const now = modeNow();
+      const mk = (m, ic, sub) => ({ id: 'm-' + m, draw: () => ({ icon: ic, label: label('m-' + m, MODE[m]), sub: !S.layouts[m] ? 'press: set up' : now === m ? 'now' : sub, lit: now === m, accent: 'yellow' }), press: () => goMode(m) });
+      return {
+        keys: [mk('desk', 'desk', 'monitors'), mk('shared', 'layers', 'monitors + TV copy'), mk('couch', 'couch', 'TV only'),
+          { id: 'hub', draw: () => ({ icon: 'tv', label: label('hub', 'Neon Couch'), sub: 'TV start screen', accent: 'cyan' }), press: () => openHub() },
+          EMPTY, EMPTY, link('screensetup', 'setup', 'Teach', 'http://127.0.0.1:' + PORT + '/#screens', 'grey', 'screen layouts'), BACK],
+        dials: [D.master(), D.output(), D.app(0), D.app(1)],
+      };
+    }
     case 'audio': return {
       keys: [...outputKeys(),
         { id: 'micmute', draw: () => ({ icon: X.audio.im ? 'micoff' : 'mic', label: label('micmute', X.audio.im ? 'Mic off' : 'Mic on'), lit: X.audio.im, accent: 'pink' }), press: () => { X.audio.im = !X.audio.im; W.send('imute t'); } },
@@ -460,10 +468,8 @@ function pages() {
     };
     default: return {
       keys: [
-        { id: 'couch', draw: () => couch
-            ? { icon: 'desk', label: label('couch-desk', 'Desk'), sub: 'back to monitors', lit: true, accent: 'yellow' }
-            : { icon: 'couch', label: label('couch', 'Couch'), sub: S.layouts.couch ? 'TV mode' : 'press: set up', accent: 'yellow' },
-          press: () => (isCouch() ? goDesk() : goCouch()) },
+        { id: 'couch', draw: () => { const m = modeNow(); return { icon: m === 'couch' ? 'couch' : m === 'shared' ? 'layers' : 'desk', label: label('couch', 'Screens'), sub: MODE[m].toLowerCase() + ' mode', lit: m !== 'desk', accent: 'yellow' }; },
+          press: () => go('screens') },
         section('audio', 'audio', 'Audio', 'cyan', () => { const r = roleOf(defOut().id); return X.audio.mm ? 'muted' : r ? ROLE[r][1] : R.fit(short(defOut().name), 16); }),
         section('gaming', 'pad', 'Gaming', 'pink', () => X.game ? R.fit(X.game.name, 16) : X.pad.on ? 'pad: ' + padText() : ''),
         section('steam', 'steam', 'Steam', 'cyan', () => isBigPicture() ? 'Big Picture on' : ''),
@@ -564,7 +570,7 @@ require('./server').start(PORT, {
   couchState: () => {
     const pv = printer.view();
     return {
-      accent: (S.look || {}).accent || '#00d8ff', vol: X.audio.mv, muted: X.audio.mm, out: roleOf(defOut().id) || '', outName: short(defOut().name),
+      version: VERSION, accent: (S.look || {}).accent || '#00d8ff', vol: X.audio.mv, muted: X.audio.mm, out: roleOf(defOut().id) || '', outName: short(defOut().name),
       roles: Object.fromEntries(Object.entries(S.roles).filter(([, v]) => v && X.devices.out.find(d => d.id === v)).map(([k]) => [k, true])),
       media: X.media, pad: X.pad.on ? padText() : '', games: X.games.map(g => ({ id: g.id, name: g.name, cover: g.cover })),
       printer: printer.configured() ? { online: pv.online, state: pv.state, pct: pv.pct, left: pv.left ? fmtTime(pv.left) : '', name: pv.name, light: pv.light } : null,
@@ -572,7 +578,7 @@ require('./server').start(PORT, {
     };
   },
   state: () => ({
-    version: VERSION, helper: X.helper, devices: X.devices, roles: S.roles, screens: X.screens, layouts: S.layouts, couch: S.couch, mode: isCouch() ? 'couch' : 'desk',
+    version: VERSION, helper: X.helper, devices: X.devices, roles: S.roles, screens: X.screens, layouts: S.layouts, couch: S.couch, shared: S.shared, mode: modeNow(),
     printer: { ip: S.printer.ip, serial: S.printer.serial, hasCode: !!S.printer.code, view: printer.view() },
     fps: { on: S.fps, ...W.fpsStatus() }, pad: X.pad, update: updater.st, labels: S.labels, look: S.look, apps: S.apps, library: S.library,
     slots: S.slots, sessions: (X.audio.apps || []).map(a => ({ exe: a.exe, name: a.name })),
@@ -597,14 +603,16 @@ R.setLook(S.look); LAST.clear(); return { ok: true }; }
     if (what === 'apps') { S.apps = Object.assign(S.apps, body); save(); return { ok: true }; }
     if (what === 'slots') { S.slots = (body.slots || ['', '', '']).slice(0, 3); save(); return { ok: true }; }
     if (what === 'savelayout') {
-      if (!['desk', 'couch'].includes(body.which)) return { ok: false };
+      if (!['desk', 'couch', 'shared'].includes(body.which)) return { ok: false };
       const wait = waitFor('saved', 5000);
       W.send('savelayout ' + LAYOUT(body.which));
       const r = await wait;
       if (r && r.ok) { S.layouts[body.which] = r.on; save(); W.send('screens'); return { ok: true, on: r.on }; }
       return { ok: false, msg: 'Windows did not answer' };
     }
-    if (what === 'test') { if (body.which === 'couch') await goCouch(); else await goDesk(); return { ok: true }; }
+    if (what === 'test') { if (['desk', 'couch', 'shared'].includes(body.which)) await goMode(body.which); return { ok: true }; }
+    if (what === 'shared') { S.shared = Object.assign(S.shared, body); save(); return { ok: true }; }
+    if (what === 'couch-shared') { goShared(); return { ok: true }; }
     if (what === 'printer') {
       S.printer = { ip: body.ip || '', serial: body.serial || '', code: body.code || S.printer.code };
       if (body.clear) S.printer = { ip: '', serial: '', code: '' };

@@ -141,6 +141,7 @@ function home() {
       tile({ act:'vol', data:'-0.05', icon:'vdown', t:'Volume −', s:Math.round((S.vol || 0) * 100) + '%', cls:'small' }), tile({ act:'vol', data:'0.05', icon:'vup', t:'Volume +', s:Math.round((S.vol || 0) * 100) + '%', cls:'small' }),
       tile({ act:'media', data:'playpause', icon:'playpause', t:S.media && S.media.playing ? 'Pause' : 'Play', s:S.media && S.media.title || '', cls:'small', c:'#d0798d' }), tile({ act:'media', data:'next', icon:'next', t:'Next', cls:'small' }),
       tile({ act:'open', data:'discord', icon:'discord', t:'Discord', c:'#5865f2', cls:'small' }),
+      tile({ act:'shared', icon:'desk', t:'Shared', s:'desk + TV copy', cls:'small', c:'#3d7f8f' }),
       tile({ act:'desk', icon:'desk', t:'Desk mode', s:'monitors back on', cls:'small', c:'#b8892e' }), tile({ act:'sleep', icon:'sleep', t:'Sleep PC', s:'press twice', cls:'small', c:'#475569' })]],
   ];
   $('rows').innerHTML = rows.map(([h, t]) => '<h2><i>//</i>' + h + '</h2><div class="row">' + t.join('') + '</div>').join('');
@@ -190,6 +191,7 @@ async function activate(el) {
   if (a === 'media') { await post('couch-media', { k:v }); setTimeout(refresh, 400); }
   if (a === 'light') { post('couch-light'); toast('Printer light'); }
   if (a === 'desk') { toast('Back to the desk'); post('couch-desk'); }
+  if (a === 'shared') { toast('Monitors back on, TV stays'); post('couch-shared'); }
   if (a === 'sleep') { if (Date.now() - sleepArm < 4000) { toast('Good night'); post('couch-sleep'); } else { sleepArm = Date.now(); toast('Press again to sleep'); } }
 }
 function back() {
@@ -249,6 +251,8 @@ document.addEventListener('mousemove', () => { document.body.style.cursor = 'def
 
 async function refresh() {
   try { S = await (await fetch('/api/couch')).json(); } catch (e) { return; }
+  if (window._ver && S.version !== window._ver) return location.reload();   // Neon Deck was updated: load the new screen
+  window._ver = S.version;
   document.documentElement.style.setProperty('--a', S.accent || '#00d8ff');
   const m = S.media || {};
   $('c-media').innerHTML = m.title ? (m.playing ? '▶ ' : '❚❚ ') + '<b>' + esc(m.title) + '</b> ' + esc(m.artist || '') : 'nothing playing';
@@ -259,7 +263,7 @@ async function refresh() {
 setInterval(() => { const d = new Date(); $('clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }, 1000);
 (function () { const i = new Image(); i.onload = () => { $('wall').style.backgroundImage = 'url(/couch/wallpaper)'; }; i.onerror = () => { $('wall').style.background = 'radial-gradient(ellipse at 30% 20%, #1b2233, #08090c 70%)'; }; i.src = '/couch/wallpaper'; })();
 refresh().then(() => show('home'));
-setInterval(() => { if (view === 'home') refresh(); }, 3000);
+setInterval(() => { if (view === 'home') refresh(); else fetch('/api/couch').then(r => r.json()).then(d => { if (window._ver && d.version !== window._ver) location.reload(); }).catch(() => {}); }, 3000);
 </script>
 </body>
 </html>

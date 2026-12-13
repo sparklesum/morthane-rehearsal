@@ -38,13 +38,23 @@ function check(cond, what) { console.log((cond ? 'OK   ' : 'FAIL ') + what); if 
   check(r.ok && r.on[0] === 'LG TV SSCR2', 'save couch layout');
   W.fake.on = ['Odyssey G5', 'DELL S2721']; W.send('screens');
   await wait(300);
-  // press COUCH key
+  // SCREENS key -> screens page -> COUCH
   P.handle({ event: 'keyDown', context: 'k0' }); P.handle({ event: 'keyUp', context: 'k0' });
+  check(P.X.page === 'screens', 'SCREENS opens the screens page');
+  P.handle({ event: 'keyDown', context: 'k2' }); P.handle({ event: 'keyUp', context: 'k2' });
   await wait(2500);
   check(sent.includes('loadlayout ' + path.join(W.DATA, 'couch.layout')), 'couch: loads the TV layout');
   check(sent.includes('setdev tv'), 'couch: sound to the TV');
   check(sent.includes('padmode 1'), 'couch: controller mouse on');
-  snap('HOME (couch mode)');
+  snap('SCREENS (couch mode)');
+  P.X.page = 'home';
+  // shared: monitors + TV
+  W.fake.on = ['Odyssey G5', 'DELL S2721', 'LG TV SSCR2'];
+  let r2 = await api('savelayout', { which: 'shared' });
+  check(r2.ok, 'save shared layout');
+  W.ev.emit('combo', { name: 'shared' });
+  await wait(2200);
+  check(W.fake.on.length === 3 && P.X.screens.on.length === 3, 'shared combo: monitors + TV');
   // controller combo back to desk
   W.ev.emit('combo', { name: 'desk' });
   await wait(1500);
@@ -95,7 +105,7 @@ function check(cond, what) { console.log((cond ? 'OK   ' : 'FAIL ') + what); if 
   await api('labels', { audio: 'GELUID' });
   P.X.page = 'home'; check(P.pages().keys[1].draw().label === 'GELUID', 'own key text works');
   const st = await api('state');
-  check(st.version === '1.4.0' && st.layouts.couch, 'setup page state');
+  check(st.version === '1.5.0' && st.layouts.couch, 'setup page state');
 
   // contact sheet
   const W1 = 4 * 150 + 10, rowH = 2 * 150 + 110 + 40;

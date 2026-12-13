@@ -682,6 +682,8 @@ namespace NeonDeck
             new[] { "mouse", ((int)(BACK | START)).ToString() },
             new[] { "couch", ((int)(BACK | UP)).ToString() },
             new[] { "desk", ((int)(BACK | DOWN)).ToString() },
+            new[] { "shared", ((int)(BACK | LEFT)).ToString() },
+            new[] { "shared", ((int)(BACK | RIGHT)).ToString() },
             new[] { "bigpicture", ((int)(BACK | Y)).ToString() },
             new[] { "xboxmode", ((int)(BACK | X)).ToString() },
             new[] { "hub", ((int)(BACK | A)).ToString() },
