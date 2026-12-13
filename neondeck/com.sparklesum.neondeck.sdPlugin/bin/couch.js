@@ -20,11 +20,16 @@ const JUNK = /\b(2160p|1080p|720p|480p|4k|uhd|hdr10?|dv|x26[45]|h\.?26[45]|hevc|
 
 function clean(name) {
   let n = name.replace(/\.(mkv|mp4|avi|m4v|mov|webm|ts|wmv|mpg|mpeg|flv)$/i, '').replace(/\[[^\]]*\]|\{[^}]*\}/g, ' ').replace(/[._]+/g, ' ');
-  const year = (n.match(/\(?((?:19|20)\d{2})\)?/) || [])[1];
-  n = n.replace(/\b(cd|disc|disk|dvd)\s*\d\b/gi, ' ').replace(JUNK, '');
-  if (year) n = n.split(year)[0];
+  n = n.replace(/\b(cd|disc|disk|dvd)\s*\d\b/gi, ' ').replace(/^\s*0\d\s*[-.)]?\s+(?=\D)/, '');     // "01 John Wick" -> "John Wick"
+  // the release year is the LAST year in the name (so "1984 1984 1080p" and "Blade Runner 2049 2017" work)
+  const years = [...n.matchAll(/\(?\b((?:19|20)\d{2})\b\)?/g)].filter(m => m.index > 0);
+  const y = years.length ? years[years.length - 1] : null;
+  let year = '';
+  if (y) { year = y[1]; n = n.slice(0, y.index); }
+  n = n.replace(JUNK, '');
+  n = n.split(/\s+-\s+/)[0];                                                             // "Title - Keanu Reeves" -> "Title"
   n = n.replace(/[()\-–]+\s*$/, '').replace(/\s+/g, ' ').trim();
-  return { title: n || name, year: year || '' };
+  return { title: n || name, year };
 }
 
 function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
@@ -111,7 +116,11 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
   const simplify = t => String(t || '').replace(/\b(the|a|an)\b/gi, ' ').replace(/[^a-z0-9]+/gi, ' ').trim();
   async function lookup(it) {
     const key = (settings().tmdbKey || '').trim(), show = it.kind === 'show';
-    const names = [...new Set([it.title, it.alt, it.title.split(/ - |: /)[0], simplify(it.title)].filter(x => x && x.length > 1))];
+    const noChapter = it.title.replace(/\b(chapter|part|vol(ume)?)\s*(1|one|i)\b/i, '').replace(/\s+/g, ' ').trim();
+    // brute force: the full title, the folder name, without "Chapter 1", then dropping words from the end
+    const words = it.title.split(' '), shorter = [];
+    for (let n = words.length - 1; n >= 2; n--) shorter.push(words.slice(0, n).join(' '));
+    const names = [...new Set([it.title, it.alt, noChapter, it.title.split(/ - |: /)[0], simplify(it.title), ...shorter].filter(x => x && x.length > 1))].slice(0, 8);
     if (key) {
       if (!tmdbGenres) { tmdbGenres = {}; for (const k of ['movie', 'tv']) { const g = await tmdb('genre/' + k + '/list'); for (const x of (g && g.genres) || []) tmdbGenres[x.id] = x.name; } }
       const tries = [];

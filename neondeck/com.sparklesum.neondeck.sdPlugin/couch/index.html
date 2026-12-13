@@ -234,6 +234,12 @@
   body.cyber .tile:focus .ic { stroke:#111; filter:none; transform:translate(-50%,-62%); }
   body.cyber .tile.wide:focus .ic { transform:translate(0,-62%); }
   body.cyber .tile:focus .bg { opacity:.35; mix-blend-mode:multiply; }
+  body.cyber .tile.poster:focus, body.cyber #dock .tile:focus { background: linear-gradient(90deg, var(--y) 0 .5vw, transparent .5vw), rgba(8,4,10,.9); outline:.25vw solid var(--y); outline-offset:-.25vw; }
+  body.cyber .tile.poster:focus .bg, body.cyber #dock .tile:focus .bg { opacity:1; mix-blend-mode:normal; }
+  body.cyber .tile.poster:focus .shade, body.cyber #dock .tile:focus .shade { display:block; }
+  body.cyber .tile.poster:focus .t, body.cyber #dock .tile:focus .t { color:var(--y); text-shadow:0 2px 10px #000; }
+  body.cyber .tile.poster:focus .s, body.cyber #dock .tile:focus .s { color:#fff; }
+  body.cyber .tile.poster:focus .ic.under { opacity:0; }
   body.cyber .tile:focus .shade { display:none; }
   body.cyber .tile::before { background:linear-gradient(115deg, transparent 30%, rgba(255,255,255,.5) 45%, transparent 55%); }
   @keyframes glitch { 0% { text-shadow:.25vw 0 var(--r), -.25vw 0 var(--cy); transform:translateX(.2vw); } 50% { text-shadow:-.2vw 0 var(--r), .2vw 0 var(--cy); transform:translateX(-.2vw); } 100% { text-shadow:none; transform:none; } }
