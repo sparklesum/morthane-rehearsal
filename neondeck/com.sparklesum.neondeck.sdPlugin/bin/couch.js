@@ -107,7 +107,10 @@ function createCouch({ W, settings, save, browserApps, focusOr }) {
       case 'hub': return appWindow('http://127.0.0.1:7790/couch', 'couch-browser');
       case 'youtube': {                                    // your own Brave (ad blocker, logged in): bring YouTube forward, or open it
         const b = browser(); if (!b) return false;
-        focusOr('YouTube', () => W.run(b, ['https://www.youtube.com']));
+        focusOr('YouTube', () => {
+          W.run(b, ['--new-window', 'https://www.youtube.com']);
+          for (const t of [1500, 3500]) setTimeout(() => W.send('focusmax YouTube'), t);   // Brave opens behind the hub: pull it forward
+        }, true);
         return true;
       }
       case 'prime': return appWindow('https://www.primevideo.com', 'couch-browser');

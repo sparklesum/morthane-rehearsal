@@ -64,8 +64,8 @@ const printer = createPrinter();
 printer.configure(S.printer);
 const updater = createUpdater(VERSION, f => W.open(f));
 // bring a window whose title contains `part` to the front; otherwise run `orElse`
-async function focusOr(part, orElse) { const wait = waitFor('focus', 2000); W.send('focus ' + part); const r = await wait; if (!r || !r.ok) orElse(); }
-const couch = createCouch({ W, settings: () => S, save: () => save(), focusOr: (p, f) => focusOr(p, f) });
+async function focusOr(part, orElse, max) { const wait = waitFor('focus', 2000); W.send((max ? 'focusmax ' : 'focus ') + part); const r = await wait; if (!r || !r.ok) orElse(); }
+const couch = createCouch({ W, settings: () => S, save: () => save(), focusOr: (p, f, m) => focusOr(p, f, m) });
 // The couch hub: bring its window to the front, or open it
 async function openHub() {
   const wait = waitFor('focus', 2000);
@@ -130,6 +130,7 @@ async function goMode(m) {
   const r = await wait;
   switching = false;
   if (!r || !r.ok) { flash('m-' + m, m === 'desk' ? 'FAILED' : 'TV OFF?', m === 'desk' ? 'code ' + (r ? r.code : '?') : 'turn the TV on', 3000); return; }
+  if (m !== 'couch') W.send('close Neon Couch');                                          // the TV screen is for couch mode only
   const toTv = (m === 'couch' && S.couch.sound) || (m === 'shared' && S.shared.sound === 'tv');
   const back = S.deskSound && S.deskSound !== S.roles.tv ? S.deskSound : S.roles.headphones || S.roles.soundbar;
   if (toTv && S.roles.tv) setTimeout(() => W.send('setdev ' + S.roles.tv), 1500);         // the TV's sound appears a moment after its picture

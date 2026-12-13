@@ -342,7 +342,7 @@ namespace NeonDeck
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
-        public static string Focus(string part)
+        public static string Focus(string part, bool max)
         {
             IntPtr found = IntPtr.Zero;
             EnumWindows(delegate (IntPtr h, IntPtr p)
@@ -353,10 +353,24 @@ namespace NeonDeck
                 return true;
             }, IntPtr.Zero);
             if (found == IntPtr.Zero) return "{\"t\":\"focus\",\"ok\":false}";
-            ShowWindow(found, 9);
+            ShowWindow(found, max ? 3 : 9);                                                // 3 = maximise, 9 = un-minimise
             keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero);   // Windows only lets us switch windows right after a key press
             SetForegroundWindow(found);
             return "{\"t\":\"focus\",\"ok\":true}";
+        }
+        [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+        // Close every visible window whose title contains `part`
+        public static void Close(string part)
+        {
+            var list = new List<IntPtr>();
+            EnumWindows(delegate (IntPtr h, IntPtr p)
+            {
+                if (!IsWindowVisible(h)) return true;
+                var sb = new StringBuilder(256); GetWindowText(h, sb, 256);
+                if (sb.ToString().IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0) list.Add(h);
+                return true;
+            }, IntPtr.Zero);
+            foreach (var h in list) PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero);   // WM_CLOSE
         }
 
         public static string Foreground()
@@ -925,7 +939,9 @@ namespace NeonDeck
                 case "key": Keys.Combo(job.Substring(4)); break;
                 case "padmouse": Pad.mode = x == "1" ? 1 : 0; break;
                 case "padmode": Pad.mode = int.Parse(x); break;
-                case "focus": Out.W(Proc.Focus(job.Substring(6))); break;
+                case "focus": Out.W(Proc.Focus(job.Substring(6), false)); break;
+                case "focusmax": Out.W(Proc.Focus(job.Substring(9), true)); break;
+                case "close": Proc.Close(job.Substring(6)); break;
                 case "fg": Out.W(Proc.Foreground()); break;
                 case "lock": Sys.Lock(); break;
                 case "sleep": Sys.Sleep(); break;
