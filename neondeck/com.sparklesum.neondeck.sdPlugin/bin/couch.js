@@ -168,7 +168,7 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
   function open(what) {
     const A = settings().apps;
     switch (what) {
-      case 'hub': return appWindow('http://127.0.0.1:7790/couch', 'couch-browser');
+      case 'hub': return appWindow('http://127.0.0.1:7790/couch', 'couch-browser', ['--autoplay-policy=no-user-gesture-required']);   // sounds from the start
       case 'youtube': {                                    // your own Brave (ad blocker, logged in): bring YouTube forward, or open it
         const b = browser(); if (!b) return false;
         focusOr('YouTube', () => {

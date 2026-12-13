@@ -195,6 +195,7 @@
   <div class="row"><label>Accent colour</label><span class="muted" style="font-size:12px">(for Calm and Neon)</span><span id="swatches"></span><input type="color" id="k_accent" onchange="saveLook()" style="width:48px;height:36px;background:none;border:1px solid var(--dim)"></div>
   <div class="row"><label><input type="checkbox" id="k_scan" onchange="saveLook()"> scan lines (old-screen stripes)</label></div>
   <div class="row"><label>Neon Couch (TV)</label><select id="k_hub" onchange="saveLook()"><option value="cyber">Cyberpunk menus</option><option value="glass">Glass (wallpaper, soft colours)</option></select></div>
+  <div class="row"><label><input type="checkbox" id="k_sounds" onchange="saveLook()"> Neon Couch makes sounds</label></div>
   <span class="msg" id="lookmsg"></span>
 </section>
 
@@ -223,7 +224,7 @@ function saveSlots() { act('slots', { slots: [0,1,2].map(i => $('s_' + i).value 
 function savePrinter() { act('printer', { ip: $('p_ip').value, serial: $('p_serial').value, code: $('p_code').value }, 'pmsg'); $('p_code').value = ''; }
 function saveApps() { act('apps', { studio: $('a_studio').value, reaper: $('a_reaper').value }, 'amsg'); }
 const SWATCH = ['#00d8ff', '#ff3b6b', '#ff8a00', '#fcee0a', '#39ff88', '#a974ff', '#e6e8ec'];
-function saveLook() { act('look', { style: $('k_style').value, accent: $('k_accent').value, scan: $('k_scan').checked, hub: $('k_hub').value }, 'lookmsg'); }
+function saveLook() { act('look', { style: $('k_style').value, accent: $('k_accent').value, scan: $('k_scan').checked, hub: $('k_hub').value, sounds: $('k_sounds').checked }, 'lookmsg'); }
 function pickColour(c) { $('k_accent').value = c; saveLook(); }
 function saveLabels() { const o = {}; for (const k of Object.keys(KEYS)) { const v = $('l_' + k).value.trim(); if (v) o[k] = v; } act('labels', o, 'lmsg'); }
 
@@ -269,7 +270,7 @@ async function load() {
   $('c_lib').value = S.library || ''; $('a_vlc').value = S.apps.vlc || ''; $('a_gog').value = S.apps.gog || '';
   $('a_studio').value = S.apps.studio || ''; $('a_reaper').value = S.apps.reaper || '';
   const lk = S.look || {};
-  $('k_style').value = lk.style || 'balanced'; $('k_accent').value = lk.accent || '#00d8ff'; $('k_scan').checked = lk.scan !== false; $('k_hub').value = lk.hub || 'cyber';
+  $('k_style').value = lk.style || 'balanced'; $('k_accent').value = lk.accent || '#00d8ff'; $('k_scan').checked = lk.scan !== false; $('k_hub').value = lk.hub || 'cyber'; $('k_sounds').checked = lk.sounds !== false;
   $('swatches').innerHTML = SWATCH.map(c => '<button type="button" title="' + c + '" onclick="pickColour(\'' + c + '\')" style="--accent:' + c + ';width:34px;height:34px;padding:0;background:' + c + ';margin-right:6px"></button>').join('');
   $('labels').innerHTML = Object.entries(KEYS).map(([k, d]) => '<div><label for="l_' + k + '">' + esc(d) + '</label><input type="text" id="l_' + k + '" maxlength="14" placeholder="' + esc(d) + '" value="' + esc((S.labels || {})[k] || '') + '"></div>').join('');
 }

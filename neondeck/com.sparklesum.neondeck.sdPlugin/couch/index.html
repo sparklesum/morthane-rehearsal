@@ -213,7 +213,7 @@ const ICON = {
   film:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/>',
   play:'<path d="M8 5l11 7-11 7z"/>', youtube:'<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/>',
   prime:'<path d="M3 15c5 3.5 13 3.5 18 0M17 14l4 1-1 4"/><path d="M5 5v6M5 5h3a2 2 0 0 1 0 4H5"/>',
-  music:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  music:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/><path d="M10 13v4M12 11v8M14 13v4"/>',
   folder:'<path d="M3 6h6l2 2h10v11H3z"/>', discord:'<path d="M6 7c4-2 8-2 12 0l2 9c-2 2-4 2.5-5 2.5l-1-2M6 7l-2 9c2 2 4 2.5 5 2.5l1-2M6 16c4 2 8 2 12 0"/><circle cx="9.5" cy="12" r="1"/><circle cx="14.5" cy="12" r="1"/>',
   tv:'<rect x="2" y="4" width="20" height="13" rx="1.5"/><path d="M8 21h8M12 17v4"/>', headphones:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/>',
   soundbar:'<rect x="2" y="9" width="20" height="6" rx="2"/><circle cx="7" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="17" cy="12" r="1"/>',
@@ -226,12 +226,33 @@ const ICON = {
   window:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8h18"/>',
   light:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
 };
+/* ---------- Sounds: short synth blips, made on the fly ---------- */
+let AC = null, soundOn = true;
+function sfx(kind) {
+  if (!soundOn) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const t = AC.currentTime, out = AC.createGain(); out.gain.value = 0.16; out.connect(AC.destination);
+    const tone = (f1, f2, dur, type, vol, delay = 0) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = type; o.frequency.setValueAtTime(f1, t + delay); o.frequency.exponentialRampToValueAtTime(f2, t + delay + dur);
+      g.gain.setValueAtTime(0.0001, t + delay); g.gain.exponentialRampToValueAtTime(vol, t + delay + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + delay + dur);
+      o.connect(g); g.connect(out); o.start(t + delay); o.stop(t + delay + dur + 0.02);
+    };
+    if (kind === 'move') tone(1900, 1500, 0.045, 'square', 0.25);
+    if (kind === 'open') { tone(520, 1040, 0.09, 'sawtooth', 0.35); tone(1040, 1560, 0.08, 'square', 0.25, 0.06); }
+    if (kind === 'back') tone(700, 260, 0.12, 'triangle', 0.6);
+    if (kind === 'error') { tone(220, 180, 0.12, 'square', 0.4); tone(220, 160, 0.14, 'square', 0.4, 0.15); }
+    if (kind === 'start') { [0, 0.07, 0.14].forEach((d, i) => tone(330 * (i + 2), 330 * (i + 2) * 1.5, 0.18, 'sine', 0.5, d)); }
+  } catch (e) {}
+}
 const svg = n => '<svg class="ic" viewBox="0 0 24 24">' + (ICON[n] || '') + '</svg>';
 let libGenre = '';
 let S = {}, LIB = null, view = 'home', libTab = 'recent', libShow = null, sleepArm = 0, lastFocus = {};
 
 function post(what, body) { return fetch('/api/' + what, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body || {}) }).then(r => r.json()).catch(() => ({ ok:false })); }
-function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 1800); }
+function toast(t) { if (/not|could|fail/i.test(t)) sfx('error'); const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 1800); }
 function tile(o) {
   return '<div class="tile' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' on' : '') + (o.c ? '' : ' glass') + '" tabindex="0" data-act="' + esc(o.act) + '"' + (o.data ? ' data-v="' + esc(o.data) + '"' : '') + (o.img ? ' data-img="' + esc(o.img) + '"' : '') + (o.lb ? ' data-lb="' + esc(o.lb) + '" data-year="' + esc(o.year || '') + '"' : '')
     + ' style="--c:' + esc(o.c || '#3b4252') + '" id="' + esc(o.id || o.act + (o.data || '')) + '">'
@@ -317,7 +338,7 @@ function focusFirst() {
 
 async function activate(el) {
   const a = el.dataset.act, v = el.dataset.v;
-  el.classList.remove('press'); void el.offsetWidth; el.classList.add('press');
+  el.classList.remove('press'); void el.offsetWidth; el.classList.add('press'); sfx('open');
   if (a === 'win') { toast('Switching to ' + el.querySelector('.t').textContent); post('couch-switch', { h:v }); return; }
   if (a === 'open') { toast('Opening…'); const r = await post('couch-open', { what:v }); if (!r.ok) toast('Not found on this PC'); }
   if (a === 'game') { toast('Starting game…'); post('couch-game', { id:v }); }
@@ -336,6 +357,7 @@ async function activate(el) {
   if (a === 'sleep') { if (Date.now() - sleepArm < 4000) { toast('Good night'); post('couch-sleep'); } else { sleepArm = Date.now(); toast('Press again to sleep'); } }
 }
 function back() {
+  if (view === 'lib') sfx('back');
   if (view === 'lib' && libShow) { libShow = null; library(); focusFirst(); return; }
   if (view === 'lib') { show('home'); }
 }
@@ -360,7 +382,7 @@ function move(dir) {
     const d = horiz ? main + side * 20 : main * 5 + side;   // left/right stays in the same row
     if (d < bestD) { bestD = d; best = t; }
   }
-  if (best) { best.focus({ preventScroll:true }); keepVisible(best); lastFocus[view] = best.id; }
+  if (best) { best.focus({ preventScroll:true }); keepVisible(best); lastFocus[view] = best.id; sfx('move'); }
 }
 // keep the chosen tile in view: rows slide sideways, the page slides up/down
 function parallax(el) { if (!el) return; const r = el.getBoundingClientRect(); const x = (r.left + r.width / 2) / innerWidth - .5, y = (r.top + r.height / 2) / innerHeight - .5; $('wall').style.transform = 'translate(' + (-x * 2.2) + '%,' + (-y * 1.6) + '%) scale(1.04)'; }
@@ -408,6 +430,7 @@ async function refresh() {
   window._ver = S.version;
   document.documentElement.style.setProperty('--a', S.accent || '#00d8ff');
   document.body.classList.toggle('cyber', S.hubStyle !== 'glass');
+  soundOn = S.sounds !== false;
   const m = S.media || {};
   $('c-media').innerHTML = m.title ? (m.playing ? '▶ ' : '❚❚ ') + '<b>' + esc(m.title) + '</b> ' + esc(m.artist || '') : 'nothing playing';
   $('c-pad').style.display = S.pad ? '' : 'none'; $('c-pad').innerHTML = 'Pad <b>' + esc(S.pad) + '</b>';
@@ -418,7 +441,8 @@ async function refresh() {
 setInterval(() => { const d = new Date(); $('clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }, 1000);
 (function () { let h = ''; for (let i = 0; i < 46; i++) { const z = 1 + Math.random() * 3; h += '<i class="dust" style="left:' + (Math.random() * 100) + 'vw;width:' + z + 'px;height:' + z + 'px;--o:' + (.15 + Math.random() * .45).toFixed(2) + ';--x:' + ((Math.random() - .5) * 18).toFixed(1) + 'vw;animation-duration:' + (14 + Math.random() * 26).toFixed(1) + 's;animation-delay:-' + (Math.random() * 40).toFixed(1) + 's"></i>'; } $('dust').innerHTML = h; })();
 (function () { const i = new Image(); i.onload = () => { $('wall').style.backgroundImage = 'url(/couch/wallpaper)'; }; i.onerror = () => { $('wall').style.background = 'radial-gradient(ellipse at 30% 20%, #1b2233, #08090c 70%)'; }; i.src = '/couch/wallpaper'; })();
-refresh().then(() => show('home'));
+refresh().then(() => { show('home'); sfx('start'); });
+window.addEventListener('focus', () => sfx('start'));
 // posters and scores arrive one by one in the background: keep the library up to date while it's open
 setInterval(() => {
   if (view !== 'lib' || !LIB) return;
