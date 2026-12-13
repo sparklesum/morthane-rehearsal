@@ -288,6 +288,9 @@ const fake = {
   in: [{ id: 'mic', name: 'Microphone (Arctis Nova 7)', def: true }],
   mv: 0.42, mm: false, iv: 0.8, im: false,
   apps: [{ exe: 'chrome.exe', name: 'Google Chrome', v: 0.8, m: false }, { exe: 'discord.exe', name: 'Discord', v: 0.6, m: false }, { exe: 'spotify.exe', name: 'Spotify', v: 1, m: false }],
+  windows: [{ h: '1001', pid: 9, exe: 'C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe', title: 'Lofi beats - YouTube - Brave', min: false },
+    { h: '1002', pid: 10, exe: 'C:\\Program Files\\VideoLAN\\VLC\\vlc.exe', title: 'Dune Part Two - VLC media player', min: true },
+    { h: '1003', pid: 11, exe: 'C:\\Windows\\explorer.exe', title: 'Program Manager', min: false }],
   on: ['Odyssey G5', 'DELL S2721'], all: ['Odyssey G5', 'DELL S2721', 'LG TV SSCR2'], layouts: {}, dark: true,
 };
 function startFake() {
@@ -309,6 +312,7 @@ function fakeCmd(cmd) {
   if (c === 'screens') ev.emit('screens', { t: 'screens', on: fake.on, all: fake.all });
   if (c === 'savelayout') { fake.layouts[cmd.slice(11)] = fake.on.slice(); ev.emit('saved', { t: 'saved', ok: true, file: cmd.slice(11), on: fake.on }); }
   if (c === 'loadlayout') { const l = fake.layouts[cmd.slice(11)]; if (l) fake.on = l.slice(); ev.emit('loaded', { t: 'loaded', ok: !!l, code: l ? 0 : -1 }); ev.emit('screens', { t: 'screens', on: fake.on, all: fake.all }); }
+  if (c === 'windows') ev.emit('windows', { t: 'windows', list: fake.windows });
   if (c === 'bright') ev.emit('bright', { t: 'bright', mons: [{ ok: true, v: 0.7 }, { ok: false, v: 0 }] });
   if (c === 'dark' || c === 'dark?') { if (c === 'dark') fake.dark = !fake.dark; ev.emit('dark', { t: 'dark', on: fake.dark }); }
 }

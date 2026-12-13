@@ -372,6 +372,39 @@ namespace NeonDeck
             }, IntPtr.Zero);
             return found;
         }
+        // The open windows, like the taskbar shows them
+        [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
+        [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int idx);
+        [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+        [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int v, int size);
+        public static string Windows()
+        {
+            var sb = new StringBuilder("{\"t\":\"windows\",\"list\":[");
+            bool first = true;
+            EnumWindows(delegate (IntPtr h, IntPtr p)
+            {
+                if (!IsWindowVisible(h) || GetWindow(h, 4) != IntPtr.Zero) return true;              // hidden, or a dialog of another window
+                if ((GetWindowLong(h, -20) & 0x80) != 0) return true;                                  // tool window
+                int cloaked; if (DwmGetWindowAttribute(h, 14, out cloaked, 4) == 0 && cloaked != 0) return true;
+                var t = new StringBuilder(256); GetWindowText(h, t, 256);
+                if (t.Length == 0) return true;
+                int pid; GetWindowThreadProcessId(h, out pid);
+                if (!first) sb.Append(','); first = false;
+                sb.Append("{\"h\":\"").Append(h.ToInt64()).Append("\",\"pid\":").Append(pid).Append(",\"exe\":").Append(Out.S(Path(pid)))
+                  .Append(",\"title\":").Append(Out.S(t.ToString())).Append(",\"min\":").Append(Out.B(IsIconic(h))).Append('}');
+                return true;
+            }, IntPtr.Zero);
+            return sb.Append("]}").ToString();
+        }
+        public static void FocusHandle(string h)
+        {
+            IntPtr w = new IntPtr(long.Parse(h));
+            if (IsIconic(w)) ShowWindow(w, 9);
+            keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero);
+            SetForegroundWindow(w);
+        }
+        public static void CloseHandle(string h) { PostMessage(new IntPtr(long.Parse(h)), 0x0010, IntPtr.Zero, IntPtr.Zero); }
+
         // place <window title>|<screen name>|<f11: 1 = make it full screen with F11>
         public static string Place(string arg)
         {
@@ -996,6 +1029,9 @@ namespace NeonDeck
                 case "focusmax": Out.W(Proc.Focus(job.Substring(9), true)); break;
                 case "close": Proc.Close(job.Substring(6)); break;
                 case "place": Out.W(Proc.Place(job.Substring(6))); break;
+                case "windows": Out.W(Proc.Windows()); break;
+                case "focushwnd": Proc.FocusHandle(x); break;
+                case "closehwnd": Proc.CloseHandle(x); break;
                 case "fg": Out.W(Proc.Foreground()); break;
                 case "lock": Sys.Lock(); break;
                 case "sleep": Sys.Sleep(); break;

@@ -95,6 +95,27 @@ W.ev.on('pad', m => { X.pad = m; });
 W.ev.on('media', m => { X.media = m; });
 W.ev.on('fg', m => { X.fg = m; watchGame(); });
 W.ev.on('combo', m => combo(m.name));
+// Open windows (for the Neon Couch taskbar), and games that open behind Neon get pulled to the front
+X.windows = []; const seenGames = new Set();
+W.ev.on('windows', m => {
+  X.windows = m.list || [];
+  for (const w of X.windows) {
+    if (!isGame({ exe: w.exe }) || seenGames.has(w.h)) continue;
+    seenGames.add(w.h);
+    if (modeNow() !== 'desk' && X.windowsReady) { W.send('focushwnd ' + w.h); setTimeout(() => W.send('focushwnd ' + w.h), 1500); }
+  }
+  X.windowsReady = true;                                   // games already open when Neon started are left alone
+});
+setInterval(() => { if (modeNow() !== 'desk') W.send('windows'); }, 2500);
+const SKIP_WIN = /\\(explorer|textinputhost|applicationframehost|streamdeck|neondeckhelper[^\\]*|searchhost|startmenuexperiencehost|shellexperiencehost|systemsettings|lockapp|nvcontainer|gamebar[^\\]*)\.exe$/i;
+const APPNAME = { 'brave.exe': 'Brave', 'msedge.exe': 'Edge', 'chrome.exe': 'Chrome', 'vlc.exe': 'VLC', 'steamwebhelper.exe': 'Steam', 'steam.exe': 'Steam', 'discord.exe': 'Discord', 'spotify.exe': 'Spotify', 'galaxyclient.exe': 'GOG Galaxy', 'bambu-studio.exe': 'Bambu Studio', 'reaper.exe': 'REAPER' };
+function taskbar() {
+  return X.windows.filter(w => !/Neon Couch/.test(w.title) && !SKIP_WIN.test(w.exe || '') || /\\explorer\.exe$/i.test(w.exe || '') && /Torrents|\\/.test(w.title))
+    .slice(0, 12).map(w => {
+      const exe = path.win32.basename(w.exe || '').toLowerCase(), game = isGame({ exe: w.exe });
+      return { h: w.h, kind: game ? 'game' : exe.replace(/\.exe$/, ''), name: game ? gameName({ exe: w.exe, title: w.title }) : (APPNAME[exe] || w.title), title: w.title, min: w.min };
+    });
+}
 W.ev.on('err', m => console.error('helper error', m.what, m.msg));
 printer.ev.on('change', () => {});
 
@@ -588,7 +609,7 @@ require('./server').start(PORT, {
       roles: Object.fromEntries(Object.entries(S.roles).filter(([, v]) => v && X.devices.out.find(d => d.id === v)).map(([k]) => [k, true])),
       media: X.media, pad: X.pad.on ? padText() : '', games: X.games.map(g => ({ id: g.id, name: g.name, cover: g.cover })),
       printer: printer.configured() ? { online: pv.online, state: pv.state, pct: pv.pct, left: pv.left ? fmtTime(pv.left) : '', name: pv.name, light: pv.light } : null,
-      last: (S.watched || []).filter(w => couch.inside(w.path))[0] || null, library: S.library,
+      last: (S.watched || []).filter(w => couch.inside(w.path))[0] || null, library: S.library, open: taskbar(),
     };
   },
   state: () => ({
@@ -604,6 +625,8 @@ require('./server').start(PORT, {
     if (what === 'library') { S.library = String(body.library || '').trim() || S.library; save(); return { ok: true, items: couch.scan().movies.length + couch.scan().shows.length }; }
     if (what === 'couch-open') { if (body.what === 'hub') { openHub(); return { ok: true }; } return { ok: couch.open(body.what) }; }
     if (what === 'couch-play') return couch.play(body.path);
+    if (what === 'couch-switch') { if (/^\d+$/.test(String(body.h))) W.send('focushwnd ' + body.h); return { ok: true }; }
+    if (what === 'couch-close') { if (/^\d+$/.test(String(body.h))) { W.send('closehwnd ' + body.h); setTimeout(() => { W.send('windows'); W.send('focus Neon Couch'); }, 800); } return { ok: true }; }
     if (what === 'couch-osk') { W.send('key win+ctrl+o'); return { ok: true }; }       // on-screen keyboard for the search box
     if (what === 'couch-letterboxd') { couch.letterboxd(body.title, body.year); return { ok: true }; }
     if (what === 'tmdb') { S.tmdbKey = String(body.key || '').trim(); save(); return { ok: true }; }
