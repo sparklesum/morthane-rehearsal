@@ -1,0 +1,42 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "com.sparklesum.neondeck",
+  "Name": "Neon Deck",
+  "Version": "1.0.0.0",
+  "Author": "Willem",
+  "Description": "Willem's PC deck for the Stream Deck +: couch/desk (TV) mode, sound devices and app volumes, gaming stats with FPS, Steam, Bambu Lab printer, media and Windows extras. Settings: http://127.0.0.1:7790",
+  "Icon": "imgs/plugin",
+  "Category": "Neon Deck",
+  "CategoryIcon": "imgs/category",
+  "CodePath": "bin/plugin.js",
+  "SDKVersion": 2,
+  "Software": { "MinimumVersion": "6.4" },
+  "OS": [ { "Platform": "windows", "MinimumVersion": "10" } ],
+  "Nodejs": { "Version": "20" },
+  "Actions": [
+    {
+      "UUID": "com.sparklesum.neondeck.key",
+      "Name": "Neon Key",
+      "Icon": "imgs/action",
+      "Tooltip": "Put this on all 8 keys.",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "UserTitleEnabled": false,
+      "States": [ { "Image": "imgs/key", "ShowTitle": false } ]
+    },
+    {
+      "UUID": "com.sparklesum.neondeck.dial",
+      "Name": "Neon Dial",
+      "Icon": "imgs/action",
+      "Tooltip": "Put this on all 4 dials.",
+      "Controllers": ["Encoder"],
+      "SupportedInMultiActions": false,
+      "UserTitleEnabled": false,
+      "Encoder": {
+        "layout": "layouts/strip.json",
+        "TriggerDescription": { "Rotate": "Change", "Push": "Mute / action", "Touch": "Switch app" }
+      },
+      "States": [ { "Image": "imgs/key", "ShowTitle": false } ]
+    }
+  ]
+}

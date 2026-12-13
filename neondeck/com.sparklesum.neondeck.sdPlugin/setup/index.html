@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NEON DECK // setup</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#07060d; --panel:#0d0b18; --cyan:#00f0ff; --pink:#ff2a6d; --yellow:#fcee0a; --green:#39ff88; --text:#e8f7ff; --grey:#7d8aa3; --dim:#2a3046; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 Bahnschrift, "Segoe UI", sans-serif;
+    background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0 1px, transparent 1px 4px), linear-gradient(90deg, rgba(0,240,255,.04) 1px, transparent 1px), linear-gradient(rgba(0,240,255,.04) 1px, transparent 1px);
+    background-size: auto, 48px 48px, 48px 48px; }
+  header { padding:28px 32px 18px; border-bottom:2px solid var(--cyan); display:flex; align-items:baseline; gap:18px; flex-wrap:wrap; }
+  h1 { margin:0; font-size:34px; letter-spacing:4px; color:var(--cyan); text-shadow: 3px 0 var(--pink); }
+  h1 b { color:var(--yellow); }
+  header .v { color:var(--grey); font-family:Consolas, monospace; }
+  nav { display:flex; gap:6px; flex-wrap:wrap; margin-left:auto; }
+  nav a { color:var(--grey); text-decoration:none; font-size:13px; letter-spacing:1px; padding:4px 10px; border:1px solid var(--dim); }
+  nav a:hover { color:var(--cyan); border-color:var(--cyan); }
+  main { max-width:1000px; margin:0 auto; padding:24px 24px 80px; }
+  section { background:var(--panel); border:1px solid var(--dim); margin:0 0 22px; padding:20px 24px;
+    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px); position:relative; }
+  section::before { content:""; position:absolute; left:0; top:0; width:6px; height:100%; background:var(--accent, var(--cyan)); }
+  h2 { margin:0 0 4px; font-size:20px; letter-spacing:3px; color:var(--accent, var(--cyan)); text-transform:uppercase; }
+  .kick { font-family:Consolas, monospace; color:var(--grey); font-size:12px; margin-bottom:14px; }
+  p { margin:6px 0 12px; color:#c4d3e6; }
+  ol { margin:8px 0 14px; padding-left:22px; color:#c4d3e6; } li { margin:4px 0; }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:10px 0; }
+  .row > label:first-child { min-width:150px; color:var(--grey); font-size:13px; letter-spacing:1px; text-transform:uppercase; }
+  input[type=text], input[type=password], select { background:#05040a; color:var(--text); border:1px solid var(--dim); padding:8px 10px; font:inherit; min-width:260px; }
+  input:focus, select:focus { outline:none; border-color:var(--cyan); }
+  button { background:transparent; color:var(--accent, var(--cyan)); border:1.5px solid var(--accent, var(--cyan)); padding:8px 16px; font:inherit; font-weight:bold; letter-spacing:2px;
+    text-transform:uppercase; cursor:pointer; clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); }
+  button:hover { background:var(--accent, var(--cyan)); color:var(--bg); }
+  button.big { padding:12px 22px; font-size:16px; }
+  .tag { display:inline-block; font-family:Consolas, monospace; font-size:12px; padding:2px 8px; background:var(--dim); color:var(--text); margin:2px 4px 2px 0; }
+  .tag.on { background:var(--accent, var(--cyan)); color:var(--bg); }
+  .ok { color:var(--green); } .bad { color:var(--pink); } .muted { color:var(--grey); }
+  .msg { font-family:Consolas, monospace; font-size:13px; min-height:1.2em; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media (max-width:760px) { .cols { grid-template-columns:1fr; } }
+  .step { border-left:2px solid var(--dim); padding:4px 0 4px 14px; margin:12px 0; }
+  .step b.n { color:var(--accent, var(--cyan)); font-family:Consolas, monospace; margin-right:6px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  td { padding:6px 8px; border-bottom:1px solid var(--dim); vertical-align:top; }
+  td:first-child { font-family:Consolas, monospace; color:var(--yellow); white-space:nowrap; width:1%; }
+  .labels { display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:8px 14px; }
+  .labels label { font-size:12px; color:var(--grey); letter-spacing:1px; text-transform:uppercase; display:block; }
+  .labels input { min-width:0; width:100%; }
+  #update { --accent: var(--green); display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>NEON<b>/</b>DECK</h1><span class="v" id="ver">…</span>
+  <nav><a href="#screens">screens</a><a href="#sound">sound</a><a href="#dials">dials</a><a href="#pad">controller</a><a href="#printer">printer</a><a href="#fps">fps</a><a href="#text">key text</a></nav>
+</header>
+<main>
+
+<section id="update">
+  <h2>Update ready</h2>
+  <div class="kick" id="updtext"></div>
+  <p>One click: the new plugin downloads and the Stream Deck app asks to install it. Click <b>Install</b> there. Your settings stay.</p>
+  <button class="big" onclick="act('update', {}, 'updmsg')">Update now</button> <span class="msg" id="updmsg"></span>
+</section>
+
+<section id="status">
+  <h2>Status</h2>
+  <div class="kick">// is everything running</div>
+  <div id="statusbox" class="msg">loading…</div>
+</section>
+
+<section id="screens" style="--accent: var(--yellow)">
+  <h2>Screens: desk &amp; couch</h2>
+  <div class="kick">// teach the deck your two setups once</div>
+  <p>Now on: <span id="onnow"></span></p>
+  <div class="step"><b class="n">01</b> Sit at your desk with both monitors on, arranged the way you like. Then click:
+    <div class="row"><button onclick="saveLayout('desk')">Save as DESK</button> <span class="msg" id="deskmsg"></span></div>
+    <div class="muted">Saved: <span id="desklay">not yet</span></div></div>
+  <div class="step"><b class="n">02</b> Turn the TV on. Open <a href="#" onclick="act('open', {url:'ms-settings:display'}); return false" style="color:var(--yellow)">Windows display settings</a>,
+    click the TV, and under <i>Multiple displays</i> choose <b>Show only on</b> the TV's number. Keep the changes. Then click:
+    <div class="row"><button onclick="saveLayout('couch')">Save as COUCH</button> <span class="msg" id="couchmsg"></span></div>
+    <div class="muted">Saved: <span id="couchlay">not yet</span></div></div>
+  <div class="step"><b class="n">03</b> Try it: <button onclick="act('test', {which:'desk'}, 'testmsg')">Desk</button> <button onclick="act('test', {which:'couch'}, 'testmsg')">Couch</button> <span class="msg" id="testmsg"></span>
+    <p class="muted">Tip: while the TV is the only screen, set its scaling (Display settings) to 250 or 300 %. Windows remembers that for the TV, so text is readable from the couch.</p></div>
+  <h2 style="margin-top:18px">Couch mode also…</h2>
+  <div class="row"><label><input type="checkbox" id="c_sound" onchange="saveCouch()"> switches the sound to the TV (and back at the desk)</label></div>
+  <div class="row"><label><input type="checkbox" id="c_mouse" onchange="saveCouch()"> turns the Xbox controller into a mouse</label></div>
+  <div class="row"><label>Then opens</label>
+    <select id="c_open" onchange="saveCouch()"><option value="none">nothing, just Windows</option><option value="bigpicture">Steam Big Picture</option><option value="xboxmode">Xbox mode (Win + F11)</option></select></div>
+</section>
+
+<section id="sound">
+  <h2>Sound devices</h2>
+  <div class="kick">// which Windows sound device is which</div>
+  <div id="roles"></div>
+  <div class="row"><button onclick="saveRoles()">Save</button> <span class="msg" id="rolemsg"></span></div>
+</section>
+
+<section id="dials">
+  <h2>Home dials</h2>
+  <div class="kick">// dial 1 is always the main volume; 2, 3 and 4 control one app each</div>
+  <p>"Automatic" picks the apps that are playing sound. On the deck you can also tap the touch strip above a dial to switch it to the next app.</p>
+  <div id="slots"></div>
+  <div class="row"><button onclick="saveSlots()">Save</button> <span class="msg" id="slotmsg"></span></div>
+</section>
+
+<section id="pad" style="--accent: var(--green)">
+  <h2>Xbox controller</h2>
+  <div class="kick">// works from the couch: hold the buttons for 1 second</div>
+  <table>
+    <tr><td>View + D-pad up</td><td>Couch mode (TV on, monitors off)</td></tr>
+    <tr><td>View + D-pad down</td><td>Desk mode</td></tr>
+    <tr><td>View + Menu</td><td>Controller mouse on / off</td></tr>
+    <tr><td>View + Y</td><td>Steam Big Picture open / close</td></tr>
+    <tr><td>View + X</td><td>Xbox mode (Win + F11)</td></tr>
+  </table>
+  <h2 style="margin-top:18px">As a mouse</h2>
+  <table>
+    <tr><td>Left stick</td><td>Move the pointer (hold RT = faster, LT = slower)</td></tr>
+    <tr><td>Right stick</td><td>Scroll</td></tr>
+    <tr><td>A / X</td><td>Left click (hold to drag) / right click</td></tr>
+    <tr><td>B</td><td>Escape (close a menu, leave full screen)</td></tr>
+    <tr><td>Y</td><td>On-screen keyboard</td></tr>
+    <tr><td>LB / RB</td><td>Previous / next browser tab</td></tr>
+    <tr><td>D-pad</td><td>Arrow keys</td></tr>
+    <tr><td>Menu</td><td>Start menu</td></tr>
+    <tr><td>View (alone)</td><td>All open windows</td></tr>
+    <tr><td>Left stick click</td><td>Enter</td></tr>
+  </table>
+  <p class="muted">The mouse switches itself off while a game, Big Picture or Xbox mode is in front, so it never gets in the way.</p>
+  <div id="padstate" class="msg"></div>
+</section>
+
+<section id="printer" style="--accent: var(--yellow)">
+  <h2>Bambu Lab P2S</h2>
+  <div class="kick">// live progress on the deck · only reads, plus pause/resume and the light</div>
+  <p>The deck can only talk to the printer in <b>LAN-only mode with Developer Mode on</b>. In that mode the Bambu Handy phone app and the cloud don't work. Bambu Studio keeps working over LAN.</p>
+  <ol>
+    <li>On the printer's screen: <b>Settings › Network</b> (WLAN): turn on <b>LAN Only</b>, then <b>Developer Mode</b>.</li>
+    <li>Write down the <b>IP address</b> and the <b>Access Code</b> shown there.</li>
+    <li>The <b>serial number</b> is under Settings › Device, or in Bambu Studio › Device.</li>
+  </ol>
+  <div class="row"><label>IP address</label><input type="text" id="p_ip" placeholder="192.168.1.50"></div>
+  <div class="row"><label>Serial number</label><input type="text" id="p_serial" placeholder="22E8AJ5…"></div>
+  <div class="row"><label>Access code</label><input type="password" id="p_code" placeholder="8 characters (leave empty to keep)"></div>
+  <div class="row"><button onclick="savePrinter()">Link printer</button> <button onclick="act('printer', {clear:true}, 'pmsg')" style="--accent:var(--pink)">Unlink</button> <span class="msg" id="pmsg"></span></div>
+  <div id="pstate" class="msg"></div>
+  <div class="row"><label>Bambu Studio</label><input type="text" id="a_studio" style="min-width:420px"></div>
+  <div class="row"><label>REAPER</label><input type="text" id="a_reaper" style="min-width:420px"></div>
+  <div class="row"><button onclick="saveApps()">Save paths</button> <span class="msg" id="amsg"></span></div>
+</section>
+
+<section id="fps" style="--accent: var(--green)">
+  <h2>FPS counter</h2>
+  <div class="kick">// shows on the GAMING page, which opens by itself when a game starts</div>
+  <p>CPU, RAM and GPU work straight away. For FPS the deck uses Intel's free <b>PresentMon</b>. Turning it on downloads it, and Windows asks <b>once</b> for permission (yes = add you to "Performance Log Users"). Then sign out of Windows and back in.</p>
+  <div class="row"><button onclick="act('fps', {}, 'fpsmsg')">Turn on FPS</button> <button onclick="act('fpsoff', {}, 'fpsmsg')" style="--accent:var(--pink)">Off</button> <span class="msg" id="fpsmsg"></span></div>
+  <div id="fpsstate" class="msg"></div>
+</section>
+
+<section id="text" style="--accent: var(--pink)">
+  <h2>Your own key text</h2>
+  <div class="kick">// leave empty for the normal text</div>
+  <div class="labels" id="labels"></div>
+  <div class="row"><button onclick="saveLabels()">Save text</button> <span class="msg" id="lmsg"></span></div>
+</section>
+
+</main>
+<script>
+const KEYS = { couch:'Couch', 'couch-desk':'Desk', audio:'Audio', gaming:'Gaming', steam:'Steam', printer:'Printer', media:'Media', system:'System', setup:'Setup',
+  'role-headphones':'Headphones', 'role-soundbar':'Soundbar', 'role-tv':'TV sound', micmute:'Mic', muteall:'Mute all',
+  gamebar:'Game Bar', clip:'Clip 30s', pad:'Controller', bigpicture:'Big Picture', library:'Library', downloads:'Downloads', friends:'Friends', screenshots:'Screenshots', xboxmode:'Xbox mode', store:'Store',
+  ppause:'Pause', plight:'Light', studio:'Studio', prev:'Prev', playpause:'Play', next:'Next', spotify:'Spotify', youtube:'YouTube', reaper:'REAPER', morthane:'Morthane',
+  snip:'Snip', clipboard:'Clipboard', hdr:'HDR', dark:'Dark', taskmgr:'Task Mgr', lock:'Lock', sleep:'Sleep', back:'Back' };
+let S = null, firstLoad = true;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function act(what, body, msgId) {
+  if (msgId) $(msgId).textContent = '…';
+  try {
+    const r = await (await fetch('/api/' + what, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body || {}) })).json();
+    if (msgId) { $(msgId).textContent = r.msg || (r.ok ? 'done ✓' : 'failed'); $(msgId).className = 'msg ' + (r.ok ? 'ok' : 'bad'); }
+    load(); return r;
+  } catch (e) { if (msgId) { $(msgId).textContent = 'Neon Deck is not running'; $(msgId).className = 'msg bad'; } }
+}
+async function saveLayout(which) { const r = await act('savelayout', { which }, which + 'msg'); if (r && r.ok) $(which + 'msg').textContent = 'saved: ' + r.on.join(' + '); }
+function saveCouch() { act('couch', { sound: $('c_sound').checked, mouse: $('c_mouse').checked, open: $('c_open').value }); }
+function saveRoles() { act('roles', { headphones: $('r_headphones').value, soundbar: $('r_soundbar').value, tv: $('r_tv').value }, 'rolemsg'); }
+function saveSlots() { act('slots', { slots: [0,1,2].map(i => $('s_' + i).value === '__own' ? $('s_own' + i).value.trim().toLowerCase() : $('s_' + i).value) }, 'slotmsg'); }
+function savePrinter() { act('printer', { ip: $('p_ip').value, serial: $('p_serial').value, code: $('p_code').value }, 'pmsg'); $('p_code').value = ''; }
+function saveApps() { act('apps', { studio: $('a_studio').value, reaper: $('a_reaper').value }, 'amsg'); }
+function saveLabels() { const o = {}; for (const k of Object.keys(KEYS)) { const v = $('l_' + k).value.trim(); if (v) o[k] = v; } act('labels', o, 'lmsg'); }
+
+async function load() {
+  try { S = await (await fetch('/api/state')).json(); } catch (e) { $('statusbox').innerHTML = '<span class="bad">Neon Deck is not running. Is the Stream Deck app open?</span>'; return; }
+  $('ver').textContent = 'v' + S.version + ' · ' + (S.mode === 'couch' ? 'COUCH MODE' : 'DESK MODE');
+  $('update').style.display = S.update && S.update.available ? 'block' : 'none';
+  if (S.update && S.update.available) $('updtext').textContent = '// v' + S.version + ' → v' + S.update.latest;
+  $('statusbox').innerHTML = [
+    'Windows helper: ' + (S.helper.ok ? '<span class="ok">running</span>' : '<span class="bad">' + esc(S.helper.error || 'starting…') + '</span>'),
+    'Controller: ' + (S.pad.on ? '<span class="ok">connected</span>' : '<span class="muted">not connected</span>'),
+    'Printer: ' + (S.printer.view.online ? '<span class="ok">online · ' + esc(S.printer.view.state) + '</span>' : '<span class="muted">' + esc(S.printer.view.error || (S.printer.ip ? 'offline' : 'not linked')) + '</span>'),
+    'Updates: ' + (S.update.error ? '<span class="muted">could not check (' + esc(S.update.error) + ')</span>' : S.update.available ? '<span class="ok">v' + esc(S.update.latest) + ' ready</span>' : '<span class="muted">up to date</span>'),
+  ].join('<br>');
+  $('onnow').innerHTML = (S.screens.on || []).map(n => '<span class="tag on">' + esc(n) + '</span>').join('') + ((S.screens.all || []).filter(n => !(S.screens.on || []).includes(n)).map(n => '<span class="tag">' + esc(n) + ' (off)</span>').join(''));
+  $('desklay').textContent = S.layouts.desk ? S.layouts.desk.join(' + ') : 'not yet';
+  $('couchlay').textContent = S.layouts.couch ? S.layouts.couch.join(' + ') : 'not yet';
+  $('padstate').textContent = S.pad.on ? 'Controller connected.' : 'No controller found right now (turn it on to use the combos).';
+  const p = S.printer.view;
+  $('pstate').innerHTML = !S.printer.ip ? '<span class="muted">not linked</span>' : p.online ? '<span class="ok">connected · ' + esc(p.state) + (p.state === 'RUNNING' ? ' · ' + p.pct + '%' : '') + '</span>' : '<span class="bad">' + esc(p.error || 'connecting…') + '</span>';
+  $('fpsstate').innerHTML = !S.fps.on ? '<span class="muted">off</span>' : S.fps.state === 'running' ? '<span class="ok">on</span>' : S.fps.state === 'denied' ? '<span class="bad">Windows says no yet: sign out and back in once</span>' : S.fps.state === 'missing' ? '<span class="bad">PresentMon missing: click Turn on FPS again</span>' : '<span class="ok">on (waiting for a game)</span>';
+  if (!firstLoad) return;
+  firstLoad = false;
+  $('c_sound').checked = S.couch.sound; $('c_mouse').checked = S.couch.mouse; $('c_open').value = S.couch.open || 'none';
+  const outs = S.devices.out || [];
+  $('roles').innerHTML = [['headphones','Headphones'],['soundbar','Soundbar / speakers'],['tv','TV']].map(([r, n]) =>
+    '<div class="row"><label>' + n + '</label><select id="r_' + r + '"><option value="">— none —</option>' + outs.map(d => '<option value="' + esc(d.id) + '"' + (S.roles[r] === d.id ? ' selected' : '') + '>' + esc(d.name) + '</option>').join('') + '</select></div>').join('');
+  const sess = S.sessions || [];
+  $('slots').innerHTML = [0,1,2].map(i => {
+    const cur = S.slots[i] || '';
+    const known = sess.some(s => s.exe === cur);
+    return '<div class="row"><label>Dial ' + (i + 2) + '</label><select id="s_' + i + '" onchange="$(\'s_own' + i + '\').style.display = this.value === \'__own\' ? \'\' : \'none\'"><option value="">Automatic</option>'
+      + sess.map(s => '<option value="' + esc(s.exe) + '"' + (cur === s.exe ? ' selected' : '') + '>' + esc(s.name) + ' (' + esc(s.exe) + ')</option>').join('')
+      + '<option value="__own"' + (cur && !known ? ' selected' : '') + '>Other app (type its .exe)…</option></select>'
+      + '<input type="text" id="s_own' + i + '" placeholder="discord.exe" value="' + (known ? '' : esc(cur)) + '" style="' + (cur && !known ? '' : 'display:none') + '"></div>';
+  }).join('');
+  $('p_ip').value = S.printer.ip || ''; $('p_serial').value = S.printer.serial || '';
+  if (S.printer.hasCode) $('p_code').placeholder = 'saved ✓ (leave empty to keep)';
+  $('a_studio').value = S.apps.studio || ''; $('a_reaper').value = S.apps.reaper || '';
+  $('labels').innerHTML = Object.entries(KEYS).map(([k, d]) => '<div><label for="l_' + k + '">' + esc(d) + '</label><input type="text" id="l_' + k + '" maxlength="14" placeholder="' + esc(d) + '" value="' + esc((S.labels || {})[k] || '') + '"></div>').join('');
+}
+load(); setInterval(load, 3000);
+</script>
+</body>
+</html>

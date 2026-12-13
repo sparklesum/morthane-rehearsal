@@ -1,0 +1,51 @@
+# Neon Deck (Willem's PC Stream Deck plugin). Lives on the "neondeck" branch only,
+# so it never touches the Morthane builds on main.
+# 1. On a real Windows machine: build the helper with Windows' own C# compiler and run the plugin for a moment.
+# 2. Package Neon-Deck.streamDeckPlugin and publish it as release "neondeck-v<version>" (not marked as latest,
+#    so Morthane's own "latest" downloads stay the same). The plugin's UPDATE key looks for these releases.
+name: neondeck
+
+on:
+  push:
+    branches: [neondeck]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build the helper with Windows' own C# compiler
+        shell: pwsh
+        run: |
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /platform:x64 /optimize+ /out:helper-test.exe neondeck/com.sparklesum.neondeck.sdPlugin/helper/helper.cs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          ./helper-test.exe --test
+      - name: The music script is valid PowerShell 5
+        shell: powershell
+        run: |
+          $null = [ScriptBlock]::Create((Get-Content -Raw neondeck/com.sparklesum.neondeck.sdPlugin/helper/media.ps1))
+          "ok"
+      - name: Run the plugin with the real helper
+        run: node neondeck/test/smoke-win.js
+
+  release:
+    needs: windows-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(node -p "require('./neondeck/com.sparklesum.neondeck.sdPlugin/manifest.json').Version.split('.').slice(0,3).join('.')")
+          if gh release view "neondeck-v$VER" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "neondeck-v$VER already exists: bump the version to publish"; exit 0; fi
+          cd neondeck && zip -r -X ../Neon-Deck.streamDeckPlugin com.sparklesum.neondeck.sdPlugin -x '*.DS_Store' && cd ..
+          gh release create "neondeck-v$VER" Neon-Deck.streamDeckPlugin --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+            --title "Neon Deck $VER" --notes "Willem's PC Stream Deck + plugin. Download Neon-Deck.streamDeckPlugin and double-click it."
