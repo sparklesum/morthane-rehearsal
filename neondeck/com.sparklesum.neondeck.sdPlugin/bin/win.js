@@ -313,4 +313,4 @@ function fakeCmd(cmd) {
   if (c === 'dark' || c === 'dark?') { if (c === 'dark') fake.dark = !fake.dark; ev.emit('dark', { t: 'dark', on: fake.dark }); }
 }
 
-module.exports = { IS_WIN, DATA, CACHE, ev, send, startHelper, startMedia, stats, wantNumbers, fpsStatus, enableFps, steamGames, open, run, exists, vdf, fake };
+module.exports = { regValue, IS_WIN, DATA, CACHE, ev, send, startHelper, startMedia, stats, wantNumbers, fpsStatus, enableFps, steamGames, open, run, exists, vdf, fake };

@@ -15,6 +15,7 @@ const { spawn } = require('child_process');
 
 const VIDEO = /\.(mkv|mp4|avi|m4v|mov|webm|ts|wmv|mpg|mpeg|flv)$/i;
 const IMAGE = /\.(jpe?g|png|webp)$/i;
+const EXTRA = /(^|[ ._\-\[(])(sample|samples|trailers?|teasers?|featurettes?|extras?|bonus|behind[ ._-]the[ ._-]scenes|deleted[ ._-]scenes?|interviews?|making[ ._-]of|specials?|shorts?)([ ._\-\])]|$)/i;
 const JUNK = /\b(2160p|1080p|720p|480p|4k|uhd|hdr10?|dv|x26[45]|h\.?26[45]|hevc|avc|web-?dl|web-?rip|webrip|web|bluray|blu-ray|brrip|bdrip|dvdrip|hdtv|hdrip|remux|proper|repack|extended|10bit|8bit|aac|ac3|dts|ddp?5\.1|atmos|nf|amzn|dsnp|hmax|yts|rarbg|multi|dual|subs?|nl|eng)\b.*$/i;
 
 function clean(name) {
@@ -31,18 +32,18 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
 
   function scan() {
     const root = settings().library;
-    if (cache.data && cache.root === root && Date.now() - cache.at < 60000) return cache.data;
+    if (cache.data && cache.root === root && Date.now() - cache.at < 60000) return finish(cache.data);
     const files = [];
     const walk = (dir, depth) => {
-      if (depth > 5 || files.length > 5000) return;
+      if (depth > 8 || files.length > 8000) return;
       let list = []; try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
       const pics = list.filter(d => d.isFile() && IMAGE.test(d.name)).map(d => d.name);
       for (const d of list) {
         const full = path.join(dir, d.name);
-        if (d.isDirectory()) { if (!/^(\$recycle\.bin|system volume information|sample|samples|featurettes|extras)$/i.test(d.name)) walk(full, depth + 1); continue; }
-        if (!VIDEO.test(d.name) || /sample/i.test(d.name)) continue;
+        if (d.isDirectory()) { if (!/^(\$recycle\.bin|system volume information)$/i.test(d.name) && !EXTRA.test(d.name)) walk(full, depth + 1); continue; }
+        if (!VIDEO.test(d.name) || EXTRA.test(d.name)) continue;
         let st; try { st = fs.statSync(full); } catch (e) { continue; }
-        if (st.size < 50 * 1024 * 1024) continue;                                 // trailers, samples
+        if (st.size < 50 * 1024 * 1024) continue;                                 // samples, clips
         const base = d.name.replace(/\.[^.]+$/, '').toLowerCase();
         const pic = pics.find(p => p.toLowerCase().startsWith(base)) || pics.find(p => /^(poster|folder|cover|movie)\./i.test(p)) || (pics.length === 1 && list.filter(x => VIDEO.test(x.name)).length === 1 ? pics[0] : null);
         files.push({ path: full, name: d.name, folder: path.basename(dir), size: st.size, added: st.mtimeMs, poster: pic ? path.join(dir, pic) : null });
@@ -59,6 +60,7 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
         s.episodes.push({ path: f.path, season: Number(m[2]), episode: Number(m[3]), title: 'S' + String(m[2]).padStart(2, '0') + 'E' + String(m[3]).padStart(2, '0') });
         s.added = Math.max(s.added, f.added); s.poster = s.poster || f.poster;
       } else {
+        if (f.size < 600 * 1024 * 1024) continue;                                   // a film is long: skip small clips
         const c = clean(f.name.length > 12 ? f.name : f.folder);
         movies.push({ kind: 'movie', title: c.title, year: c.year, path: f.path, added: f.added, poster: f.poster, size: f.size });
       }
@@ -68,10 +70,58 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
       root, ok: fs.existsSync(root),
       movies: movies.sort((a, b) => a.title.localeCompare(b.title)),
       shows: Object.values(shows).sort((a, b) => a.title.localeCompare(b.title)),
-      recent: [...movies, ...Object.values(shows)].sort((a, b) => b.added - a.added).slice(0, 24),
     };
     cache = { at: Date.now(), root, data };
-    return data;
+    return finish(data);
+  }
+
+  /* ---------- Posters, genres and scores from the internet (cached in meta.json) ----------
+     TMDB (free key on the setup page): poster, genres, score.  Without a key: Apple's iTunes search (poster, genre). */
+  const https = require('https');
+  const META = path.join(W.DATA, 'meta.json');
+  let meta = {}; try { meta = JSON.parse(fs.readFileSync(META, 'utf8')); } catch (e) {}
+  const queue = []; let busy = false, saveT = null;
+  const getJSON = url => new Promise(res => {
+    https.get(url, { headers: { 'User-Agent': 'NeonDeck' }, timeout: 10000 }, r => { const c = []; r.on('data', d => c.push(d)); r.on('end', () => { try { res(JSON.parse(Buffer.concat(c))); } catch (e) { res(null); } }); })
+      .on('error', () => res(null)).on('timeout', function () { this.destroy(); });
+  });
+  let tmdbGenres = null;
+  async function lookup(it) {
+    const key = (settings().tmdbKey || '').trim(), q = encodeURIComponent(it.title), show = it.kind === 'show';
+    if (key) {
+      if (!tmdbGenres) { tmdbGenres = {}; for (const k of ['movie', 'tv']) { const g = await getJSON('https://api.themoviedb.org/3/genre/' + k + '/list?api_key=' + key); for (const x of (g && g.genres) || []) tmdbGenres[x.id] = x.name; } }
+      const r = await getJSON('https://api.themoviedb.org/3/search/' + (show ? 'tv' : 'movie') + '?api_key=' + key + '&query=' + q + (it.year && !show ? '&year=' + it.year : ''));
+      const m = r && r.results && r.results[0];
+      if (m) return { poster: m.poster_path ? 'https://image.tmdb.org/t/p/w342' + m.poster_path : null, genres: (m.genre_ids || []).map(id => tmdbGenres[id]).filter(Boolean), score: m.vote_average ? Math.round(m.vote_average * 10) / 10 : null, src: 'tmdb' };
+      return { src: 'tmdb' };
+    }
+    const r = await getJSON('https://itunes.apple.com/search?country=US&limit=5&entity=' + (show ? 'tvSeason' : 'movie') + '&term=' + q);
+    const list = (r && r.results) || [];
+    const m = list.find(x => it.year && String(x.releaseDate || '').startsWith(it.year)) || list[0];
+    if (m) return { poster: (m.artworkUrl100 || '').replace(/100x100bb/, '400x600bb') || null, genres: m.primaryGenreName ? [m.primaryGenreName] : [], score: null, src: 'itunes' };
+    return { src: 'itunes' };
+  }
+  function pump() {
+    if (busy || !queue.length) return;
+    busy = true;
+    const it = queue.shift(), k = it.kind + ':' + it.title.toLowerCase() + ':' + (it.year || '');
+    lookup(it).then(m => { meta[k] = Object.assign({ at: Date.now() }, m); clearTimeout(saveT); saveT = setTimeout(() => { try { fs.writeFileSync(META, JSON.stringify(meta)); } catch (e) {} }, 2000); })
+      .finally(() => { busy = false; setTimeout(pump, settings().tmdbKey ? 300 : 3200); });   // gentle on the free services
+  }
+  function withMeta(it) {
+    const k = it.kind + ':' + it.title.toLowerCase() + ':' + (it.year || ''), m = meta[k];
+    const wantSrc = settings().tmdbKey ? 'tmdb' : 'itunes';
+    if ((!m || m.src !== wantSrc) && !queue.find(q => q.title === it.title && q.kind === it.kind)) { queue.push(it); pump(); }
+    return Object.assign({}, it, { art: m && m.poster || null, genres: m && m.genres || [], score: m && m.score || null });
+  }
+
+  // add posters / genres / scores, and the "recently added" and "top rated" lists
+  function finish(d) {
+    const movies = d.movies.map(withMeta), shows = d.shows.map(withMeta), all = [...movies, ...shows];
+    const genres = [...new Set(all.flatMap(x => x.genres))].sort();
+    return { root: d.root, ok: d.ok, movies, shows, genres,
+      recent: all.slice().sort((a, b) => b.added - a.added).slice(0, 30),
+      top: all.filter(x => x.score).sort((a, b) => b.score - a.score).slice(0, 30) };
   }
 
   const inside = p => { const root = path.resolve(settings().library); const f = path.resolve(String(p || '')); return f.toLowerCase().startsWith(root.toLowerCase() + path.sep.toLowerCase()); };
@@ -102,6 +152,19 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
     return W.run(b, ['--app=' + url, '--start-fullscreen', '--no-first-run', '--user-data-dir=' + path.join(W.DATA, profile), ...extra]);
   }
 
+  function bigPicture() {
+    if (process.platform !== 'win32') return W.open('steam://open/bigpicture');
+    require('child_process').execFile('tasklist', ['/FI', 'IMAGENAME eq steam.exe', '/NH'], { windowsHide: true }, async (e, out) => {
+      if (/steam\.exe/i.test(String(out))) return W.open('steam://open/bigpicture');
+      const exe = (await W.regValue('HKCU\\Software\\Valve\\Steam', 'SteamExe')).replace(/\//g, '\\');
+      if (!exe || !W.run(exe, ['-gamepadui'])) W.open('steam://open/bigpicture');      // -gamepadui = start in Big Picture
+    });
+  }
+  function letterboxd(title, year) {
+    const b = browser(), url = 'https://letterboxd.com/search/films/' + encodeURIComponent(String(title) + (year ? ' ' + year : '')) + '/';
+    if (b) W.run(b, ['--new-window', url]); else W.open(url);
+    bring('Letterboxd', false);
+  }
   function open(what) {
     const A = settings().apps;
     switch (what) {
@@ -116,7 +179,7 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
         return true;
       }
       case 'prime': bring('Prime Video', false); return appWindow('https://www.primevideo.com', 'couch-browser');
-      case 'bigpicture': W.open('steam://open/bigpicture'); bring('Big Picture', false); return true;
+      case 'bigpicture': bigPicture(); bring('Big Picture', false); return true;
       case 'xboxmode': W.send('key win+f11'); return true;
       case 'gog': bring('GOG Galaxy', false); return W.run(A.gog);
       case 'spotify': W.open('spotify:'); bring('Spotify', false); return true;
@@ -139,6 +202,6 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
       });
     });
   }
-  return { scan, play, open, inside, browserApps, wallpaper };
+  return { scan, play, open, inside, browserApps, wallpaper, letterboxd, bigPicture };
 }
 module.exports = { createCouch, clean };

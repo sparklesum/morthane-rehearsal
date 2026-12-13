@@ -94,6 +94,9 @@
     <select id="c_open" onchange="saveCouch()"><option value="none">nothing, just Windows</option><option value="bigpicture">Steam Big Picture</option><option value="xboxmode">Xbox mode (Win + F11)</option><option value="hub">Neon Couch hub (recommended)</option></select></div>
   <div class="row"><label>Films &amp; series</label><input type="text" id="c_lib" style="min-width:320px"> <button onclick="act('library', {library: $('c_lib').value}, 'libmsg')">Save folder</button> <span class="msg" id="libmsg"></span></div>
   <div class="row"><label><input type="checkbox" id="s_hub" onchange="act('shared', {hub: this.checked})"> shared mode opens Neon Couch on the TV</label></div>
+  <div class="row"><label>Found</label><span id="libcount" class="msg"></span></div>
+  <div class="row"><label>TMDB key</label><input type="password" id="t_key" placeholder="optional: free key for scores + better posters"> <button onclick="act('tmdb', {key: $('t_key').value}, 'tmsg'); $('t_key').value=''">Save key</button> <span class="msg" id="tmsg"></span></div>
+  <p class="muted">Free key: make an account on themoviedb.org › Settings › API › request an API key (personal use). Paste the "API Key" here. Without it, posters and genres come from Apple's iTunes search.</p>
   <div class="row"><label>VLC</label><input type="text" id="a_vlc" style="min-width:420px"></div>
   <div class="row"><label>GOG Galaxy</label><input type="text" id="a_gog" style="min-width:420px"> <button onclick="act('apps', {vlc: $('a_vlc').value, gog: $('a_gog').value}, 'libmsg')">Save paths</button></div>
 </section>
@@ -234,6 +237,8 @@ async function load() {
   $('padstate').textContent = S.pad.on ? 'Controller connected.' : 'No controller found right now (turn it on to use the combos).';
   const p = S.printer.view;
   $('pstate').innerHTML = !S.printer.ip ? '<span class="muted">not linked</span>' : p.online ? '<span class="ok">connected · ' + esc(p.state) + (p.state === 'RUNNING' ? ' · ' + p.pct + '%' : '') + '</span>' : '<span class="bad">' + esc(p.error || 'connecting…') + '</span>';
+  const lc = S.libraryCount;
+  $('libcount').innerHTML = !lc ? '' : !lc.ok ? '<span class="bad">folder not found</span>' : '<span class="ok">' + lc.films + ' films, ' + lc.series + ' series</span>' + (S.hasTmdb ? ' <span class="muted">· TMDB key saved</span>' : '');
   $('fpsstate').innerHTML = !S.fps.on ? '<span class="muted">off</span>' : S.fps.state === 'running' ? '<span class="ok">on</span>' : S.fps.state === 'denied' ? '<span class="bad">Windows says no yet: sign out and back in once</span>' : S.fps.state === 'missing' ? '<span class="bad">PresentMon missing: click Turn on FPS again</span>' : '<span class="ok">on (waiting for a game)</span>';
   if (!firstLoad) return;
   firstLoad = false;

@@ -73,7 +73,7 @@ const tvScreen = () => (S.layouts.couch || [])[0] || '';
 // in shared mode put it on the TV
 function bring(title, fullscreen) {
   for (const t of [1200, 3000, 6000]) setTimeout(() => {
-    if (modeNow() === 'shared' && tvScreen()) W.send('place ' + title + '|' + tvScreen() + '|' + (fullscreen ? 1 : 0));
+    if (modeNow() !== 'desk' && tvScreen()) W.send('place ' + title + '|' + tvScreen() + '|' + (fullscreen ? 1 : 0));
     else W.send('focus ' + title);
   }, t);
 }
@@ -82,7 +82,7 @@ async function openHub() {
   W.send('focus Neon Couch');
   const r = await wait;
   if (!r || !r.ok) couch.open('hub');
-  if (modeNow() === 'shared') bring('Neon Couch', true);
+  bring('Neon Couch', true);                                       // pull it forward and make sure it's full screen
 }
 
 W.ev.on('helper', m => { X.helper = m; draw(); });
@@ -148,7 +148,7 @@ async function goMode(m) {
   else if (m === 'desk' && S.couch.sound && back) setTimeout(() => W.send('setdev ' + back), 800);
   X.mouseManual = null;
   if (m === 'couch') {
-    if (S.couch.open === 'bigpicture') setTimeout(() => W.open('steam://open/bigpicture'), 2500);
+    if (S.couch.open === 'bigpicture') setTimeout(() => couch.open('bigpicture'), 2500);
     if (S.couch.open === 'xboxmode') setTimeout(() => W.send('key win+f11'), 2500);
     if (S.couch.open === 'hub') setTimeout(openHub, 2500);
   }
@@ -163,7 +163,7 @@ function combo(name) {
   else if (name === 'desk') goDesk();
   else if (name === 'shared') goShared();
   else if (name === 'mouse') { X.mouseManual = !X.mouse; }
-  else if (name === 'bigpicture') { if (isBigPicture()) W.open('steam://close/bigpicture'); else couch.open('bigpicture'); }
+  else if (name === 'bigpicture') { if (isBigPicture()) W.open('steam://close/bigpicture'); else if (modeNow() !== 'desk') couch.open('bigpicture'); }
   else if (name === 'xboxmode') W.send('key win+f11');
   else if (name === 'hub') openHub();
   else if (name === 'guide') { if (modeNow() !== 'desk' && !(X.fg.full && isGame(X.fg))) openHub(); }   // Xbox button: Neon Couch (not at the desk, not in a game)
@@ -594,7 +594,8 @@ require('./server').start(PORT, {
   state: () => ({
     version: VERSION, helper: X.helper, devices: X.devices, roles: S.roles, screens: X.screens, layouts: S.layouts, couch: S.couch, shared: S.shared, mode: modeNow(),
     printer: { ip: S.printer.ip, serial: S.printer.serial, hasCode: !!S.printer.code, view: printer.view() },
-    fps: { on: S.fps, ...W.fpsStatus() }, pad: X.pad, update: updater.st, labels: S.labels, look: S.look, apps: S.apps, library: S.library,
+    fps: { on: S.fps, ...W.fpsStatus() }, pad: X.pad, update: updater.st, labels: S.labels, look: S.look, apps: S.apps, library: S.library, hasTmdb: !!S.tmdbKey,
+    libraryCount: (() => { try { const l = couch.scan(); return { films: l.movies.length, series: l.shows.length, ok: l.ok }; } catch (e) { return null; } })(),
     slots: S.slots, sessions: (X.audio.apps || []).map(a => ({ exe: a.exe, name: a.name })),
   }),
   async act(what, body) {
@@ -603,6 +604,8 @@ require('./server').start(PORT, {
     if (what === 'library') { S.library = String(body.library || '').trim() || S.library; save(); return { ok: true, items: couch.scan().movies.length + couch.scan().shows.length }; }
     if (what === 'couch-open') { if (body.what === 'hub') { openHub(); return { ok: true }; } return { ok: couch.open(body.what) }; }
     if (what === 'couch-play') return couch.play(body.path);
+    if (what === 'couch-letterboxd') { couch.letterboxd(body.title, body.year); return { ok: true }; }
+    if (what === 'tmdb') { S.tmdbKey = String(body.key || '').trim(); save(); return { ok: true }; }
     if (what === 'couch-dev') { const id = S.roles[body.role]; if (id) W.send('setdev ' + id); return { ok: !!id }; }
     if (what === 'couch-vol') { setMaster(X.audio.mv + Number(body.d || 0)); return { ok: true }; }
     if (what === 'couch-mute') { W.send('mmute t'); return { ok: true }; }

@@ -868,6 +868,7 @@ namespace NeonDeck
                 if ((down & A) != 0) Keys.Combo("enter");
                 if ((down & B) != 0) Keys.Combo("esc");
                 if ((down & X) != 0) Keys.Combo("backspace");
+                if ((down & Y) != 0) Keys.Combo("f2");                               // Neon Couch: Letterboxd page of the film
                 if ((down & START) != 0) Keys.Combo("win");
                 if ((down & LB) != 0) Keys.Combo("pgup");
                 if ((down & RB) != 0) Keys.Combo("pgdn");

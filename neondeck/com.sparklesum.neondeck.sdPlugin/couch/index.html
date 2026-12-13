@@ -88,12 +88,15 @@
   @keyframes press { 40% { transform:scale(1.02); filter:brightness(1.5); } }
   h2.enter { animation:enter .5s ease both; animation-delay:var(--d); }
   @keyframes shine { to { transform:translateX(120%); } }
+  .score { position:absolute; top:.8vw; right:.8vw; font-size:.95vw; font-weight:700; padding:.2vh .5vw; background:rgba(0,0,0,.65); border:1px solid rgba(255,255,255,.25); color:#ffd84a; z-index:1; }
+  body.cyber .score { border-radius:0; border-color:var(--y); font-family:'Share Tech Mono', monospace; }
   .bar { position:absolute; left:0; bottom:0; height:.45vh; background:var(--a); }
   .grid { display:flex; flex-wrap:wrap; gap:1.4vw; padding:1.2vw .5vw; }
   .tabs { display:flex; gap:1vw; margin:1vh 0 .5vh; }
   .tabs .tile { height:6vh; width:auto; min-width:11vw; justify-content:center; align-items:center; border-radius:99px; background:var(--glass); }
   .tabs .tile.on { background:color-mix(in srgb, var(--a) 35%, var(--glass)); }
   .tabs .tile .t { font-size:1.1vw; }
+  #genres .tile { min-width:0; height:4.6vh; padding:0 1.2vw; } #genres .tile .t { font-size:.9vw; }
   .hint { font-size:.9vw; color:var(--grey); display:flex; gap:1.2vw; margin-left:2vw; }
   .hint b { color:var(--text); background:var(--glass); border:1px solid var(--edge); border-radius:.4vw; padding:0 .5vw; margin-right:.4vw; }
   .toast { position:fixed; z-index:5; left:50%; bottom:7vh; transform:translateX(-50%) translateY(1vh); background:var(--glass); backdrop-filter:blur(18px); border:1px solid var(--edge); border-radius:99px; padding:1.2vh 2.2vw; font-size:1.2vw; opacity:0; transition:opacity .2s, transform .2s; }
@@ -162,7 +165,7 @@
 <div class="fog a"></div><div class="fog b"></div><div id="dust"></div>
 <header>
   <div class="logo">NEON<b>/</b>COUCH</div>
-  <div class="hint"><span><b>A</b>open</span><span><b>B</b>back</span><span><b>Xbox</b>this screen</span></div>
+  <div class="hint"><span><b>A</b>open</span><span><b>B</b>back</span><span><b>Y</b>Letterboxd</span><span><b>Xbox</b>this screen</span></div>
   <div class="chips">
     <div class="chip" id="c-media"></div>
     <div class="chip" id="c-pad"></div>
@@ -175,6 +178,7 @@
   <section class="view hidden" id="lib">
     <h2><i>//</i><span id="libtitle">Films &amp; series</span></h2>
     <div class="tabs" id="tabs"></div>
+    <div class="tabs" id="genres"></div>
     <div class="rows"><div class="grid" id="grid"></div></div>
   </section>
 </main>
@@ -202,15 +206,16 @@ const ICON = {
   light:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
 };
 const svg = n => '<svg class="ic" viewBox="0 0 24 24">' + (ICON[n] || '') + '</svg>';
+let libGenre = '';
 let S = {}, LIB = null, view = 'home', libTab = 'recent', libShow = null, sleepArm = 0, lastFocus = {};
 
 function post(what, body) { return fetch('/api/' + what, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body || {}) }).then(r => r.json()).catch(() => ({ ok:false })); }
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 1800); }
 function tile(o) {
-  return '<div class="tile' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' on' : '') + (o.c ? '' : ' glass') + '" tabindex="0" data-act="' + esc(o.act) + '"' + (o.data ? ' data-v="' + esc(o.data) + '"' : '') + (o.img ? ' data-img="' + esc(o.img) + '"' : '')
+  return '<div class="tile' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' on' : '') + (o.c ? '' : ' glass') + '" tabindex="0" data-act="' + esc(o.act) + '"' + (o.data ? ' data-v="' + esc(o.data) + '"' : '') + (o.img ? ' data-img="' + esc(o.img) + '"' : '') + (o.lb ? ' data-lb="' + esc(o.lb) + '" data-year="' + esc(o.year || '') + '"' : '')
     + ' style="--c:' + esc(o.c || '#3b4252') + '" id="' + esc(o.id || o.act + (o.data || '')) + '">'
     + (o.img ? '<div class="bg" style="background-image:url(\'' + esc(o.img) + '\')"></div><div class="shade"></div>' : '') + (o.icon && !o.img ? svg(o.icon) : '')
-    + '<div class="t">' + esc(o.t) + '</div>' + (o.s ? '<div class="s">' + esc(o.s) + '</div>' : '') + (o.bar != null ? '<div class="bar" style="width:' + Math.round(o.bar * 100) + '%"></div>' : '') + '</div>';
+    + (o.score ? '<div class="score">★ ' + esc(o.score) + '</div>' : '') + '<div class="t">' + esc(o.t) + '</div>' + (o.s ? '<div class="s">' + esc(o.s) + '</div>' : '') + (o.bar != null ? '<div class="bar" style="width:' + Math.round(o.bar * 100) + '%"></div>' : '') + '</div>';
 }
 const img = p => p ? '/couch/img?p=' + encodeURIComponent(p) : null;
 const fname = p => String(p || '').split('\\').pop().replace(/\.[^.]+$/, '');
@@ -246,12 +251,18 @@ function library() {
     return;
   }
   $('libtitle').textContent = 'Films & series';
-  $('tabs').innerHTML = [['recent', 'Recently added'], ['shows', 'Series (' + LIB.shows.length + ')'], ['movies', 'Films (' + LIB.movies.length + ')']].map(([k, t]) => tile({ act:'tab', data:k, t, on:libTab === k, id:'tab' + k })).join('');
-  const items = LIB[libTab] || [];
-  $('grid').innerHTML = items.length ? items.map((it, i) => it.kind === 'show'
-      ? tile({ act:'show', data:String(LIB.shows.indexOf(it)), icon:'show', img:img(it.poster), t:it.title, s:it.episodes.length + ' episodes', cls:'poster', c:'#7c5cbf', id:'it' + libTab + i })
-      : tile({ act:'play', data:it.path, icon:'film', img:img(it.poster), t:it.title, s:it.year, cls:'poster', c:'#c0566e', id:'it' + libTab + i })).join('')
-    : '<div class="empty">Nothing here yet.</div>';
+  const tabs = [['recent', 'Recently added'], ...(LIB.top.length ? [['top', 'Top rated']] : []), ['shows', 'Series (' + LIB.shows.length + ')'], ['movies', 'Films (' + LIB.movies.length + ')']];
+  $('tabs').innerHTML = tabs.map(([k, t]) => tile({ act:'tab', data:k, t, on:libTab === k && !libGenre, id:'tab' + k })).join('');
+  $('genres').innerHTML = LIB.genres.length ? LIB.genres.map(g => tile({ act:'genre', data:g, t:g, on:libGenre === g, id:'g-' + g.replace(/\W/g, '') })).join('') : '';
+  const pool = libGenre ? [...LIB.movies, ...LIB.shows].filter(x => x.genres.includes(libGenre)).sort((a, b) => (b.score || 0) - (a.score || 0)) : (LIB[libTab] || []);
+  $('grid').innerHTML = pool.length ? pool.map((it, i) => {
+    const pic = it.poster ? img(it.poster) : it.art;
+    const badge = it.score ? '★ ' + it.score.toFixed(1) : '';
+    const sub = [it.kind === 'show' ? it.episodes.length + ' ep.' : it.year, (it.genres || [])[0]].filter(Boolean).join(' · ');
+    return it.kind === 'show'
+      ? tile({ act:'show', data:String(LIB.shows.findIndex(x => x.title === it.title)), icon:'show', img:pic, t:it.title, s:sub, cls:'poster', c:'#7c5cbf', id:'it' + i, lb:it.title, score:it.score ? it.score.toFixed(1) : '' })
+      : tile({ act:'play', data:it.path, icon:'film', img:pic, t:it.title, s:sub, cls:'poster', c:'#c0566e', id:'it' + i, lb:it.title, year:it.year, score:it.score ? it.score.toFixed(1) : '' });
+  }).join('') : '<div class="empty">Nothing here yet.</div>';
   stagger($('lib'));
 }
 
@@ -276,7 +287,8 @@ async function activate(el) {
   if (a === 'game') { toast('Starting game…'); post('couch-game', { id:v }); }
   if (a === 'play') { toast('Starting VLC…'); const r = await post('couch-play', { path:v }); if (!r.ok) toast(r.msg || 'Could not play'); }
   if (a === 'library') { libShow = null; lastFocus.home = el.id; show('lib'); }
-  if (a === 'tab') { libTab = v; library(); focusFirst(); }
+  if (a === 'tab') { libTab = v; libGenre = ''; library(); focusFirst(); }
+  if (a === 'genre') { libGenre = libGenre === v ? '' : v; library(); const g = document.getElementById(el.id); if (g) g.focus(); }
   if (a === 'show') { lastFocus.lib = el.id; libShow = LIB.shows[Number(v)]; library(); $('grid').querySelector('.tile') && $('grid').querySelector('.tile').focus(); }
   if (a === 'dev') { await post('couch-dev', { role:v }); toast('Sound: ' + el.querySelector('.t').textContent); refresh(); }
   if (a === 'vol') { await post('couch-vol', { d:Number(v) }); refresh(); }
@@ -338,6 +350,7 @@ document.addEventListener('keydown', e => {
   if (k) { e.preventDefault(); move(k); }
   else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (document.activeElement.classList.contains('tile')) activate(document.activeElement); }
   else if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); back(); }
+  else if (e.key === 'F2') { e.preventDefault(); const t = document.activeElement; if (t && t.dataset.lb) { toast('Letterboxd: ' + t.dataset.lb); post('couch-letterboxd', { title:t.dataset.lb, year:t.dataset.year }); } }
 });
 document.addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) { t.focus(); activate(t); } });
 document.addEventListener('mousemove', () => { document.body.style.cursor = 'default'; clearTimeout(window._c); window._c = setTimeout(() => document.body.style.cursor = 'none', 2500); });
