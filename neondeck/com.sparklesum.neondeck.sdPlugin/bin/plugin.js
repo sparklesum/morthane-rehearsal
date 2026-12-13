@@ -92,7 +92,20 @@ W.ev.on('screens', m => { X.screens = m; });
 W.ev.on('bright', m => { X.bright = m.mons || []; });
 W.ev.on('dark', m => { X.dark = m.on; });
 W.ev.on('pad', m => { X.pad = m; });
-W.ev.on('media', m => { X.media = m; });
+// What's playing; if Windows has no cover for the song, look the album cover up online (Apple's iTunes search)
+const coverCache = {};
+W.ev.on('media', m => {
+  X.media = m;
+  const key = (m.artist || '') + '|' + (m.title || '');
+  if (!m.title || (m.art >= 0)) return;
+  if (coverCache[key] !== undefined) { X.media.artUrl = coverCache[key]; return; }
+  coverCache[key] = null;
+  require('https').get('https://itunes.apple.com/search?media=music&entity=song&limit=3&term=' + encodeURIComponent(m.artist + ' ' + m.title), { headers: { 'User-Agent': 'NeonDeck' }, timeout: 8000 }, r => {
+    const c = []; r.on('data', d => c.push(d)); r.on('end', () => {
+      try { const x = (JSON.parse(Buffer.concat(c)).results || [])[0]; if (x && x.artworkUrl100) { coverCache[key] = x.artworkUrl100.replace('100x100bb', '300x300bb'); if (((X.media.artist || '') + '|' + (X.media.title || '')) === key) X.media.artUrl = coverCache[key]; } } catch (e) {}
+    });
+  }).on('error', () => {}).on('timeout', function () { this.destroy(); });
+});
 W.ev.on('fg', m => { X.fg = m; watchGame(); });
 W.ev.on('combo', m => combo(m.name));
 // Open windows (for the Neon Couch taskbar), and games that open behind Neon get pulled to the front

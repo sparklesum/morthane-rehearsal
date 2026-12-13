@@ -512,7 +512,8 @@ async function refresh() {
   $('np').classList.toggle('off', !m.title); $('np').classList.toggle('paused', !m.playing);
   $('np-t').textContent = m.title || ''; $('np-a').textContent = m.artist || '';
   $('np-p').style.width = m.len ? Math.min(100, 100 * m.pos / m.len) + '%' : '0';
-  if (m.art !== window._art) { window._art = m.art; $('np-art').style.backgroundImage = m.art >= 0 ? 'url(/couch/nowplaying?' + m.art + ')' : ''; }
+  const artSrc = m.art >= 0 ? '/couch/nowplaying?' + m.art : (m.artUrl || '');
+  if (artSrc !== window._art) { window._art = artSrc; $('np-art').style.backgroundImage = artSrc ? 'url(' + artSrc + ')' : ''; }
   $('c-pad').style.display = S.pad ? '' : 'none'; $('c-pad').innerHTML = 'Pad <b>' + esc(S.pad) + '</b>';
   $('c-sound').innerHTML = 'Sound <b>' + esc({ tv:'TV', headphones:'headphones', soundbar:'soundbar' }[S.out] || S.outName) + '</b> ' + (S.muted ? 'muted' : Math.round(S.vol * 100) + '%');
   dock();

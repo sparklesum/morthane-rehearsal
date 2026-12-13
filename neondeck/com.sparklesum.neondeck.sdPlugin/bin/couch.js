@@ -128,7 +128,7 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
         if (!r || r.status_code) return null;                                                                // no answer: try this film again later
         const list = ((r && r.results) || []).filter(m => m.poster_path && (!m.media_type || m.media_type === 'movie' || m.media_type === 'tv'));
         const m = (it.year && list.find(x => String(x.release_date || x.first_air_date || '').startsWith(it.year))) || list[0];
-        if (m) return { poster: 'https://image.tmdb.org/t/p/w342' + m.poster_path, genres: (m.genre_ids || []).map(id => tmdbGenres[id]).filter(Boolean), score: m.vote_average ? Math.round(m.vote_average * 10) / 10 : null, src: 'tmdb' };
+        if (m) return { id: (m.media_type || (show ? 'tv' : 'movie')) + m.id, poster: 'https://image.tmdb.org/t/p/w342' + m.poster_path, genres: (m.genre_ids || []).map(id => tmdbGenres[id]).filter(Boolean), score: m.vote_average ? Math.round(m.vote_average * 10) / 10 : null, src: 'tmdb' };
       }
       return { src: 'tmdb' };
     }
@@ -161,12 +161,20 @@ function createCouch({ W, settings, save, browserApps, focusOr, bring }) {
     const wantSrc = settings().tmdbKey ? 'tmdb' : 'itunes';
     const stale = !m || m.src !== wantSrc || (!m.poster && Date.now() - (m.at || 0) > 30 * 60 * 1000);
     if (stale && !queue.find(q => q.title === it.title && q.kind === it.kind)) { queue.push(it); pump(); }
-    return Object.assign({}, it, { art: m && m.poster || null, genres: m && m.genres || [], score: m && m.score || null });
+    return Object.assign({}, it, { mid: m && m.id || null, art: m && m.poster || null, genres: m && m.genres || [], score: m && m.score || null });
   }
 
   // add posters / genres / scores, and the "recently added" and "top rated" lists
   function finish(d) {
-    const movies = d.movies.map(withMeta), shows = d.shows.map(withMeta), all = [...movies, ...shows];
+    // never the same film twice: same TMDB film, or the same name where one copy has no year
+    const seen = new Map(), movies = [];
+    for (const m of d.movies.map(withMeta)) {
+      const keys = [m.mid, 't:' + m.title.toLowerCase() + '|' + m.year, m.year ? null : 't:' + m.title.toLowerCase()].filter(Boolean);
+      const dupe = keys.map(k => seen.get(k)).find(Boolean) || (!m.year && [...seen.values()].find(o => o.title.toLowerCase() === m.title.toLowerCase()));
+      if (dupe) { if ((m.size || 0) > (dupe.size || 0)) Object.assign(dupe, m, { added: Math.max(dupe.added, m.added) }); continue; }
+      movies.push(m); for (const k of keys) seen.set(k, m); if (m.year) seen.set('t:' + m.title.toLowerCase(), m);
+    }
+    const shows = d.shows.map(withMeta), all = [...movies, ...shows];
     const genres = [...new Set(all.flatMap(x => x.genres))].sort();
     const found = all.filter(x => x.art || x.poster).length;
     return { root: d.root, ok: d.ok, movies, shows, genres, posters: { found, total: all.length, busy: queue.length + running },

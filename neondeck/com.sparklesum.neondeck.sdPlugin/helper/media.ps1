@@ -12,7 +12,7 @@ $mgrType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManag
 $propType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties]
 $mgr = Await ($mgrType::RequestAsync()) $mgrType
 $null = [Windows.Storage.Streams.DataReader, Windows.Storage.Streams, ContentType = WindowsRuntime]
-$artFor = ''; $artId = 0
+$artFor = ''; $artId = -1; $artTries = 0; $artSeq = 0
 function SaveArt($props) {
   # the album cover: Windows gives it as a stream; save it as a file for Neon Couch
   if (-not $Art -or -not $props.Thumbnail) { return $false }
@@ -41,7 +41,8 @@ while ($true) {
       $o.playing = ([string]$info.PlaybackStatus -eq 'Playing')
       $o.pos = [math]::Round($tl.Position.TotalSeconds); $o.len = [math]::Round($tl.EndTime.TotalSeconds)
       $key = $o.title + '|' + $o.artist
-      if ($key -ne $artFor) { $artFor = $key; if (SaveArt $p) { $artId++ } else { $artId = -1 } }
+      if ($key -ne $artFor) { $artFor = $key; $artTries = 0; $artId = -1 }
+      if ($artId -lt 0 -and $artTries -lt 8) { $artTries++; if (SaveArt $p) { $artId = ++$artSeq } }   # the cover often arrives a moment after the song
       $o.art = $artId
     }
   } catch {}
