@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Neon Couch</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* Built for a TV at couch distance: sizes in vw/vh so it fits any resolution and scaling. */
+  :root { --a:#00d8ff; --bg:#0b0b0d; --panel:#17181c; --line:#2f3238; --text:#e6e8ec; --grey:#8a8e98; }
+  * { box-sizing:border-box; margin:0; }
+  html, body { height:100%; background:var(--bg); color:var(--text); font-family:Bahnschrift, "Segoe UI", sans-serif; overflow:hidden; cursor:none; }
+  body { background-image: radial-gradient(ellipse at 20% -10%, rgba(255,255,255,.05), transparent 60%); }
+  header { display:flex; align-items:center; gap:2vw; padding:2.6vh 4vw 1.4vh; }
+  .logo { font-size:2.2vw; letter-spacing:.5vw; font-weight:700; }
+  .logo b { color:var(--a); }
+  .chips { display:flex; gap:1vw; margin-left:auto; align-items:center; }
+  .chip { font-size:1.05vw; color:var(--grey); padding:.6vh .9vw; border:1px solid var(--line); background:var(--panel); white-space:nowrap; max-width:28vw; overflow:hidden; text-overflow:ellipsis; }
+  .chip b { color:var(--text); font-weight:600; }
+  .clock { font-size:2.2vw; font-weight:700; letter-spacing:.2vw; }
+  main { height:calc(100% - 10vh); overflow:hidden; position:relative; }
+  .view { position:absolute; inset:0; padding:0 4vw; transition:opacity .2s; overflow:hidden; }
+  .view.hidden { opacity:0; pointer-events:none; }
+  .rows { transition: transform .25s ease; }
+  h2 { font-size:1.25vw; letter-spacing:.35vw; text-transform:uppercase; color:var(--grey); margin:2.4vh 0 1.4vh; font-weight:600; }
+  h2 i { color:var(--a); font-style:normal; margin-right:.6vw; }
+  .row { display:flex; gap:1.3vw; padding:.6vw .3vw; overflow:visible; transition: transform .25s ease; }
+  .tile { flex:0 0 auto; width:13.5vw; height:15vh; background:var(--panel); border:2px solid var(--line); position:relative; display:flex; flex-direction:column; justify-content:flex-end; padding:1.1vw;
+    clip-path: polygon(1.1vw 0, 100% 0, 100% calc(100% - 1.1vw), calc(100% - 1.1vw) 100%, 0 100%, 0 1.1vw); transition: transform .14s, border-color .14s, background .14s; overflow:hidden; }
+  .tile.wide { width:20vw; }
+  .tile.poster { width:11vw; height:31vh; }
+  .tile .ic { position:absolute; top:1.1vw; left:1.1vw; width:2.8vw; height:2.8vw; stroke:var(--text); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; opacity:.9; }
+  .tile .t { font-size:1.35vw; font-weight:700; letter-spacing:.06vw; line-height:1.15; text-shadow:0 2px 8px #000; position:relative; }
+  .tile .s { font-size:.95vw; color:var(--grey); margin-top:.4vh; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; position:relative; text-shadow:0 1px 6px #000; }
+  .tile .bg { position:absolute; inset:0; background-size:cover; background-position:center; opacity:.55; }
+  .tile .bg + .shade { position:absolute; inset:0; background:linear-gradient(transparent 35%, rgba(0,0,0,.85)); }
+  .tile.on { border-color:var(--a); }
+  .tile.on .ic { stroke:var(--a); }
+  .tile:focus { outline:none; border-color:var(--a); background:#202228; transform:scale(1.07); z-index:2; }
+  .tile:focus .ic { stroke:var(--a); }
+  .tile:focus::after { content:""; position:absolute; left:0; right:0; bottom:0; height:.5vh; background:var(--a); }
+  .bar { position:absolute; left:0; bottom:0; height:.5vh; background:var(--a); opacity:.8; }
+  .grid { display:flex; flex-wrap:wrap; gap:1.3vw; padding:.6vw .3vw; }
+  .tabs { display:flex; gap:1vw; margin:1vh 0 1.5vh; }
+  .tabs .tile { height:7vh; width:auto; min-width:11vw; justify-content:center; align-items:center; }
+  .tabs .tile .t { font-size:1.2vw; }
+  .hint { position:fixed; bottom:2vh; right:4vw; font-size:1vw; color:var(--grey); display:flex; gap:1.6vw; }
+  .hint b { color:var(--text); border:1px solid var(--line); padding:0 .5vw; margin-right:.4vw; }
+  .toast { position:fixed; left:50%; bottom:6vh; transform:translateX(-50%); background:var(--panel); border:2px solid var(--a); padding:1.2vh 2vw; font-size:1.3vw; opacity:0; transition:opacity .2s; }
+  .toast.show { opacity:1; }
+  .empty { color:var(--grey); font-size:1.3vw; padding:2vh 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">NEON<b>/</b>COUCH</div>
+  <div class="chips">
+    <div class="chip" id="c-media"></div>
+    <div class="chip" id="c-print"></div>
+    <div class="chip" id="c-pad"></div>
+    <div class="chip" id="c-sound"></div>
+    <div class="clock" id="clock"></div>
+  </div>
+</header>
+<main>
+  <section class="view" id="home"><div class="rows" id="rows"></div></section>
+  <section class="view hidden" id="lib">
+    <h2><i>//</i><span id="libtitle">Films &amp; series</span></h2>
+    <div class="tabs" id="tabs"></div>
+    <div class="rows"><div class="grid" id="grid"></div></div>
+  </section>
+</main>
+<div class="hint"><span><b>A</b>open</span><span><b>B</b>back</span><span><b>View + A</b>this screen</span></div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ICON = {
+  bigpicture:'<rect x="2" y="3" width="20" height="13" rx="1.5"/><path d="M8 21h8M12 16v5M8 9.5h3M9.5 8v3M15 9.5h.01"/>',
+  xbox:'<circle cx="12" cy="12" r="9"/><path d="M8 6c2 1.5 3.5 3.5 4 5 .5-1.5 2-3.5 4-5M6.5 17c1.5-3 3.5-5 5.5-6 2 1 4 3 5.5 6"/>',
+  gog:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 9h3v6H8zM13 9h3v3h-3"/>',
+  pad:'<path d="M6 8h12a4 4 0 0 1 4 4l.6 4.5a2.3 2.3 0 0 1-4.2 1.6L16.5 16h-9l-1.9 2.1a2.3 2.3 0 0 1-4.2-1.6L2 12a4 4 0 0 1 4-4z"/>',
+  film:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/>',
+  play:'<path d="M8 5l11 7-11 7z"/>', youtube:'<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/>',
+  prime:'<path d="M3 15c5 3.5 13 3.5 18 0M17 14l4 1-1 4"/><path d="M5 5v6M5 5h3a2 2 0 0 1 0 4H5"/>',
+  music:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  folder:'<path d="M3 6h6l2 2h10v11H3z"/>', discord:'<path d="M6 7c4-2 8-2 12 0l2 9c-2 2-4 2.5-5 2.5l-1-2M6 7l-2 9c2 2 4 2.5 5 2.5l1-2M6 16c4 2 8 2 12 0"/><circle cx="9.5" cy="12" r="1"/><circle cx="14.5" cy="12" r="1"/>',
+  tv:'<rect x="2" y="4" width="20" height="13" rx="1.5"/><path d="M8 21h8M12 17v4"/>', headphones:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/>',
+  soundbar:'<rect x="2" y="9" width="20" height="6" rx="2"/><circle cx="7" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="17" cy="12" r="1"/>',
+  vdown:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 12h5"/>', vup:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 12h5M18.5 9.5v5"/>',
+  mute:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9l5 6M21 9l-5 6"/>', playpause:'<path d="M4 5l8 7-8 7z"/><path d="M16 5v14M20 5v14"/>',
+  next:'<path d="M6 5l9 7-9 7zM18 5v14"/>', printer:'<path d="M4 3h16v18H4zM4 7h16M10 7v4l2 2 2-2V7M7 18h10"/>',
+  desk:'<rect x="2" y="4" width="9" height="7" rx="1"/><rect x="13" y="4" width="9" height="7" rx="1"/><path d="M6.5 11v3M17.5 11v3M4 17h16"/>',
+  sleep:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>', show:'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M7 21h10M9 9l2 2 4-4"/>',
+  light:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+};
+const svg = n => '<svg class="ic" viewBox="0 0 24 24">' + (ICON[n] || '') + '</svg>';
+let S = {}, LIB = null, view = 'home', libTab = 'recent', libShow = null, sleepArm = 0, lastFocus = {};
+
+function post(what, body) { return fetch('/api/' + what, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body || {}) }).then(r => r.json()).catch(() => ({ ok:false })); }
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 1800); }
+function tile(o) {
+  return '<div class="tile' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' on' : '') + '" tabindex="0" data-act="' + esc(o.act) + '"' + (o.data ? ' data-v="' + esc(o.data) + '"' : '') + ' id="' + esc(o.id || o.act + (o.data || '')) + '">'
+    + (o.img ? '<div class="bg" style="background-image:url(\'' + esc(o.img) + '\')"></div><div class="shade"></div>' : '') + (o.icon && !o.img ? svg(o.icon) : '')
+    + '<div class="t">' + esc(o.t) + '</div>' + (o.s ? '<div class="s">' + esc(o.s) + '</div>' : '') + (o.bar != null ? '<div class="bar" style="width:' + Math.round(o.bar * 100) + '%"></div>' : '') + '</div>';
+}
+const img = p => p ? '/couch/img?p=' + encodeURIComponent(p) : null;
+const fname = p => String(p || '').split('\\').pop().replace(/\.[^.]+$/, '');
+
+function home() {
+  const last = S.last, lastName = last ? fname(last.path) : '';
+  const rows = [
+    ['Play', [tile({ act:'open', data:'bigpicture', icon:'bigpicture', t:'Big Picture', s:'Steam' }), tile({ act:'open', data:'xboxmode', icon:'xbox', t:'Xbox mode', s:'all your stores' }), tile({ act:'open', data:'gog', icon:'gog', t:'GOG Galaxy', s:'+ other launchers' }),
+      ...(S.games || []).slice(0, 5).map(g => tile({ act:'game', data:g.id, icon:'pad', img:g.cover, t:g.name, s:'Steam', cls:'wide' }))]],
+    ['Watch', [last ? tile({ act:'play', data:last.path, icon:'play', t:'Continue', s:lastName, cls:'wide', on:true }) : '', tile({ act:'library', icon:'film', t:'Films & series', s:S.library, cls:'wide' }),
+      tile({ act:'open', data:'youtube', icon:'youtube', t:'YouTube', s:'TV version' }), tile({ act:'open', data:'prime', icon:'prime', t:'Prime Video' }), tile({ act:'open', data:'spotify', icon:'music', t:'Spotify' }), tile({ act:'open', data:'files', icon:'folder', t:'Files', s:'Torrents' })]],
+    ['Control', [
+      ...['tv', 'headphones', 'soundbar'].filter(r => (S.roles || {})[r]).map(r => tile({ act:'dev', data:r, icon:r, t:{ tv:'TV sound', headphones:'Headphones', soundbar:'Soundbar' }[r], on:S.out === r, s:S.out === r ? 'playing here' : '' })),
+      tile({ act:'vol', data:'-0.05', icon:'vdown', t:'Volume −', s:Math.round((S.vol || 0) * 100) + '%' }), tile({ act:'vol', data:'0.05', icon:'vup', t:'Volume +', s:Math.round((S.vol || 0) * 100) + '%' }),
+      tile({ act:'media', data:'playpause', icon:'playpause', t:S.media && S.media.playing ? 'Pause' : 'Play', s:S.media && S.media.title || '' }), tile({ act:'media', data:'next', icon:'next', t:'Next' }),
+      tile({ act:'open', data:'discord', icon:'discord', t:'Discord' }),
+      S.printer ? tile({ act:'light', icon:'printer', t:S.printer.state === 'RUNNING' ? S.printer.pct + '%' : 'Printer', s:S.printer.state === 'RUNNING' ? S.printer.left + ' left · A: light' : (S.printer.online ? 'A: light' : 'offline'), bar:S.printer.state === 'RUNNING' ? S.printer.pct / 100 : null }) : '',
+      tile({ act:'desk', icon:'desk', t:'Desk mode', s:'monitors back on' }), tile({ act:'sleep', icon:'sleep', t:'Sleep PC', s:'press twice' })]],
+  ];
+  $('rows').innerHTML = rows.map(([h, t]) => '<h2><i>//</i>' + h + '</h2><div class="row">' + t.join('') + '</div>').join('');
+}
+
+function library() {
+  if (!LIB) { $('grid').innerHTML = '<div class="empty">Loading…</div>'; return; }
+  if (!LIB.ok) { $('tabs').innerHTML = ''; $('grid').innerHTML = '<div class="empty">Folder not found: ' + esc(LIB.root) + ' (change it on the setup page)</div>'; return; }
+  if (libShow) {
+    $('libtitle').textContent = libShow.title;
+    $('tabs').innerHTML = '';
+    $('grid').innerHTML = libShow.episodes.map(e => tile({ act:'play', data:e.path, icon:'play', t:e.title, s:fname(e.path) })).join('');
+    return;
+  }
+  $('libtitle').textContent = 'Films & series';
+  $('tabs').innerHTML = [['recent', 'Recently added'], ['shows', 'Series (' + LIB.shows.length + ')'], ['movies', 'Films (' + LIB.movies.length + ')']].map(([k, t]) => tile({ act:'tab', data:k, t, on:libTab === k, id:'tab' + k })).join('');
+  const items = LIB[libTab] || [];
+  $('grid').innerHTML = items.length ? items.map((it, i) => it.kind === 'show'
+      ? tile({ act:'show', data:String(LIB.shows.indexOf(it)), icon:'show', img:img(it.poster), t:it.title, s:it.episodes.length + ' episodes', cls:'poster', id:'it' + libTab + i })
+      : tile({ act:'play', data:it.path, icon:'film', img:img(it.poster), t:it.title, s:it.year, cls:'poster', id:'it' + libTab + i })).join('')
+    : '<div class="empty">Nothing here yet.</div>';
+}
+
+function show(v) {
+  view = v;
+  $('home').classList.toggle('hidden', v !== 'home'); $('lib').classList.toggle('hidden', v !== 'lib');
+  if (v === 'lib') { library(); fetch('/api/library').then(r => r.json()).then(d => { LIB = d; library(); focusFirst(); }); }
+  focusFirst();
+}
+function focusFirst() {
+  const box = view === 'home' ? $('home') : $('lib');
+  const want = lastFocus[view] && document.getElementById(lastFocus[view]);
+  const el = want && box.contains(want) ? want : box.querySelector('.tabs .tile.on') || box.querySelector('.tile');
+  if (el) { el.focus({ preventScroll:true }); keepVisible(el); }
+}
+
+async function activate(el) {
+  const a = el.dataset.act, v = el.dataset.v;
+  if (a === 'open') { toast('Opening…'); const r = await post('couch-open', { what:v }); if (!r.ok) toast('Not found on this PC'); }
+  if (a === 'game') { toast('Starting game…'); post('couch-game', { id:v }); }
+  if (a === 'play') { toast('Starting VLC…'); const r = await post('couch-play', { path:v }); if (!r.ok) toast(r.msg || 'Could not play'); }
+  if (a === 'library') { libShow = null; lastFocus.home = el.id; show('lib'); }
+  if (a === 'tab') { libTab = v; library(); focusFirst(); }
+  if (a === 'show') { lastFocus.lib = el.id; libShow = LIB.shows[Number(v)]; library(); $('grid').querySelector('.tile') && $('grid').querySelector('.tile').focus(); }
+  if (a === 'dev') { await post('couch-dev', { role:v }); toast('Sound: ' + el.querySelector('.t').textContent); refresh(); }
+  if (a === 'vol') { await post('couch-vol', { d:Number(v) }); refresh(); }
+  if (a === 'media') { await post('couch-media', { k:v }); setTimeout(refresh, 400); }
+  if (a === 'light') { post('couch-light'); toast('Printer light'); }
+  if (a === 'desk') { toast('Back to the desk'); post('couch-desk'); }
+  if (a === 'sleep') { if (Date.now() - sleepArm < 4000) { toast('Good night'); post('couch-sleep'); } else { sleepArm = Date.now(); toast('Press again to sleep'); } }
+}
+function back() {
+  if (view === 'lib' && libShow) { libShow = null; library(); focusFirst(); return; }
+  if (view === 'lib') { show('home'); }
+}
+
+/* Arrow-key navigation: jump to the nearest tile in that direction (the controller sends arrow keys here) */
+function move(dir) {
+  const cur = document.activeElement && document.activeElement.classList.contains('tile') ? document.activeElement : null;
+  const box = view === 'home' ? $('home') : $('lib');
+  const tiles = [...box.querySelectorAll('.tile')];
+  if (!cur) { focusFirst(); return; }
+  const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+  let best = null, bestD = Infinity;
+  for (const t of tiles) {
+    if (t === cur) continue;
+    const b = t.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2, dx = bx - ax, dy = by - ay;
+    const ok = dir === 'left' ? dx < -5 : dir === 'right' ? dx > 5 : dir === 'up' ? dy < -5 : dy > 5;
+    if (!ok) continue;
+    const horiz = dir === 'left' || dir === 'right';
+    const main = horiz ? Math.abs(dx) : Math.abs(dy);
+    // how far the tile is to the side: 0 when it lines up with the current one
+    const side = horiz ? Math.abs(ay - Math.max(b.top, Math.min(ay, b.bottom))) : Math.abs(ax - Math.max(b.left, Math.min(ax, b.right)));
+    const d = horiz ? main + side * 20 : main * 5 + side;   // left/right stays in the same row
+    if (d < bestD) { bestD = d; best = t; }
+  }
+  if (best) { best.focus({ preventScroll:true }); keepVisible(best); lastFocus[view] = best.id; }
+}
+// keep the chosen tile in view: rows slide sideways, the page slides up/down
+function keepVisible(el) {
+  const row = el.parentElement;
+  if (row.classList.contains('row')) {
+    const w = window.innerWidth, r = el.getBoundingClientRect(), cur = Number(row.dataset.x || 0);
+    let x = cur;
+    if (r.right > w * 0.94) x = cur - (r.right - w * 0.94); if (r.left < w * 0.04) x = cur + (w * 0.04 - r.left);
+    x = Math.min(0, x); row.dataset.x = x; row.style.transform = 'translateX(' + x + 'px)';
+  }
+  const rows = el.closest('.rows'), main = document.querySelector('main').getBoundingClientRect();
+  if (rows) {
+    const r = el.getBoundingClientRect(), cur = Number(rows.dataset.y || 0);
+    let y = cur;
+    if (r.bottom > main.bottom - 30) y = cur - (r.bottom - main.bottom + 60); if (r.top < main.top + 30) y = cur + (main.top + 60 - r.top);
+    y = Math.min(0, y); rows.dataset.y = y; rows.style.transform = 'translateY(' + y + 'px)';
+  }
+}
+document.addEventListener('keydown', e => {
+  const k = { ArrowLeft:'left', ArrowRight:'right', ArrowUp:'up', ArrowDown:'down' }[e.key];
+  if (k) { e.preventDefault(); move(k); }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (document.activeElement.classList.contains('tile')) activate(document.activeElement); }
+  else if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); back(); }
+});
+document.addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) { t.focus(); activate(t); } });
+document.addEventListener('mousemove', () => { document.body.style.cursor = 'default'; clearTimeout(window._c); window._c = setTimeout(() => document.body.style.cursor = 'none', 2500); });
+
+async function refresh() {
+  try { S = await (await fetch('/api/couch')).json(); } catch (e) { return; }
+  document.documentElement.style.setProperty('--a', S.accent || '#00d8ff');
+  const m = S.media || {};
+  $('c-media').innerHTML = m.title ? (m.playing ? '▶ ' : '❚❚ ') + '<b>' + esc(m.title) + '</b> ' + esc(m.artist || '') : 'nothing playing';
+  $('c-print').style.display = S.printer ? '' : 'none';
+  if (S.printer) $('c-print').innerHTML = 'P2S <b>' + (S.printer.state === 'RUNNING' ? S.printer.pct + '% · ' + esc(S.printer.left) : esc(S.printer.online ? S.printer.state.toLowerCase() : 'offline')) + '</b>';
+  $('c-pad').style.display = S.pad ? '' : 'none'; $('c-pad').innerHTML = 'Pad <b>' + esc(S.pad) + '</b>';
+  $('c-sound').innerHTML = 'Sound <b>' + esc({ tv:'TV', headphones:'headphones', soundbar:'soundbar' }[S.out] || S.outName) + '</b> ' + (S.muted ? 'muted' : Math.round(S.vol * 100) + '%');
+  if (view === 'home') { const id = document.activeElement && document.activeElement.id; home(); const el = id && document.getElementById(id); if (el) { el.focus({ preventScroll:true }); keepVisible(el); } else focusFirst(); }
+}
+setInterval(() => { const d = new Date(); $('clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }, 1000);
+refresh().then(() => show('home'));
+setInterval(() => { if (view === 'home') refresh(); }, 3000);
+</script>
+</body>
+</html>

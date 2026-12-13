@@ -87,7 +87,10 @@
   <div class="row"><label><input type="checkbox" id="c_sound" onchange="saveCouch()"> switches the sound to the TV (and back at the desk)</label></div>
   <div class="row"><label><input type="checkbox" id="c_mouse" onchange="saveCouch()"> turns the Xbox controller into a mouse</label></div>
   <div class="row"><label>Then opens</label>
-    <select id="c_open" onchange="saveCouch()"><option value="none">nothing, just Windows</option><option value="bigpicture">Steam Big Picture</option><option value="xboxmode">Xbox mode (Win + F11)</option></select></div>
+    <select id="c_open" onchange="saveCouch()"><option value="none">nothing, just Windows</option><option value="bigpicture">Steam Big Picture</option><option value="xboxmode">Xbox mode (Win + F11)</option><option value="hub">Neon Couch hub (recommended)</option></select></div>
+  <div class="row"><label>Films &amp; series</label><input type="text" id="c_lib" style="min-width:320px"> <button onclick="act('library', {library: $('c_lib').value}, 'libmsg')">Save folder</button> <span class="msg" id="libmsg"></span></div>
+  <div class="row"><label>VLC</label><input type="text" id="a_vlc" style="min-width:420px"></div>
+  <div class="row"><label>GOG Galaxy</label><input type="text" id="a_gog" style="min-width:420px"> <button onclick="act('apps', {vlc: $('a_vlc').value, gog: $('a_gog').value}, 'libmsg')">Save paths</button></div>
 </section>
 
 <section id="sound">
@@ -114,6 +117,7 @@
     <tr><td>View + Menu</td><td>Controller mouse on / off</td></tr>
     <tr><td>View + Y</td><td>Steam Big Picture open / close</td></tr>
     <tr><td>View + X</td><td>Xbox mode (Win + F11)</td></tr>
+    <tr><td>View + A</td><td>Neon Couch hub</td></tr>
   </table>
   <h2 style="margin-top:18px">As a mouse</h2>
   <table>
@@ -240,6 +244,7 @@ async function load() {
   }).join('');
   $('p_ip').value = S.printer.ip || ''; $('p_serial').value = S.printer.serial || '';
   if (S.printer.hasCode) $('p_code').placeholder = 'saved ✓ (leave empty to keep)';
+  $('c_lib').value = S.library || ''; $('a_vlc').value = S.apps.vlc || ''; $('a_gog').value = S.apps.gog || '';
   $('a_studio').value = S.apps.studio || ''; $('a_reaper').value = S.apps.reaper || '';
   const lk = S.look || {};
   $('k_style').value = lk.style || 'calm'; $('k_accent').value = lk.accent || '#00d8ff'; $('k_scan').checked = lk.scan !== false;

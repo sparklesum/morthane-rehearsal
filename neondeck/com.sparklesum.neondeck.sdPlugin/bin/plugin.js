@@ -14,6 +14,7 @@ const R = require('./render');
 const W = require('./win');
 const { createPrinter } = require('./bambu');
 const { createUpdater } = require('./update');
+const { createCouch } = require('./couch');
 
 const ROOT = path.join(__dirname, '..');
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')).Version.split('.').slice(0, 3).join('.');
@@ -31,7 +32,10 @@ const DEFAULTS = {
   fps: false,
   labels: {},                                           // your own text for any key
   look: { style: 'calm', accent: '#00d8ff', scan: true },  // the look switch on the setup page
-  apps: { studio: '%ProgramFiles%\\Bambu Studio\\bambu-studio.exe', reaper: '%ProgramFiles%\\REAPER (x64)\\reaper.exe' },
+  apps: { studio: '%ProgramFiles%\\Bambu Studio\\bambu-studio.exe', reaper: '%ProgramFiles%\\REAPER (x64)\\reaper.exe',
+          vlc: '%ProgramFiles%\\VideoLAN\\VLC\\vlc.exe', gog: '%ProgramFiles(x86)%\\GOG Galaxy\\GalaxyClient.exe' },
+  library: 'E:\\Torrents',                             // films and series for the couch hub
+  watched: [],
 };
 let S = load();
 function load() {
@@ -57,6 +61,14 @@ const X = {
 const printer = createPrinter();
 printer.configure(S.printer);
 const updater = createUpdater(VERSION, f => W.open(f));
+const couch = createCouch({ W, settings: () => S, save: () => save() });
+// The couch hub: bring its window to the front, or open it
+async function openHub() {
+  const wait = waitFor('focus', 2000);
+  W.send('focus Neon Couch');
+  const r = await wait;
+  if (!r || !r.ok) couch.open('hub');
+}
 
 W.ev.on('helper', m => { X.helper = m; draw(); });
 W.ev.on('audio', m => { X.audio = m; });
@@ -114,6 +126,7 @@ async function goCouch() {
   X.mouseManual = null;
   if (S.couch.open === 'bigpicture') setTimeout(() => W.open('steam://open/bigpicture'), 2500);
   if (S.couch.open === 'xboxmode') setTimeout(() => W.send('key win+f11'), 2500);
+  if (S.couch.open === 'hub') setTimeout(openHub, 2500);
   flash('couch', 'COUCH', 'TV is on', 1500);
 }
 async function goDesk() {
@@ -138,15 +151,24 @@ function combo(name) {
   else if (name === 'mouse') { X.mouseManual = !X.mouse; }
   else if (name === 'bigpicture') W.open(isBigPicture() ? 'steam://close/bigpicture' : 'steam://open/bigpicture');
   else if (name === 'xboxmode') W.send('key win+f11');
+  else if (name === 'hub') openHub();
   draw();
 }
 const isBigPicture = () => /big picture/i.test(X.fg.title || '') && /steamwebhelper/i.test(X.fg.exe || '');
 // The couch mouse is on in couch mode (if you want), never while a game, Big Picture or Xbox mode is in front
+// What the controller does outside games: 1 = mouse, 2 = TV remote (couch hub, YouTube), 3 = VLC remote
 function mouseTick() {
   const wanted = X.mouseManual != null ? X.mouseManual : (isCouch() && S.couch.mouse);
   const inGame = X.fg.full && (isGame(X.fg) || isBigPicture() || /xbox/i.test(X.fg.title || ''));
-  const on = wanted && !inGame && X.pad.on;
-  if (on !== X.mouse) { X.mouse = on; W.send('padmouse ' + (on ? 1 : 0)); }
+  const exe = String(X.fg.exe || '').toLowerCase(), title = String(X.fg.title || '');
+  let mode = 0;
+  if (X.pad.on && !inGame) {
+    if (/\\vlc\.exe$/.test(exe)) mode = 3;
+    else if (/Neon Couch/.test(title) || (/brave|msedge/.test(exe) && /^YouTube( on TV| TV)?$/i.test(title))) mode = 2;
+    else if (wanted) mode = 1;
+  }
+  X.mouse = mode === 1;
+  if (mode !== X.padMode) { X.padMode = mode; W.send('padmode ' + mode); }
 }
 function padText() {
   const p = X.pad;
@@ -535,16 +557,37 @@ function handle(m) {
 /* ---------- Setup page (http://127.0.0.1:7790) ---------- */
 require('./server').start(PORT, {
   ROOT, VERSION, W, printer, updater,
-  settings: () => S,
+  settings: () => S, couch,
+  couchState: () => {
+    const pv = printer.view();
+    return {
+      accent: (S.look || {}).accent || '#00d8ff', vol: X.audio.mv, muted: X.audio.mm, out: roleOf(defOut().id) || '', outName: short(defOut().name),
+      roles: Object.fromEntries(Object.entries(S.roles).filter(([, v]) => v && X.devices.out.find(d => d.id === v)).map(([k]) => [k, true])),
+      media: X.media, pad: X.pad.on ? padText() : '', games: X.games.map(g => ({ id: g.id, name: g.name, cover: g.cover })),
+      printer: printer.configured() ? { online: pv.online, state: pv.state, pct: pv.pct, left: pv.left ? fmtTime(pv.left) : '', name: pv.name, light: pv.light } : null,
+      last: (S.watched || []).filter(w => couch.inside(w.path))[0] || null, library: S.library,
+    };
+  },
   state: () => ({
     version: VERSION, helper: X.helper, devices: X.devices, roles: S.roles, screens: X.screens, layouts: S.layouts, couch: S.couch, mode: isCouch() ? 'couch' : 'desk',
     printer: { ip: S.printer.ip, serial: S.printer.serial, hasCode: !!S.printer.code, view: printer.view() },
-    fps: { on: S.fps, ...W.fpsStatus() }, pad: X.pad, update: updater.st, labels: S.labels, look: S.look, apps: S.apps,
+    fps: { on: S.fps, ...W.fpsStatus() }, pad: X.pad, update: updater.st, labels: S.labels, look: S.look, apps: S.apps, library: S.library,
     slots: S.slots, sessions: (X.audio.apps || []).map(a => ({ exe: a.exe, name: a.name })),
   }),
   async act(what, body) {
     if (what === 'roles') { S.roles = Object.assign(S.roles, body); save(); return { ok: true }; }
     if (what === 'couch') { S.couch = Object.assign(S.couch, body); save(); return { ok: true }; }
+    if (what === 'library') { S.library = String(body.library || '').trim() || S.library; save(); return { ok: true, items: couch.scan().movies.length + couch.scan().shows.length }; }
+    if (what === 'couch-open') { if (body.what === 'hub') { openHub(); return { ok: true }; } return { ok: couch.open(body.what) }; }
+    if (what === 'couch-play') return couch.play(body.path);
+    if (what === 'couch-dev') { const id = S.roles[body.role]; if (id) W.send('setdev ' + id); return { ok: !!id }; }
+    if (what === 'couch-vol') { setMaster(X.audio.mv + Number(body.d || 0)); return { ok: true }; }
+    if (what === 'couch-mute') { W.send('mmute t'); return { ok: true }; }
+    if (what === 'couch-media') { if (['playpause', 'next', 'prev'].includes(body.k)) W.send('key ' + body.k); return { ok: true }; }
+    if (what === 'couch-game') { W.open('steam://rungameid/' + String(body.id).replace(/\D/g, '')); return { ok: true }; }
+    if (what === 'couch-desk') { goDesk(); return { ok: true }; }
+    if (what === 'couch-sleep') { W.send('sleep'); return { ok: true }; }
+    if (what === 'couch-light') { printer.light(!printer.view().light); return { ok: true }; }
     if (what === 'look') { S.look = Object.assign(S.look, body); save(); R.setLook(S.look); LAST.clear(); return { ok: true }; }
     if (what === 'labels') { S.labels = body || {}; save(); LAST.clear(); return { ok: true }; }
     if (what === 'apps') { S.apps = Object.assign(S.apps, body); save(); return { ok: true }; }

@@ -336,6 +336,29 @@ namespace NeonDeck
             return System.IO.Path.GetFileNameWithoutExtension(exe);
         }
 
+        delegate bool EnumW(IntPtr h, IntPtr p);
+        [DllImport("user32.dll")] static extern bool EnumWindows(EnumW cb, IntPtr p);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+        [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+        public static string Focus(string part)
+        {
+            IntPtr found = IntPtr.Zero;
+            EnumWindows(delegate (IntPtr h, IntPtr p)
+            {
+                if (!IsWindowVisible(h)) return true;
+                var sb = new StringBuilder(256); GetWindowText(h, sb, 256);
+                if (sb.ToString().IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0) { found = h; return false; }
+                return true;
+            }, IntPtr.Zero);
+            if (found == IntPtr.Zero) return "{\"t\":\"focus\",\"ok\":false}";
+            ShowWindow(found, 9);
+            keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero);   // Windows only lets us switch windows right after a key press
+            SetForegroundWindow(found);
+            return "{\"t\":\"focus\",\"ok\":true}";
+        }
+
         public static string Foreground()
         {
             IntPtr w = GetForegroundWindow();
@@ -593,7 +616,7 @@ namespace NeonDeck
             {"left",0x25},{"up",0x26},{"right",0x27},{"down",0x28},{"prtsc",0x2C},{"del",0x2E},{"home",0x24},{"end",0x23},
             {"pgup",0x21},{"pgdn",0x22},{"plus",0xBB},{"minus",0xBD},{"period",0xBE},{"comma",0xBC},
             {"playpause",0xB3},{"next",0xB0},{"prev",0xB1},{"stop",0xB2},{"volup",0xAF},{"voldown",0xAE},{"mute",0xAD},
-            {"browserback",0xA6},{"browserfwd",0xA7},
+            {"browserback",0xA6},{"browserfwd",0xA7},{"backspace",0x08},
         };
         static bool Ext(ushort vk) { return vk == 0x5B || (vk >= 0x21 && vk <= 0x28) || vk == 0x2C || vk == 0x2E || (vk >= 0xA6 && vk <= 0xB7); }
         static ushort Code(string k)
@@ -643,7 +666,9 @@ namespace NeonDeck
         [DllImport("xinput1_4.dll", EntryPoint = "XInputGetBatteryInformation")] static extern int Battery(int i, byte dev, out XBATTERY b);
 
         const ushort UP = 1, DOWN = 2, LEFT = 4, RIGHT = 8, START = 0x10, BACK = 0x20, LS = 0x40, RS = 0x80, LB = 0x100, RB = 0x200, GUIDE = 0x400, A = 0x1000, B = 0x2000, X = 0x4000, Y = 0x8000;
-        public static volatile bool mouse;          // the couch mouse is on (Neon Deck decides when)
+        public static volatile int mode;            // 0 off, 1 mouse, 2 arrow keys (couch hub, YouTube), 3 VLC remote
+        public static bool mouse { get { return mode == 1; } }
+        static ushort prevDirs; static long dirRepeat;
         static int slot = -1;
         static long nextScan;
         static ushort prev;
@@ -659,6 +684,7 @@ namespace NeonDeck
             new[] { "desk", ((int)(BACK | DOWN)).ToString() },
             new[] { "bigpicture", ((int)(BACK | Y)).ToString() },
             new[] { "xboxmode", ((int)(BACK | X)).ToString() },
+            new[] { "hub", ((int)(BACK | A)).ToString() },
         };
 
         public static void Run()
@@ -734,11 +760,49 @@ namespace NeonDeck
                     else if (repeatKey == arrows[i] && (btn & arrows[i]) != 0 && Now() > repeatAt) { Keys.Combo(names[i]); repeatAt = Now() + 70; }
                 }
             }
+            if ((mode == 2 || mode == 3) && (btn & BACK) == 0) KeysMode(s, btn, down);
             if (mouse && (up & A) != 0 && (btn & BACK) != 0) Keys.Mouse(0x0004, 0, 0, 0);
             // View pressed and let go on its own = task view (all open windows)
             if ((down & BACK) != 0) backUsed = false;
             if ((up & BACK) != 0 && mouse && !backUsed && btn == 0) Keys.Combo("win+tab");
             prev = btn;
+        }
+
+        // The controller as a TV remote: stick / D-pad = arrows, A = Enter, B = back. In VLC: film controls.
+        static void KeysMode(XSTATE s, ushort btn, ushort down)
+        {
+            bool vlc = mode == 3;
+            ushort stick = 0;
+            if (s.pad.ly > 20000) stick = UP; else if (s.pad.ly < -20000) stick = DOWN; else if (s.pad.lx < -20000) stick = LEFT; else if (s.pad.lx > 20000) stick = RIGHT;
+            ushort dirs = (ushort)((btn & (UP | DOWN | LEFT | RIGHT)) | stick);
+            ushort fresh = (ushort)(dirs & ~prevDirs);
+            ushort[] d = { UP, DOWN, LEFT, RIGHT };
+            string[] k = vlc ? new[] { "ctrl+up", "ctrl+down", "alt+left", "alt+right" } : new[] { "up", "down", "left", "right" };
+            for (int i = 0; i < 4; i++)
+            {
+                if ((fresh & d[i]) != 0) { Keys.Combo(k[i]); dirRepeat = Now() + 380; }
+                else if ((dirs & d[i]) != 0 && Now() > dirRepeat) { Keys.Combo(k[i]); dirRepeat = Now() + (vlc ? 250 : 110); }
+            }
+            prevDirs = dirs;
+            fracW += Curve(s.pad.ry) * 40; int w = (int)fracW; fracW -= w; if (w != 0) Keys.Mouse(0x0800, 0, 0, w);
+            if (vlc)
+            {
+                if ((down & A) != 0 || (down & START) != 0) Keys.Combo("space");     // pause / play
+                if ((down & B) != 0) Keys.Combo("ctrl+q");                           // stop the film (VLC remembers where you were)
+                if ((down & X) != 0) Keys.Combo("b");                                // next audio language
+                if ((down & Y) != 0) Keys.Combo("v");                                // next subtitles
+                if ((down & LB) != 0) Keys.Combo("ctrl+left");                       // 1 minute back
+                if ((down & RB) != 0) Keys.Combo("ctrl+right");                      // 1 minute forward
+            }
+            else
+            {
+                if ((down & A) != 0) Keys.Combo("enter");
+                if ((down & B) != 0) Keys.Combo("esc");
+                if ((down & X) != 0) Keys.Combo("backspace");
+                if ((down & START) != 0) Keys.Combo("win");
+                if ((down & LB) != 0) Keys.Combo("pgup");
+                if ((down & RB) != 0) Keys.Combo("pgdn");
+            }
         }
 
         static double Curve(short v)
@@ -854,7 +918,9 @@ namespace NeonDeck
                 case "bright": Out.W(Bright.Scan()); break;
                 case "setbright": Bright.Set(int.Parse(x), double.Parse(y, System.Globalization.CultureInfo.InvariantCulture)); break;
                 case "key": Keys.Combo(job.Substring(4)); break;
-                case "padmouse": Pad.mouse = x == "1"; break;
+                case "padmouse": Pad.mode = x == "1" ? 1 : 0; break;
+                case "padmode": Pad.mode = int.Parse(x); break;
+                case "focus": Out.W(Proc.Focus(job.Substring(6))); break;
                 case "fg": Out.W(Proc.Foreground()); break;
                 case "lock": Sys.Lock(); break;
                 case "sleep": Sys.Sleep(); break;
