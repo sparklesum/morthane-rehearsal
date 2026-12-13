@@ -31,6 +31,7 @@ function start(port, ctx) {
       res.writeHead(200, { 'Content-Type': 'font/woff2', 'Cache-Control': 'max-age=86400' });
       return fs.createReadStream(path.join(ctx.ROOT, 'couch', 'fonts', path.basename(url))).pipe(res);
     }
+    if (req.method === 'GET' && url === '/couch/icon.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); return res.end(fs.readFileSync(path.join(ctx.ROOT, 'couch', 'icon.svg'))); }
     if (req.method === 'GET' && url === '/couch/wallpaper') {
       ctx.couch.wallpaper().then(f => {
         if (!f) { res.writeHead(404); return res.end(); }

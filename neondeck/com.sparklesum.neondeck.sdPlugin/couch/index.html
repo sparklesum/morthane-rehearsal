@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Neon Couch</title>
+<link rel="icon" type="image/svg+xml" href="/couch/icon.svg">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
@@ -102,6 +103,26 @@
   #dock .empty { font-size:1vw; padding:0; }
   body.cyber #dock { background:linear-gradient(transparent, rgba(20,0,6,.75) 30%); border-top:1px solid rgba(255,60,80,.25); }
   body.cyber #dock .lbl { color:var(--r); font-family:'Share Tech Mono', monospace; }
+  /* control panel */
+  .cc { display:flex; gap:1.4vw; padding:1vw .5vw; align-items:stretch; }
+  .grp { background:var(--glass); border:1px solid var(--edge); border-radius:1vw; padding:1vw 1.2vw; display:flex; flex-direction:column; gap:.9vh; backdrop-filter:blur(14px); }
+  .grp.wide { min-width:24vw; }
+  .glbl { font-size:.85vw; letter-spacing:.25vw; text-transform:uppercase; color:var(--grey); }
+  .grp .items { display:flex; gap:.6vw; align-items:center; }
+  .tile.pill { width:auto; min-width:4.4vw; height:5.2vh; flex-direction:row; align-items:center; justify-content:center; gap:.6vw; padding:0 1vw; border-radius:.7vw; box-shadow:none; }
+  .tile.pill .ic { position:static; transform:none; width:1.6vw; height:1.6vw; }
+  .tile.pill:focus { transform:scale(1.08); } .tile.pill:focus .ic { transform:none; }
+  .tile.pill .t { font-size:.95vw; } .tile.pill .t:empty { display:none; }
+  .vol { flex:1; min-width:8vw; height:.6vh; background:rgba(255,255,255,.15); border-radius:99px; overflow:hidden; } .vol i { display:block; height:100%; background:var(--a); }
+  .vnum { font-size:.9vw; color:var(--grey); min-width:3vw; text-align:center; }
+  .np { display:flex; flex-direction:column; min-height:4.4vh; justify-content:center; } .np b { font-size:1.15vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:30vw; } .np span { font-size:.9vw; color:var(--grey); }
+  body.cyber .grp { border-radius:0; background:rgba(20,4,10,.55); border:1px solid rgba(255,60,80,.3); clip-path:polygon(1vw 0,100% 0,100% calc(100% - 1vw),calc(100% - 1vw) 100%,0 100%,0 1vw); }
+  body.cyber .glbl { color:var(--r); font-family:'Share Tech Mono', monospace; }
+  body.cyber .tile.pill { clip-path:polygon(.6vw 0,100% 0,100% calc(100% - .6vw),calc(100% - .6vw) 100%,0 100%,0 .6vw); }
+  body.cyber .tile.pill:focus { transform:translateX(.3vw); }
+  body.cyber .tile.pill .t { font-size:1.05vw; }
+  body.cyber .vol { border-radius:0; } body.cyber .vol i { background:var(--y); }
+  body.cyber .np b { font-family:Rajdhani; text-transform:uppercase; color:#ffe9ea; } body.cyber .np span, body.cyber .vnum { font-family:'Share Tech Mono', monospace; }
   .bar { position:absolute; left:0; bottom:0; height:.45vh; background:var(--a); }
   #lib { display:flex; flex-direction:column; }
   .libbody { flex:1; min-height:0; overflow:hidden; position:relative; -webkit-mask-image:linear-gradient(transparent 0, #000 1.5vh, #000 calc(100% - 3vh), transparent); }
@@ -223,6 +244,7 @@ const ICON = {
   desk:'<rect x="2" y="4" width="9" height="7" rx="1"/><rect x="13" y="4" width="9" height="7" rx="1"/><path d="M6.5 11v3M17.5 11v3M4 17h16"/>',
   sleep:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>', show:'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M7 21h10M9 9l2 2 4-4"/>',
   brave:'<path d="M12 2l7 3 1 6c0 6-4 9-8 11-4-2-8-5-8-11l1-6z"/>', vlc:'<path d="M9 4h6l4 16H5z"/><path d="M7.5 12h9"/>', steam:'<circle cx="12" cy="12" r="9"/><circle cx="15.5" cy="9" r="2.5"/><circle cx="8.5" cy="15" r="1.8"/><path d="M10 14.2l3.6-3.4"/>',
+  prev:'<path d="M18 5l-9 7 9 7zM6 5v14"/>', pause:'<path d="M8 5v14M16 5v14"/>',
   window:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8h18"/>',
   light:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
 };
@@ -262,6 +284,22 @@ function tile(o) {
 const img = p => p ? '/couch/img?p=' + encodeURIComponent(p) : null;
 const fname = p => String(p || '').split('\\').pop().replace(/\.[^.]+$/, '');
 
+// The control panel: three calm groups with small buttons
+function controlPanel() {
+  const pill = o => tile(Object.assign({ cls:'pill' }, o));
+  const names = { tv:'TV', headphones:'Headphones', soundbar:'Soundbar' };
+  const m = S.media || {};
+  return '<div class="cc">'
+    + '<div class="grp"><div class="glbl">Sound</div><div class="items">'
+    +   ['tv', 'headphones', 'soundbar'].filter(r => (S.roles || {})[r]).map(r => pill({ act:'dev', data:r, icon:r, t:names[r], on:S.out === r, c:S.out === r ? '#5fa8c9' : null })).join('')
+    + '</div><div class="items">' + pill({ act:'vol', data:'-0.05', icon:'vdown', t:'' }) + '<div class="vol"><i style="width:' + Math.round((S.vol || 0) * 100) + '%"></i></div><span class="vnum">' + (S.muted ? 'muted' : Math.round((S.vol || 0) * 100) + '%') + '</span>' + pill({ act:'vol', data:'0.05', icon:'vup', t:'' }) + '</div></div>'
+    + '<div class="grp wide"><div class="glbl">Now playing</div><div class="np">' + (m.title ? '<b>' + esc(m.title) + '</b><span>' + esc(m.artist || '') + '</span>' : '<span>nothing playing</span>') + '</div><div class="items">'
+    +   pill({ act:'media', data:'prev', icon:'prev', t:'' }) + pill({ act:'media', data:'playpause', icon:m.playing ? 'pause' : 'play', t:'', c:'#d0798d' }) + pill({ act:'media', data:'next', icon:'next', t:'' }) + '</div></div>'
+    + '<div class="grp"><div class="glbl">PC</div><div class="items">'
+    +   pill({ act:'open', data:'discord', icon:'discord', t:'Discord' }) + pill({ act:'shared', icon:'desk', t:'Shared' }) + '</div><div class="items">'
+    +   pill({ act:'desk', icon:'desk', t:'Desk' }) + pill({ act:'sleep', icon:'sleep', t:'Sleep' }) + '</div></div>'
+    + '</div>';
+}
 let animateNext = true;
 function home() {
   const last = S.last, lastName = last ? fname(last.path) : '';
@@ -270,7 +308,8 @@ function home() {
       ...(S.games || []).slice(0, 5).map(g => tile({ act:'game', data:g.id, icon:'pad', img:g.cover, t:g.name, s:'Steam', cls:'wide', c:'#334155' }))]],
     ['Watch', [last ? tile({ act:'play', data:last.path, icon:'play', t:'Continue', s:lastName, cls:'wide', c:'#0ea5a4' }) : '', tile({ act:'library', icon:'film', t:'Films & series', s:S.library, cls:'wide', c:'#e0677f' }),
       tile({ act:'open', data:'youtube', icon:'youtube', t:'YouTube', s:'in Brave', c:'#e5352b' }), tile({ act:'open', data:'prime', icon:'prime', t:'Prime Video', c:'#1a98e0' }), tile({ act:'open', data:'spotify', icon:'music', t:'Spotify', c:'#1db954' }), tile({ act:'open', data:'files', icon:'folder', t:'Files', s:'Torrents', c:'#d69a2d' })]],
-    ['Control', [
+    ['Control', null, controlPanel()],
+    ['_unused', [
       ...['tv', 'headphones', 'soundbar'].filter(r => (S.roles || {})[r]).map(r => tile({ act:'dev', data:r, icon:r, t:{ tv:'TV sound', headphones:'Headphones', soundbar:'Soundbar' }[r], on:S.out === r, s:S.out === r ? 'playing here' : '', cls:'small', c:S.out === r ? '#5fa8c9' : null })),
       tile({ act:'vol', data:'-0.05', icon:'vdown', t:'Volume −', s:Math.round((S.vol || 0) * 100) + '%', cls:'small' }), tile({ act:'vol', data:'0.05', icon:'vup', t:'Volume +', s:Math.round((S.vol || 0) * 100) + '%', cls:'small' }),
       tile({ act:'media', data:'playpause', icon:'playpause', t:S.media && S.media.playing ? 'Pause' : 'Play', s:S.media && S.media.title || '', cls:'small', c:'#d0798d' }), tile({ act:'media', data:'next', icon:'next', t:'Next', cls:'small' }),
@@ -278,7 +317,7 @@ function home() {
       tile({ act:'shared', icon:'desk', t:'Shared', s:'desk + TV', cls:'small', c:'#3d7f8f' }),
       tile({ act:'desk', icon:'desk', t:'Desk mode', s:'monitors back on', cls:'small', c:'#b8892e' }), tile({ act:'sleep', icon:'sleep', t:'Sleep PC', s:'press twice', cls:'small', c:'#475569' })]],
   ];
-  $('rows').innerHTML = rows.map(([h, t], n) => '<h2><i>// 0' + (n + 1) + '</i>' + h + '</h2><div class="row">' + t.join('') + '</div>').join('');
+  $('rows').innerHTML = rows.filter(r => r[0] !== '_unused').map(([h, t, custom], n) => '<h2><i>// 0' + (n + 1) + '</i>' + h + '</h2>' + (custom || '<div class="row">' + t.join('') + '</div>')).join('');
   if (animateNext) { stagger($('rows')); animateNext = false; }
 }
 
